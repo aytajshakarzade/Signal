@@ -1,0 +1,18 @@
+SIGNAL STUDIO — UI REFRESH
+
+Visual updates
+- Reworked the settings page into a centered, narrower layout.
+- Separated profile details, account security, Mimo customization, and integration status into clear sections.
+- Replaced the wide integration list with a responsive two-column status grid.
+- Removed the duplicate account sign-out action from Settings; the sidebar remains the single sign-out location.
+- Clarified the sidebar groups so content creation/analysis and workspace management are easier to distinguish.
+- Added a short purpose description below the workspace page title.
+- Rewrote the landing headline and description to state the product purpose immediately: AI-assisted social content creation, analysis, and planning.
+- Added Azerbaijani, English, and Russian translations for the new interface copy.
+- Updated asset cache versions to v23-ui-refresh.
+
+Validation
+- JavaScript syntax checks passed.
+- Automated test suite: 41 passed, 0 failed.
+
+No API credentials or .env file are included in this archive.
