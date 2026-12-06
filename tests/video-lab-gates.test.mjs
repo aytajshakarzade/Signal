@@ -47,6 +47,8 @@ test('tables have responsive overflow and high-contrast surfaces in both themes'
   assert.match(css, /overflow-x: auto !important; overscroll-behavior-inline/);
   assert.match(css, /:root\[data-theme="dark"\] \.workspace-view \.table-wrap tbody td \{ color: #f0e8f6 !important/);
   assert.match(css, /:root\[data-theme="light"\] \.feature-plan-gate/);
-  assert.match(css, /\.workspace-view \.side-link-label \{ display: block; min-width: 0 !important; max-width: 100%; white-space: normal !important; overflow-wrap: anywhere/);
+  // 4.0: expanded-only label layout is scoped with :where(:not(.sidebar-compact)) (zero specificity)
+  // so the collapsed rail can hide labels without fighting `display: block !important`.
+  assert.match(css, /\.workspace-view:where\(:not\(\.sidebar-compact\)\) \.side-link-label\{ display: block; min-width: 0 !important; max-width: 100%; white-space: normal !important; overflow-wrap: anywhere/);
   assert.match(css, /\.workspace-view \.workspace-language-switch \{ display: inline-flex !important/);
 });

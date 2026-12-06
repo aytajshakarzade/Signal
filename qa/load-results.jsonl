@@ -1,0 +1,6 @@
+{"concurrency":10,"requests":40,"errors":0,"rps":736,"p50ms":11.3,"p95ms":21.3,"p99ms":30}
+{"concurrency":50,"requests":200,"errors":0,"rps":1059,"p50ms":43.4,"p95ms":94.1,"p99ms":108.2}
+{"concurrency":100,"requests":400,"errors":0,"rps":1402,"p50ms":61.8,"p95ms":159.3,"p99ms":160.2}
+{"concurrency":250,"requests":1000,"errors":0,"rps":1442,"p50ms":136,"p95ms":394.7,"p99ms":415}
+{"concurrency":500,"requests":2000,"errors":0,"rps":1697,"p50ms":270.8,"p95ms":565.5,"p99ms":593.6}
+{"concurrency":1000,"requests":4000,"errors":0,"rps":1607,"p50ms":534.3,"p95ms":1189.4,"p99ms":1221.1}

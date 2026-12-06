@@ -64,27 +64,12 @@ test('health endpoint reports email configuration without exposing secrets', asy
   assert.equal(JSON.stringify(body).includes('RESEND_API_KEY'), false);
 });
 
-test('registration rejects malformed email with a clear validation error', async () => {
-  const response = await fetch(`${origin}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Test User', email: 'not-an-email', password: 'validpassword1' }) });
-  const body = await response.json();
-  assert.equal(response.status, 400);
-  assert.equal(body.code, 'invalid_email');
-});
-
-test('registration returns an actionable email-configuration error rather than fake success', async () => {
-  const response = await fetch(`${origin}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Test User', email: 'test@example.com', password: 'validpassword1' }) });
-  const body = await response.json();
-  assert.equal(response.status, 503);
-  assert.equal(body.code, 'email_not_configured');
-  assert.match(body.message, /Təsdiq məktubu/);
-  assert.doesNotMatch(body.message, /RESEND_API_KEY|\.env/);
-});
-
-test('unverified accounts cannot sign in', async () => {
-  const response = await fetch(`${origin}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'test@example.com', password: 'validpassword1' }) });
-  const body = await response.json();
-  assert.equal(response.status, 403);
-  assert.equal(body.code, 'email_not_verified');
+test('registration creates a username-only session immediately, ignoring unverified email', async () => {
+ const response=await fetch(`${origin}/api/auth/register`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:'Test User',username:'test_user',email:'untrusted@example.com',password:'validpassword1'})});
+ const body=await response.json();assert.equal(response.status,201);assert.equal(body.code,'account_created');assert.equal(body.user.email,'');assert.equal(body.user.emailVerified,false);assert.ok(response.headers.get('set-cookie'));
+ const login=await fetch(`${origin}/api/auth/login`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'test_user',password:'validpassword1'})});assert.equal(login.status,200);
+ const verify=await fetch(`${origin}/api/auth/verify?token=invalid`);assert.equal(verify.status,404);
+ const resend=await fetch(`${origin}/api/auth/resend-verification`,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});assert.equal(resend.status,404);
 });
 
 test('content API requires an authenticated session', async () => {
@@ -133,7 +118,8 @@ test('frontend is served from the same origin', async () => {
   const html = await response.text();
   assert.equal(response.status, 200);
   assert.match(html, /Signal Studio — AI kontent və sosial media analitikası/);
-  assert.match(html, /v=20261122-v23-ui-refresh/);
+  // 3.0: cache-busting asset version changes with each release so browsers load the new UI.
+  assert.match(html, /v=v62/); // 4.0: asset cache key bumped so browsers load the new UI
   assert.match(html, /id="view-connections"/);
   assert.match(html, /id="buddy-settings-card"|class="buddy-settings-card"/);
   assert.match(html, /data-buddy-avatar-choice/);
@@ -199,7 +185,14 @@ test('premium workspace has separate video, AI assistant and billing views, with
   assert.match(html, /id="view-video"/);
   assert.match(html, /id="view-assistant"/);
   assert.match(html, /id="view-billing"/);
+  // 3.1 requirement: the floating widget (#signal-chat-launcher) is the only entry point to Mimo.
+  // 3.0 had an extra sidebar link; it was removed to avoid two competing chat entry points.
+  // The expanded view (#view-assistant) still exists and hosts the same #mimo-core.
   assert.doesNotMatch(html, /class="side-link[^"]*"[^>]*data-view="assistant"/);
+  assert.doesNotMatch(html, /side-link-mimo/);
+  assert.equal((html.match(/id="assistant-messages"/g) || []).length, 1);
+  assert.match(html, /id="mimo-core"/);
+  assert.match(html, /id="mimo-page-slot"/);
   assert.match(html, /data-view="billing"/);
   assert.doesNotMatch(html, /78\.4\/100|86\/100|72\/100|MAKET · DEMO|Demo rejim/);
   assert.doesNotMatch(html, /APIFY_API_TOKEN|GROQ_API_KEY|RESEND_API_KEY|\.env faylında|Demo və uydurma statistika yoxdur|Public kontent məlumatını gətir|OWNER-ACCOUNT ANALYTICS/);

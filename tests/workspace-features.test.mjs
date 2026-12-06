@@ -65,11 +65,8 @@ after(async () => {
 test('Signal Studio 2.0 workspace APIs, password recovery, ownership and account controls', async () => {
   const registration = await call('/api/auth/register', { method: 'POST', body: { name: 'Workspace Tester', username: 'workspace_tester', email: 'workspace.tester@example.com', password: 'InitialPass123', profileType: 'creator' } });
   assert.equal(registration.response.status, 201);
-  assert.equal(registration.payload.code, 'dev_verification_link_logged');
-  const verifyLink = await waitForMatch(/\[DEV EMAIL MODE\][^\n]*\n(http:\/\/127\.0\.0\.1:\d+\/verify\?token=[^\s]+)/);
-  const verified = await fetch(verifyLink, { redirect: 'manual' });
-  assert.equal(verified.status, 303);
-  const cookie = verified.headers.get('set-cookie')?.split(';')[0];
+  assert.equal(registration.payload.code, 'account_created');
+  const cookie = registration.response.headers.get('set-cookie')?.split(';')[0];
   assert.ok(cookie);
 
   const studio = await call('/api/studio/generate', { method: 'POST', cookie, body: { brief: 'Yeni məhsul kolleksiyasının əsas üstünlüklərini auditoriyaya tanıt', platform: 'Instagram', format: 'carousel', goal: 'Awareness', tone: 'Professional', audience: 'Gənc sahibkarlar', language: 'az' } });
@@ -141,17 +138,7 @@ test('Signal Studio 2.0 workspace APIs, password recovery, ownership and account
   const oldLogin = await call('/api/auth/login', { method: 'POST', body: { username: 'workspace_tester', password: 'InitialPass123' } });
   assert.equal(oldLogin.response.status, 401);
 
-  const forgot = await call('/api/auth/forgot-password', { method: 'POST', body: { email: 'workspace.tester@example.com' } });
-  assert.equal(forgot.response.status, 200);
-  const resetLink = await waitForMatch(/\[DEV PASSWORD RESET\][^\n]*:\s*(http:\/\/127\.0\.0\.1:\d+\/\?reset=[^\s]+)/);
-  const resetToken = new URL(resetLink).searchParams.get('reset');
-  assert.ok(resetToken);
-  const reset = await call('/api/auth/reset-password', { method: 'POST', body: { token: resetToken, password: 'ResetPass123' } });
-  assert.equal(reset.response.status, 200);
-  const loginAfterReset = await call('/api/auth/login', { method: 'POST', body: { email: 'workspace.tester@example.com', password: 'ResetPass123' } });
-  assert.equal(loginAfterReset.response.status, 200);
-  const deleteCookie = loginAfterReset.response.headers.get('set-cookie')?.split(';')[0];
-  assert.ok(deleteCookie);
+  const deleteCookie = activeCookie;
 
   const badDelete = await call('/api/account', { method: 'DELETE', cookie: deleteCookie, body: { confirmUsername: 'wrong_name' } });
   assert.equal(badDelete.response.status, 400);

@@ -3,12 +3,16 @@ services:
     name: signal-studio
     runtime: node
     plan: starter
-    buildCommand: npm install
+    buildCommand: npm ci
     startCommand: npm start
-    healthCheckPath: /api/health
+    healthCheckPath: /api/health/ready
     envVars:
       - key: NODE_VERSION
-        value: 20
+        value: 24
+      - key: DB_DRIVER
+        value: sqlite
+      - key: SQLITE_FILE
+        value: /opt/render/project/src/data/signal-studio.sqlite
       - key: NODE_ENV
         value: production
       - key: BASE_URL
@@ -17,6 +21,73 @@ services:
         value: "false"
       - key: PORT
         value: "10000"
+      # --- Signal Studio 3.0 (set values in the Render dashboard; never commit secrets) ---
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: GROQ_API_KEY
+        sync: false
+      - key: APIFY_API_TOKEN
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: INSTAGRAM_CLIENT_ID
+        sync: false
+      - key: INSTAGRAM_CLIENT_SECRET
+        sync: false
+      - key: FACEBOOK_APP_ID
+        sync: false
+      - key: FACEBOOK_APP_SECRET
+        sync: false
+      - key: TIKTOK_CLIENT_KEY
+        sync: false
+      - key: TIKTOK_CLIENT_SECRET
+        sync: false
+      - key: LINKEDIN_CLIENT_ID
+        sync: false
+      - key: LINKEDIN_CLIENT_SECRET
+        sync: false
+      - key: SUPER_ADMIN_EMAILS
+        sync: false
+      # --- Signal Studio 4.0 ---
+      - key: SUPER_ADMIN_USERNAMES
+        sync: false
+      - key: META_GRAPH_VERSION
+        value: v21.0
+      - key: LINKEDIN_API_VERSION
+        value: "202511"
+      # Automatic background sync (hours between syncs per connection; SYNC_SCHEDULER=off disables it)
+      - key: SYNC_INTERVAL_HOURS
+        value: "12"
+      - key: SYNC_SCHEDULER
+        value: "on"
+      # Publishing is opt-in per platform. Enable only after the platform approved the publishing permission.
+      - key: LINKEDIN_PUBLISHING
+        value: "false"
+      - key: FACEBOOK_PUBLISHING
+        value: "false"
+      - key: INSTAGRAM_PUBLISHING
+        value: "false"
+      # Optional second AI provider (OpenAI-compatible API). Groq stays the default.
+      - key: AI_PROVIDER
+        value: groq
+      - key: AI_FALLBACK_PROVIDER
+        sync: false
+      - key: AI_BASE_URL
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        sync: false
+      - key: MAX_ACTIVE_API_REQUESTS
+        value: "100"
+      - key: PINTEREST_APP_ID
+        sync: false
+      - key: PINTEREST_APP_SECRET
+        sync: false
     disk:
       name: signal-studio-data
       mountPath: /opt/render/project/src/data

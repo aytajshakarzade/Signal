@@ -11,3 +11,11 @@ data/*.json
 coverage/
 playwright-report/
 test-results/
+data/.token-key
+data/tmp/
+data/video-work/
+*.tmp
+
+data/*.sqlite*
+
+!.env.production.example

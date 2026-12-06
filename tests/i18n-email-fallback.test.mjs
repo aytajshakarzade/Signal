@@ -78,23 +78,3 @@ test('the trilingual dictionary is served and both language pickers exist on the
   assert.match(script, /signalStudioLanguageV9/);
 });
 
-test('local development registration returns a real local verification link when email is not configured', async () => {
-  const response = await fetch(`${origin}/api/auth/register`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ name: 'Local Test', email: 'local-test@example.com', password: 'safeLocalPassword123', profileType: 'creator' })
-  });
-  const body = await response.json();
-  assert.equal(response.status, 201);
-  assert.equal(body.code, 'dev_verification_link_logged');
-  assert.equal(body.dev, true);
-  assert.match(body.message, /lokal mühitdə aktiv deyil/i);
-  assert.doesNotMatch(body.message, /\.env|RESEND_API_KEY|GMAIL_APP_PASSWORD/i);
-  const match = logs.match(/http:\/\/127\.0\.0\.1:\d+\/verify\?token=([A-Za-z0-9_-]+)/);
-  assert.ok(match, `Verification link was not logged. Logs:\n${logs}`);
-  const verification = await fetch(`${origin}/api/auth/verify?token=${encodeURIComponent(match[1])}`);
-  const verificationBody = await verification.json();
-  assert.equal(verification.status, 200);
-  assert.equal(verificationBody.code, 'email_verified');
-  assert.equal(verificationBody.user.emailVerified, true);
-});

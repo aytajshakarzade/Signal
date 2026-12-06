@@ -1,20 +1,23 @@
 {
   "name": "signal-studio",
-  "version": "2.0.0",
+  "version": "6.2.0",
   "private": true,
-  "description": "Signal Studio 2.0 — AI-powered social content planning, analysis and workflow workspace.",
+  "description": "Signal Studio social content workspace",
   "type": "module",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "prestart": "node scripts/ensure-deps.mjs",
     "start": "node src/server.mjs",
     "dev": "node --watch src/server.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "check:integrations": "node scripts/check-integrations.mjs",
+    "setup": "node scripts/setup-env.mjs",
+    "setup:stripe": "node scripts/setup-stripe.mjs"
   },
   "dependencies": {
     "ffmpeg-static": "^5.2.0",
-    "nodemailer": "^6.10.1"
+    "nodemailer": "^10.6.3"
   }
 }

@@ -22,3 +22,24 @@
 - Verify that the server binds to the platform-provided port and that `/api/health` returns healthy after deployment.
 - The persistent disk is mounted at the app's `data` directory to preserve local JSON data. A persistent disk can affect plan/region choices and may add cost.
 - Test signup/email verification, login, video upload, and Stripe test checkout after deploy. Use Stripe test credentials until ready for live payments.
+
+## Signal Studio 3.0 əlavələri
+
+- `render.yaml` 3.0 dəyişənlərini ehtiva edir; `TOKEN_ENCRYPTION_KEY` avtomatik yaradılır (dəyişdirmə — dəyişsə, qoşulmuş sosial hesablar yenidən qoşulmalıdır).
+- OAuth redirect URI-ləri: `https://<servis>.onrender.com/api/oauth/{instagram|tiktok|youtube|facebook|linkedin}/callback`.
+- Persistent disk (`data/`) tək instance-a bağlıdır; 3.0 bir instance üçün nəzərdə tutulub.
+- Deploy-dan sonra: `/api/health` → `version: "3.0.0"`.
+
+## Signal Studio 4.0
+
+- **Node:** `render.yaml` `NODE_VERSION=24`. `node:sqlite` üçün minimum 22.13 (`package.json engines`).
+- **Persistent storage:** SQLite faylı `SQLITE_FILE=/opt/render/project/src/data/signal-studio.sqlite`, disk `/opt/render/project/src/data`-ya qoşulur (1 GB). Restart və redeploy zamanı data qalır. Bunun üçün:
+  - Servis **ödənişli** instance tipində olmalıdır (Free web service-də persistent disk yoxdur — data hər deploy-da itir).
+  - Instance sayı **1** olmalıdır (disk bir instance-a bağlıdır; SQLite çox-instance üçün deyil).
+  - Diskə əlavə olunan servis redeploy zamanı qısa fasilə ilə yenidən başlayır (zero-downtime deploy disklə işləmir).
+  - Backup: Render disk snapshot-ları + vaxtaşırı `data/` qovluğunun (server dayanmış halda) nüsxəsi. `.token-key` faylını və ya `TOKEN_ENCRYPTION_KEY`-i itirmə.
+- **Yeni env-lər** Blueprint-dədir: `SYNC_INTERVAL_HOURS`, `SYNC_SCHEDULER`, `*_PUBLISHING` (default `false`), `META_GRAPH_VERSION`, `LINKEDIN_API_VERSION`, `AI_*`, `SUPER_ADMIN_USERNAMES`.
+- **OAuth redirect URI-ləri:** `https://<servis>.onrender.com/api/oauth/{youtube|instagram|facebook|tiktok|linkedin}/callback` (bax: SOCIAL-API-SETUP.md).
+- **Planlayıcı** server prosesinin içində işləyir; Render servisi yuxuya getmirsə (ödənişli instance) periodik sinxronizasiya davam edir.
+- Deploy-dan sonra: `/api/health` → `version: "4.0.0"`, `databaseDriver: "sqlite"`.
+- Çox-instance və ya yüksək yük lazım olarsa: Postgres adapteri (supabase/migrations sxemi hazırdır, Node adapteri yazılmayıb) + ayrıca worker.

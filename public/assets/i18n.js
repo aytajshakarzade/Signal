@@ -835,6 +835,8 @@
     ['İnteqrasiyalar server tərəfində idarə olunur. Giriş açarların hesab məlumatlarında göstərilmir.', 'Integrations are managed on the server. Secret keys are never shown in account details.', 'Интеграции управляются на сервере. Секретные ключи не отображаются в данных аккаунта.'],
     ['Yaradıcı', 'Creator', 'Автор контента']
   );
+  // 3.0 modules register extra phrases in i18n-v3.js (loaded first).
+  if (Array.isArray(window.SignalI18nExtra)) entries.push(...window.SignalI18nExtra.filter(row => Array.isArray(row) && row.length === 3));
   const uniqueEntries = [...new Map(entries.map(entry => [entry[0], entry])).values()];
   const langCodes = ['az', 'en', 'ru'];
   const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -890,8 +892,8 @@
   const lastTextOutput = new WeakMap();
   const baseAttributes = new WeakMap();
   const lastAttributeOutput = new WeakMap();
-  const protectedSelector = 'input, textarea, code, pre, script, style, svg, [contenteditable="true"], [data-no-translate], .scrape-source-data, .scrape-transcript, .scrape-result-title, .scrape-result-caption, .source-caption';
-  const protectedAttributeSelector = 'code, pre, script, style, svg, [contenteditable="true"], [data-no-translate], .scrape-source-data, .scrape-transcript, .scrape-result-title, .scrape-result-caption, .source-caption';
+  const protectedSelector = 'input, textarea, code, pre, script, style, svg, [contenteditable="true"], [data-no-translate], .scrape-source-data, .scrape-transcript, .scrape-result-title, .scrape-result-caption, .source-caption, #sidebar-user-name, .client-list li > b, .client-access label, .mini-table td > b, .agenda-main > b, .agenda-caption';
+  const protectedAttributeSelector = 'code, pre, script, style, svg, [contenteditable="true"], [data-no-translate], .scrape-source-data, .scrape-transcript, .scrape-result-title, .scrape-result-caption, .source-caption, #sidebar-user-name, .client-list li > b, .client-access label, .mini-table td > b, .agenda-main > b, .agenda-caption';
 
   function shouldSkip(node) {
     const parent = node.parentElement;

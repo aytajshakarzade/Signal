@@ -96,6 +96,8 @@ create table if not exists public.signal_ai_usage (
   id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade,
   feature text not null, provider text not null default '', created_at timestamptz not null default now()
 );
+-- 3.0 fix: the owner/workspace policy below references workspace_id, which 2.0 never created.
+alter table public.signal_ai_usage add column if not exists workspace_id uuid references public.signal_workspaces(id) on delete set null;
 
 -- Helper functions avoid recursive member-policy evaluation.
 create or replace function public.signal_is_workspace_member(target_workspace uuid)

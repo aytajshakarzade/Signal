@@ -83,27 +83,52 @@
     });
   }
 
-  // Keep the workspace navigable while giving the dashboard an optional compact rail.
+  // Optional compact rail (desktop/tablet only). The stored preference is kept,
+  // but phones (≤760 px) always use the drawer, so the class is applied only
+  // when the viewport is wide enough.
   const workspace = document.getElementById('workspace-view');
   const sidebarToggle = document.getElementById('sidebar-collapse-toggle');
-  function applySidebarMode(compact) {
+  const wideMq = window.matchMedia('(min-width: 761px)');
+  let compactSidebar = true;
+  try { compactSidebar = localStorage.getItem('signalStudioSidebarCompactV1') !== 'false'; } catch { /* local preference is optional */ }
+  function applySidebarMode() {
     if (!workspace || !sidebarToggle) return;
+    const compact = compactSidebar && wideMq.matches;
     workspace.classList.toggle('sidebar-compact', compact);
-    sidebarToggle.setAttribute('aria-pressed', String(compact));
-    sidebarToggle.setAttribute('aria-label', compact ? 'Menyunu genişləndir' : 'Menyunu yığ');
-    sidebarToggle.title = compact ? 'Menyunu genişləndir' : 'Menyunu yığ';
-    sidebarToggle.innerHTML = compact
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>';
+    sidebarToggle.setAttribute('aria-pressed', String(compactSidebar));
+    sidebarToggle.setAttribute('aria-label', compactSidebar ? 'Menyunu genişləndir' : 'Menyunu yığ');
+    sidebarToggle.title = '';
+    if (!compact) hideTip();
   }
-  let compactSidebar = false;
-  try { compactSidebar = localStorage.getItem('signalStudioSidebarCompactV1') === 'true'; } catch { /* local preference is optional */ }
-  applySidebarMode(compactSidebar);
   sidebarToggle?.addEventListener('click', () => {
-    compactSidebar = !workspace?.classList.contains('sidebar-compact');
-    applySidebarMode(compactSidebar);
+    compactSidebar = !compactSidebar;
+    applySidebarMode();
     try { localStorage.setItem('signalStudioSidebarCompactV1', String(compactSidebar)); } catch { /* keep the in-memory choice */ }
   });
+  wideMq.addEventListener?.('change', applySidebarMode);
+
+  // Tooltip for the compact rail: one fixed element, so it is never clipped by
+  // the scrolling nav. Works for hover and keyboard focus.
+  const tip = document.createElement('div'); tip.className = 'side-tooltip'; tip.setAttribute('role', 'tooltip'); tip.id = 'side-tooltip'; document.body.append(tip);
+  const tipTargets = '#sidebar .side-link, #sign-out, #sidebar-collapse-toggle, #sidebar-avatar';
+  function labelFor(el) {
+    if (el.id === 'sidebar-avatar') return document.getElementById('sidebar-user-name')?.textContent || '';
+    return (el.querySelector('.side-link-label, .signout-label')?.textContent || el.getAttribute('aria-label') || '').trim();
+  }
+  function showTip(el) {
+    if (!workspace?.classList.contains('sidebar-compact') && el.id !== 'sidebar-collapse-toggle') return;
+    const text = labelFor(el); if (!text) return;
+    tip.textContent = text; const r = el.getBoundingClientRect();
+    tip.style.left = `${Math.round(r.right + 10)}px`; tip.style.top = `${Math.round(r.top + r.height / 2 - 15)}px`;
+    tip.classList.add('is-visible'); el.setAttribute('aria-describedby', 'side-tooltip');
+  }
+  function hideTip() { tip.classList.remove('is-visible'); document.querySelectorAll('[aria-describedby="side-tooltip"]').forEach(el => el.removeAttribute('aria-describedby')); }
+  document.addEventListener('mouseover', e => { const el = e.target.closest?.(tipTargets); if (el) showTip(el); });
+  document.addEventListener('mouseout', e => { if (e.target.closest?.(tipTargets)) hideTip(); });
+  document.addEventListener('focusin', e => { const el = e.target.closest?.(tipTargets); if (el && el.matches(':focus-visible')) showTip(el); else hideTip(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+  document.querySelector('.sidebar-nav-scroll')?.addEventListener('scroll', hideTip, { passive: true });
+  applySidebarMode();
 
   // Give the action cards a subtle light-follow effect on precise pointers.
   if (!reduceMotion && window.matchMedia('(pointer: fine)').matches) {
@@ -127,4 +152,14 @@
     }, { rootMargin: '-25% 0px -60% 0px', threshold: [0, .2, .5] });
     sections.forEach(section => navObserver.observe(section));
   }
+  // Landing product preview: accessible tabs (click + arrow keys). Demo data only.
+  const lpTabs = [...document.querySelectorAll('.lp-tabs [role="tab"]')];
+  function selectLpTab(tab, focus) {
+    lpTabs.forEach(t => { const on = t === tab; t.classList.toggle('is-selected', on); t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; const panel = document.getElementById(t.getAttribute('aria-controls')); if (panel) panel.hidden = !on; });
+    if (focus) tab.focus();
+  }
+  lpTabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => selectLpTab(tab));
+    tab.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); selectLpTab(lpTabs[(i + d + lpTabs.length) % lpTabs.length], true); });
+  });
 })();

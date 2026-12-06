@@ -1,0 +1,2225 @@
+[
+  {
+    "viewport": "320x844",
+    "tour": [
+      {
+        "step": "1 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "2 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "3 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "4 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "5 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "6 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "7 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "8 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "9 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "10 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "11 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "12 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "13 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "14 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "15 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "16 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "17 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "18 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      }
+    ],
+    "views": [
+      {
+        "view": "overview",
+        "overflow": false
+      },
+      {
+        "view": "lab",
+        "overflow": false
+      },
+      {
+        "view": "calendar",
+        "overflow": false
+      },
+      {
+        "view": "trends",
+        "overflow": false
+      },
+      {
+        "view": "connections",
+        "overflow": false
+      },
+      {
+        "view": "reports",
+        "overflow": false
+      },
+      {
+        "view": "studio",
+        "overflow": false
+      },
+      {
+        "view": "library",
+        "overflow": false
+      },
+      {
+        "view": "campaigns",
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "overflow": false
+      },
+      {
+        "view": "billing",
+        "overflow": false
+      },
+      {
+        "view": "brand",
+        "overflow": false
+      },
+      {
+        "view": "workspace",
+        "overflow": false
+      }
+    ],
+    "errors": [],
+    "landingOverflow": false,
+    "onboardingFit": true,
+    "restart": true
+  },
+  {
+    "viewport": "360x844",
+    "tour": [
+      {
+        "step": "1 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "2 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "3 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "4 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "5 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "6 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "7 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "8 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "9 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "10 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "11 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "12 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "13 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "14 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "15 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "16 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "17 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "18 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      }
+    ],
+    "views": [
+      {
+        "view": "overview",
+        "overflow": false
+      },
+      {
+        "view": "lab",
+        "overflow": false
+      },
+      {
+        "view": "calendar",
+        "overflow": false
+      },
+      {
+        "view": "trends",
+        "overflow": false
+      },
+      {
+        "view": "connections",
+        "overflow": false
+      },
+      {
+        "view": "reports",
+        "overflow": false
+      },
+      {
+        "view": "studio",
+        "overflow": false
+      },
+      {
+        "view": "library",
+        "overflow": false
+      },
+      {
+        "view": "campaigns",
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "overflow": false
+      },
+      {
+        "view": "billing",
+        "overflow": false
+      },
+      {
+        "view": "brand",
+        "overflow": false
+      },
+      {
+        "view": "workspace",
+        "overflow": false
+      }
+    ],
+    "errors": [],
+    "landingOverflow": false,
+    "onboardingFit": true,
+    "restart": true
+  },
+  {
+    "viewport": "375x844",
+    "tour": [
+      {
+        "step": "1 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "2 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "3 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "4 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "5 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "6 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "7 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "8 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "9 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "10 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "11 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "12 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "13 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "14 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "15 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "16 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "17 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "18 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      }
+    ],
+    "views": [
+      {
+        "view": "overview",
+        "overflow": false
+      },
+      {
+        "view": "lab",
+        "overflow": false
+      },
+      {
+        "view": "calendar",
+        "overflow": false
+      },
+      {
+        "view": "trends",
+        "overflow": false
+      },
+      {
+        "view": "connections",
+        "overflow": false
+      },
+      {
+        "view": "reports",
+        "overflow": false
+      },
+      {
+        "view": "studio",
+        "overflow": false
+      },
+      {
+        "view": "library",
+        "overflow": false
+      },
+      {
+        "view": "campaigns",
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "overflow": false
+      },
+      {
+        "view": "billing",
+        "overflow": false
+      },
+      {
+        "view": "brand",
+        "overflow": false
+      },
+      {
+        "view": "workspace",
+        "overflow": false
+      }
+    ],
+    "errors": [],
+    "landingOverflow": false,
+    "onboardingFit": true,
+    "restart": true
+  },
+  {
+    "viewport": "390x844",
+    "tour": [
+      {
+        "step": "1 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "2 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "3 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "4 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "5 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "6 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "7 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "8 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "9 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "10 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "11 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "12 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "13 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "14 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "15 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "16 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "17 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "18 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      }
+    ],
+    "views": [
+      {
+        "view": "overview",
+        "overflow": false
+      },
+      {
+        "view": "lab",
+        "overflow": false
+      },
+      {
+        "view": "calendar",
+        "overflow": false
+      },
+      {
+        "view": "trends",
+        "overflow": false
+      },
+      {
+        "view": "connections",
+        "overflow": false
+      },
+      {
+        "view": "reports",
+        "overflow": false
+      },
+      {
+        "view": "studio",
+        "overflow": false
+      },
+      {
+        "view": "library",
+        "overflow": false
+      },
+      {
+        "view": "campaigns",
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "overflow": false
+      },
+      {
+        "view": "billing",
+        "overflow": false
+      },
+      {
+        "view": "brand",
+        "overflow": false
+      },
+      {
+        "view": "workspace",
+        "overflow": false
+      }
+    ],
+    "errors": [],
+    "landingOverflow": false,
+    "onboardingFit": true,
+    "restart": true
+  },
+  {
+    "viewport": "414x844",
+    "tour": [
+      {
+        "step": "1 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "2 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "3 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "4 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "5 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "6 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "7 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "8 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "9 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "10 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "11 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "12 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "13 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "14 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "15 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "16 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "17 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "18 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      }
+    ],
+    "views": [
+      {
+        "view": "overview",
+        "overflow": false
+      },
+      {
+        "view": "lab",
+        "overflow": false
+      },
+      {
+        "view": "calendar",
+        "overflow": false
+      },
+      {
+        "view": "trends",
+        "overflow": false
+      },
+      {
+        "view": "connections",
+        "overflow": false
+      },
+      {
+        "view": "reports",
+        "overflow": false
+      },
+      {
+        "view": "studio",
+        "overflow": false
+      },
+      {
+        "view": "library",
+        "overflow": false
+      },
+      {
+        "view": "campaigns",
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "overflow": false
+      },
+      {
+        "view": "billing",
+        "overflow": false
+      },
+      {
+        "view": "brand",
+        "overflow": false
+      },
+      {
+        "view": "workspace",
+        "overflow": false
+      }
+    ],
+    "errors": [],
+    "landingOverflow": false,
+    "onboardingFit": true,
+    "restart": true
+  },
+  {
+    "viewport": "430x844",
+    "tour": [
+      {
+        "step": "1 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "2 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "3 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "4 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "5 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "6 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "7 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "8 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "9 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "10 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "11 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "12 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "13 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "14 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "15 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "16 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "17 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "18 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      }
+    ],
+    "views": [
+      {
+        "view": "overview",
+        "overflow": false
+      },
+      {
+        "view": "lab",
+        "overflow": false
+      },
+      {
+        "view": "calendar",
+        "overflow": false
+      },
+      {
+        "view": "trends",
+        "overflow": false
+      },
+      {
+        "view": "connections",
+        "overflow": false
+      },
+      {
+        "view": "reports",
+        "overflow": false
+      },
+      {
+        "view": "studio",
+        "overflow": false
+      },
+      {
+        "view": "library",
+        "overflow": false
+      },
+      {
+        "view": "campaigns",
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "overflow": false
+      },
+      {
+        "view": "billing",
+        "overflow": false
+      },
+      {
+        "view": "brand",
+        "overflow": false
+      },
+      {
+        "view": "workspace",
+        "overflow": false
+      }
+    ],
+    "errors": [],
+    "landingOverflow": false,
+    "onboardingFit": true,
+    "restart": true
+  },
+  {
+    "viewport": "768x960",
+    "tour": [
+      {
+        "step": "1 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "2 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "3 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "4 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "5 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "6 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "7 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "8 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "9 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "10 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "11 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "12 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "13 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "14 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "15 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "16 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "17 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "18 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      }
+    ],
+    "views": [
+      {
+        "view": "overview",
+        "overflow": false
+      },
+      {
+        "view": "lab",
+        "overflow": false
+      },
+      {
+        "view": "calendar",
+        "overflow": false
+      },
+      {
+        "view": "trends",
+        "overflow": false
+      },
+      {
+        "view": "connections",
+        "overflow": false
+      },
+      {
+        "view": "reports",
+        "overflow": false
+      },
+      {
+        "view": "studio",
+        "overflow": false
+      },
+      {
+        "view": "library",
+        "overflow": false
+      },
+      {
+        "view": "campaigns",
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "overflow": false
+      },
+      {
+        "view": "billing",
+        "overflow": false
+      },
+      {
+        "view": "brand",
+        "overflow": false
+      },
+      {
+        "view": "workspace",
+        "overflow": false
+      }
+    ],
+    "errors": [],
+    "landingOverflow": false,
+    "onboardingFit": true,
+    "restart": true
+  },
+  {
+    "viewport": "820x960",
+    "tour": [
+      {
+        "step": "1 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "2 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "3 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "4 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "5 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "6 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "7 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "8 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "9 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "10 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "11 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "12 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "13 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "14 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "15 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "16 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "17 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "18 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      }
+    ],
+    "views": [
+      {
+        "view": "overview",
+        "overflow": false
+      },
+      {
+        "view": "lab",
+        "overflow": false
+      },
+      {
+        "view": "calendar",
+        "overflow": false
+      },
+      {
+        "view": "trends",
+        "overflow": false
+      },
+      {
+        "view": "connections",
+        "overflow": false
+      },
+      {
+        "view": "reports",
+        "overflow": false
+      },
+      {
+        "view": "studio",
+        "overflow": false
+      },
+      {
+        "view": "library",
+        "overflow": false
+      },
+      {
+        "view": "campaigns",
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "overflow": false
+      },
+      {
+        "view": "billing",
+        "overflow": false
+      },
+      {
+        "view": "brand",
+        "overflow": false
+      },
+      {
+        "view": "workspace",
+        "overflow": false
+      }
+    ],
+    "errors": [],
+    "landingOverflow": false,
+    "onboardingFit": true,
+    "restart": true
+  },
+  {
+    "viewport": "1024x960",
+    "tour": [
+      {
+        "step": "1 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "2 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "3 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "4 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "5 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "6 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "7 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "8 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "9 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "10 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "11 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "12 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "13 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "14 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "15 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "16 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "17 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "18 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      }
+    ],
+    "views": [
+      {
+        "view": "overview",
+        "overflow": false
+      },
+      {
+        "view": "lab",
+        "overflow": false
+      },
+      {
+        "view": "calendar",
+        "overflow": false
+      },
+      {
+        "view": "trends",
+        "overflow": false
+      },
+      {
+        "view": "connections",
+        "overflow": false
+      },
+      {
+        "view": "reports",
+        "overflow": false
+      },
+      {
+        "view": "studio",
+        "overflow": false
+      },
+      {
+        "view": "library",
+        "overflow": false
+      },
+      {
+        "view": "campaigns",
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "overflow": false
+      },
+      {
+        "view": "billing",
+        "overflow": false
+      },
+      {
+        "view": "brand",
+        "overflow": false
+      },
+      {
+        "view": "workspace",
+        "overflow": false
+      }
+    ],
+    "errors": [],
+    "landingOverflow": false,
+    "onboardingFit": true,
+    "restart": true
+  },
+  {
+    "viewport": "1280x960",
+    "tour": [
+      {
+        "step": "1 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "2 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "3 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "4 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "5 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "6 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "7 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "8 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "9 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "10 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "11 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "12 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "13 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "14 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "15 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "16 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "17 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "18 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      }
+    ],
+    "views": [
+      {
+        "view": "overview",
+        "overflow": false
+      },
+      {
+        "view": "lab",
+        "overflow": false
+      },
+      {
+        "view": "calendar",
+        "overflow": false
+      },
+      {
+        "view": "trends",
+        "overflow": false
+      },
+      {
+        "view": "connections",
+        "overflow": false
+      },
+      {
+        "view": "reports",
+        "overflow": false
+      },
+      {
+        "view": "studio",
+        "overflow": false
+      },
+      {
+        "view": "library",
+        "overflow": false
+      },
+      {
+        "view": "campaigns",
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "overflow": false
+      },
+      {
+        "view": "billing",
+        "overflow": false
+      },
+      {
+        "view": "brand",
+        "overflow": false
+      },
+      {
+        "view": "workspace",
+        "overflow": false
+      }
+    ],
+    "errors": [],
+    "landingOverflow": false,
+    "onboardingFit": true,
+    "restart": true
+  },
+  {
+    "viewport": "1440x960",
+    "tour": [
+      {
+        "step": "1 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "2 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "3 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "4 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "5 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "6 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "7 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "8 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "9 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "10 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "11 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "12 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "13 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "14 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "15 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "16 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "17 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "18 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      }
+    ],
+    "views": [
+      {
+        "view": "overview",
+        "overflow": false
+      },
+      {
+        "view": "lab",
+        "overflow": false
+      },
+      {
+        "view": "calendar",
+        "overflow": false
+      },
+      {
+        "view": "trends",
+        "overflow": false
+      },
+      {
+        "view": "connections",
+        "overflow": false
+      },
+      {
+        "view": "reports",
+        "overflow": false
+      },
+      {
+        "view": "studio",
+        "overflow": false
+      },
+      {
+        "view": "library",
+        "overflow": false
+      },
+      {
+        "view": "campaigns",
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "overflow": false
+      },
+      {
+        "view": "billing",
+        "overflow": false
+      },
+      {
+        "view": "brand",
+        "overflow": false
+      },
+      {
+        "view": "workspace",
+        "overflow": false
+      }
+    ],
+    "errors": [],
+    "landingOverflow": false,
+    "onboardingFit": true,
+    "restart": true
+  },
+  {
+    "viewport": "1920x960",
+    "tour": [
+      {
+        "step": "1 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "2 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "3 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "4 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "5 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "6 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "7 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "8 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "9 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "10 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "11 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "12 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "13 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "14 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "15 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "16 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "17 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "18 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      }
+    ],
+    "views": [
+      {
+        "view": "overview",
+        "overflow": false
+      },
+      {
+        "view": "lab",
+        "overflow": false
+      },
+      {
+        "view": "calendar",
+        "overflow": false
+      },
+      {
+        "view": "trends",
+        "overflow": false
+      },
+      {
+        "view": "connections",
+        "overflow": false
+      },
+      {
+        "view": "reports",
+        "overflow": false
+      },
+      {
+        "view": "studio",
+        "overflow": false
+      },
+      {
+        "view": "library",
+        "overflow": false
+      },
+      {
+        "view": "campaigns",
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "overflow": false
+      },
+      {
+        "view": "billing",
+        "overflow": false
+      },
+      {
+        "view": "brand",
+        "overflow": false
+      },
+      {
+        "view": "workspace",
+        "overflow": false
+      }
+    ],
+    "errors": [],
+    "landingOverflow": false,
+    "onboardingFit": true,
+    "restart": true
+  },
+  {
+    "viewport": "2560x960",
+    "tour": [
+      {
+        "step": "1 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "2 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "3 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "4 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "5 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "6 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "7 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "8 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "9 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "10 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "11 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "12 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "13 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "14 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "15 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "16 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "17 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      },
+      {
+        "step": "18 / 18",
+        "fit": true,
+        "overflow": false,
+        "focus": true
+      }
+    ],
+    "views": [
+      {
+        "view": "overview",
+        "overflow": false
+      },
+      {
+        "view": "lab",
+        "overflow": false
+      },
+      {
+        "view": "calendar",
+        "overflow": false
+      },
+      {
+        "view": "trends",
+        "overflow": false
+      },
+      {
+        "view": "connections",
+        "overflow": false
+      },
+      {
+        "view": "reports",
+        "overflow": false
+      },
+      {
+        "view": "studio",
+        "overflow": false
+      },
+      {
+        "view": "library",
+        "overflow": false
+      },
+      {
+        "view": "campaigns",
+        "overflow": false
+      },
+      {
+        "view": "settings",
+        "overflow": false
+      },
+      {
+        "view": "billing",
+        "overflow": false
+      },
+      {
+        "view": "brand",
+        "overflow": false
+      },
+      {
+        "view": "workspace",
+        "overflow": false
+      }
+    ],
+    "errors": [],
+    "landingOverflow": false,
+    "onboardingFit": true,
+    "restart": true
+  }
+]

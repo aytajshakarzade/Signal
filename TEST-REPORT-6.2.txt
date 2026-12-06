@@ -1,0 +1,558 @@
+TAP version 13
+# Subtest: CSV import accepts the provided Date/Platform/Post/Views/Interactions/ER format
+ok 1 - CSV import accepts the provided Date/Platform/Post/Views/Interactions/ER format
+  ---
+  duration_ms: 1.790898
+  type: 'test'
+  ...
+# Subtest: CSV import retains compatibility with likes/comments/shares format
+ok 2 - CSV import retains compatibility with likes/comments/shares format
+  ---
+  duration_ms: 2.808385
+  type: 'test'
+  ...
+# Subtest: the trilingual dictionary is served and both language pickers exist on the page
+ok 3 - the trilingual dictionary is served and both language pickers exist on the page
+  ---
+  duration_ms: 324.064921
+  type: 'test'
+  ...
+# Subtest: AZ/EN/RU switching preserves source text and does not translate substrings inside other words
+ok 4 - AZ/EN/RU switching preserves source text and does not translate substrings inside other words
+  ---
+  duration_ms: 2564.867086
+  type: 'test'
+  ...
+# Subtest: new dynamic content added after language selection is translated and can be restored
+ok 5 - new dynamic content added after language selection is translated and can be restored
+  ---
+  duration_ms: 1206.286622
+  type: 'test'
+  ...
+# Subtest: product capability copy is localized for Azerbaijani, English, and Russian
+ok 6 - product capability copy is localized for Azerbaijani, English, and Russian
+  ---
+  duration_ms: 135.010684
+  type: 'test'
+  ...
+# Subtest: billing and floating-assistant sentences stay fully localized in English and Russian
+ok 7 - billing and floating-assistant sentences stay fully localized in English and Russian
+  ---
+  duration_ms: 141.756642
+  type: 'test'
+  ...
+# Subtest: Mimo helper controls and supporting copy are translated in all three languages
+ok 8 - Mimo helper controls and supporting copy are translated in all three languages
+  ---
+  duration_ms: 126.245601
+  type: 'test'
+  ...
+# Subtest: Orbit dashboard labels stay concise and localized in EN/RU
+ok 9 - Orbit dashboard labels stay concise and localized in EN/RU
+  ---
+  duration_ms: 110.75458
+  type: 'test'
+  ...
+# Subtest: editorial landing copy stays localized in all three languages
+ok 10 - editorial landing copy stays localized in all three languages
+  ---
+  duration_ms: 112.225019
+  type: 'test'
+  ...
+# Subtest: Video Lab, Team gates, and the total-interactions CSV workflow have AZ/EN/RU copy
+ok 11 - Video Lab, Team gates, and the total-interactions CSV workflow have AZ/EN/RU copy
+  ---
+  duration_ms: 126.925895
+  type: 'test'
+  ...
+# Subtest: FFmpeg duration parser handles metadata emitted on stderr
+ok 12 - FFmpeg duration parser handles metadata emitted on stderr
+  ---
+  duration_ms: 0.840124
+  type: 'test'
+  ...
+# Subtest: FFmpeg duration parser supports videos longer than one hour
+ok 13 - FFmpeg duration parser supports videos longer than one hour
+  ---
+  duration_ms: 0.213256
+  type: 'test'
+  ...
+# Subtest: FFmpeg duration parser safely handles missing or invalid metadata
+ok 14 - FFmpeg duration parser safely handles missing or invalid metadata
+  ---
+  duration_ms: 0.121383
+  type: 'test'
+  ...
+# Subtest: hidden dashboard stays hidden on narrow screens until authentication succeeds
+ok 15 - hidden dashboard stays hidden on narrow screens until authentication succeeds
+  ---
+  duration_ms: 6.868379
+  type: 'test'
+  ...
+# Subtest: mobile navigation is collapsed until the hamburger opens it
+ok 16 - mobile navigation is collapsed until the hamburger opens it
+  ---
+  duration_ms: 9.711997
+  type: 'test'
+  ...
+# Subtest: mobile layouts constrain horizontal overflow and keep touch controls usable
+ok 17 - mobile layouts constrain horizontal overflow and keep touch controls usable
+  ---
+  duration_ms: 5.981636
+  type: 'test'
+  ...
+# Subtest: public username → scoped posts → next content; OAuth off; refresh and tenant isolation
+ok 18 - public username → scoped posts → next content; OAuth off; refresh and tenant isolation
+  ---
+  duration_ms: 906.31326
+  type: 'test'
+  ...
+# Subtest: health endpoint reports email configuration without exposing secrets
+ok 19 - health endpoint reports email configuration without exposing secrets
+  ---
+  duration_ms: 399.603101
+  type: 'test'
+  ...
+# Subtest: registration creates a username-only session immediately, ignoring unverified email
+ok 20 - registration creates a username-only session immediately, ignoring unverified email
+  ---
+  duration_ms: 362.10666
+  type: 'test'
+  ...
+# Subtest: content API requires an authenticated session
+ok 21 - content API requires an authenticated session
+  ---
+  duration_ms: 3.008539
+  type: 'test'
+  ...
+# Subtest: Apify public data route requires an authenticated verified user
+ok 22 - Apify public data route requires an authenticated verified user
+  ---
+  duration_ms: 2.772233
+  type: 'test'
+  ...
+# Subtest: config reports the selected social Actors without exposing the Apify token
+ok 23 - config reports the selected social Actors without exposing the Apify token
+  ---
+  duration_ms: 3.147073
+  type: 'test'
+  ...
+# Subtest: public navigation paths serve the app as separate shareable pages
+ok 24 - public navigation paths serve the app as separate shareable pages
+  ---
+  duration_ms: 34.539168
+  type: 'test'
+  ...
+# Subtest: frontend is served from the same origin
+ok 25 - frontend is served from the same origin
+  ---
+  duration_ms: 117.384025
+  type: 'test'
+  ...
+# Subtest: server-side text analysis returns a real structural assessment rather than hardcoded dashboard scores
+ok 26 - server-side text analysis returns a real structural assessment rather than hardcoded dashboard scores
+  ---
+  duration_ms: 28.176588
+  type: 'test'
+  ...
+# Subtest: AI assistant and billing endpoints require a verified signed-in session
+ok 27 - AI assistant and billing endpoints require a verified signed-in session
+  ---
+  duration_ms: 8.151954
+  type: 'test'
+  ...
+# Subtest: premium workspace has separate video, AI assistant and billing views, with fixed-theme styles
+ok 28 - premium workspace has separate video, AI assistant and billing views, with fixed-theme styles
+  ---
+  duration_ms: 36.598014
+  type: 'test'
+  ...
+# (node:3641) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: legacy migration, writes, deletion and restart
+ok 29 - legacy migration, writes, deletion and restart
+  ---
+  duration_ms: 46.28314
+  type: 'test'
+  ...
+# Subtest: Stripe mocked checkout, signed webhook, upgrade and cancellation; no synthetic customer email
+ok 30 - Stripe mocked checkout, signed webhook, upgrade and cancellation; no synthetic customer email
+  ---
+  duration_ms: 382.997204
+  type: 'test'
+  ...
+# Subtest: Mimo has exactly one entry point and one conversation DOM
+ok 31 - Mimo has exactly one entry point and one conversation DOM
+  ---
+  duration_ms: 4.010917
+  type: 'test'
+  ...
+# Subtest: navigation is grouped into Workspace and Management
+ok 32 - navigation is grouped into Workspace and Management
+  ---
+  duration_ms: 6.645412
+  type: 'test'
+  ...
+# Subtest: every DOM id referenced by the scripts exists in the page or is created by a script
+ok 33 - every DOM id referenced by the scripts exists in the page or is created by a script
+  ---
+  duration_ms: 56.97679
+  type: 'test'
+  ...
+# Subtest: translation table rows are well-formed
+ok 34 - translation table rows are well-formed
+  ---
+  duration_ms: 39.226361
+  type: 'test'
+  ...
+# Subtest: CSS: token layer, no label-pill root cause, minimal !important in the component layer
+ok 35 - CSS: token layer, no label-pill root cause, minimal !important in the component layer
+  ---
+  duration_ms: 9.586956
+  type: 'test'
+  ...
+# Subtest: 4.0: user data is never phrase-translated
+ok 36 - 4.0: user data is never phrase-translated
+  ---
+  duration_ms: 21.415791
+  type: 'test'
+  ...
+# Subtest: Mimo chat receives server-computed statistics and fenced, sanitised external text
+ok 37 - Mimo chat receives server-computed statistics and fenced, sanitised external text
+  ---
+  duration_ms: 313.476021
+  type: 'test'
+  ...
+# Subtest: credits: one per successful request, tokens tracked separately, retries with same requestId are free
+ok 38 - credits: one per successful request, tokens tracked separately, retries with same requestId are free
+  ---
+  duration_ms: 101.772476
+  type: 'test'
+  ...
+# Subtest: guided creation asks, then generates validated content with data-based posting time and plans it
+ok 39 - guided creation asks, then generates validated content with data-based posting time and plans it
+  ---
+  duration_ms: 291.493806
+  type: 'test'
+  ...
+# Subtest: content optimisation returns variants and voice transcription stores no audio
+ok 40 - content optimisation returns variants and voice transcription stores no audio
+  ---
+  duration_ms: 417.30795
+  type: 'test'
+  ...
+# Subtest: free plan daily AI limit still applies to Mimo
+ok 41 - free plan daily AI limit still applies to Mimo
+  ---
+  duration_ms: 163.001738
+  type: 'test'
+  ...
+# Subtest: health exposes 3.0 version and OAuth configuration flags without secrets
+ok 42 - health exposes 3.0 version and OAuth configuration flags without secrets
+  ---
+  duration_ms: 275.693192
+  type: 'test'
+  ...
+# Subtest: account type persists from registration into workspace bootstrap and dashboards
+ok 43 - account type persists from registration into workspace bootstrap and dashboards
+  ---
+  duration_ms: 280.656517
+  type: 'test'
+  ...
+# Subtest: content analytics are computed from real rows, per platform, with unavailable metrics flagged
+ok 44 - content analytics are computed from real rows, per platform, with unavailable metrics flagged
+  ---
+  duration_ms: 177.145901
+  type: 'test'
+  ...
+# Subtest: forecast uses own history, reports confidence and refuses when data is insufficient
+ok 45 - forecast uses own history, reports confidence and refuses when data is insufficient
+  ---
+  duration_ms: 99.689195
+  type: 'test'
+  ...
+# Subtest: Mimo context, guided questions skip known answers and AI is never faked
+ok 46 - Mimo context, guided questions skip known answers and AI is never faked
+  ---
+  duration_ms: 199.999691
+  type: 'test'
+  ...
+# Subtest: OAuth start issues PKCE + state; callback rejects forged state and never marks a fake connection
+ok 47 - OAuth start issues PKCE + state; callback rejects forged state and never marks a fake connection
+  ---
+  duration_ms: 168.012379
+  type: 'test'
+  ...
+# Subtest: agency RBAC: roles enforced on the server, client data isolated, cross-workspace access denied
+ok 48 - agency RBAC: roles enforced on the server, client data isolated, cross-workspace access denied
+  ---
+  duration_ms: 313.958781
+  type: 'test'
+  ...
+# Subtest: references: URL validation, SSRF-safe parsing and honest unavailable public source
+ok 49 - references: URL validation, SSRF-safe parsing and honest unavailable public source
+  ---
+  duration_ms: 86.356704
+  type: 'test'
+  ...
+# Subtest: usage ledger and super-admin endpoint are scoped and protected
+ok 50 - usage ledger and super-admin endpoint are scoped and protected
+  ---
+  duration_ms: 120.167216
+  type: 'test'
+  ...
+# Subtest: static pages allow microphone for same origin only (voice messages)
+ok 51 - static pages allow microphone for same origin only (voice messages)
+  ---
+  duration_ms: 11.048346
+  type: 'test'
+  ...
+# Subtest: token encryption round-trips and is authenticated
+ok 52 - token encryption round-trips and is authenticated
+  ---
+  duration_ms: 3.228477
+  type: 'test'
+  ...
+# Subtest: PKCE challenge is base64url(SHA-256(verifier))
+ok 53 - PKCE challenge is base64url(SHA-256(verifier))
+  ---
+  duration_ms: 1.455893
+  type: 'test'
+  ...
+# Subtest: YouTube provider: code exchange with PKCE verifier, profile and paginated content
+ok 54 - YouTube provider: code exchange with PKCE verifier, profile and paginated content
+  ---
+  duration_ms: 55.345235
+  type: 'test'
+  ...
+# Subtest: TikTok provider paginates video.list with cursor and maps metrics
+ok 55 - TikTok provider paginates video.list with cursor and maps metrics
+  ---
+  duration_ms: 2.665517
+  type: 'test'
+  ...
+# Subtest: provider HTTP errors are retried on 429/5xx and surface as typed errors
+ok 56 - provider HTTP errors are retried on 429/5xx and surface as typed errors
+  ---
+  duration_ms: 1005.266951
+  type: 'test'
+  ...
+# Subtest: LinkedIn content sync is reported as requiring platform approval
+ok 57 - LinkedIn content sync is reported as requiring platform approval
+  ---
+  duration_ms: 0.693401
+  type: 'test'
+  ...
+# Subtest: reference URLs are classified and unsafe inputs rejected
+ok 58 - reference URLs are classified and unsafe inputs rejected
+  ---
+  duration_ms: 2.418537
+  type: 'test'
+  ...
+# Subtest: analytics helpers: hook taxonomy, per-platform separation and selection
+ok 59 - analytics helpers: hook taxonomy, per-platform separation and selection
+  ---
+  duration_ms: 22.030086
+  type: 'test'
+  ...
+# Subtest: context helpers sanitise external text, respect token budget and validate AI output
+ok 60 - context helpers sanitise external text, respect token budget and validate AI output
+  ---
+  duration_ms: 15.705069
+  type: 'test'
+  ...
+# Subtest: roles: preserved 2.0 roles plus manager/content creator, viewer is read-only
+ok 61 - roles: preserved 2.0 roles plus manager/content creator, viewer is read-only
+  ---
+  duration_ms: 0.95146
+  type: 'test'
+  ...
+# Subtest: OAuth (PKCE) → callback → automatic initial sync with retry, token refresh and follower snapshot
+ok 62 - OAuth (PKCE) → callback → automatic initial sync with retry, token refresh and follower snapshot
+  ---
+  duration_ms: 1452.49039
+  type: 'test'
+  ...
+# Subtest: duplicate prevention on re-sync and sync history
+ok 63 - duplicate prevention on re-sync and sync history
+  ---
+  duration_ms: 528.427803
+  type: 'test'
+  ...
+# Subtest: Mimo creates the first analysis automatically and notifies
+ok 64 - Mimo creates the first analysis automatically and notifies
+  ---
+  duration_ms: 12.126247
+  type: 'test'
+  ...
+# Subtest: Daily Brief is deterministic and cached (no AI tokens)
+ok 65 - Daily Brief is deterministic and cached (no AI tokens)
+  ---
+  duration_ms: 9.695425
+  type: 'test'
+  ...
+# Subtest: Next Best Content: AI recommendation grounded in data, cached by data fingerprint
+ok 66 - Next Best Content: AI recommendation grounded in data, cached by data fingerprint
+  ---
+  duration_ms: 31.342651
+  type: 'test'
+  ...
+# Subtest: Mimo agent: read tools answer from data; write tools need confirmation
+ok 67 - Mimo agent: read tools answer from data; write tools need confirmation
+  ---
+  duration_ms: 104.741479
+  type: 'test'
+  ...
+# Subtest: workspace isolation for 4.0 resources
+ok 68 - workspace isolation for 4.0 resources
+  ---
+  duration_ms: 7.173777
+  type: 'test'
+  ...
+# Subtest: publishing: export for platforms without an API, explicit confirmation for LinkedIn
+ok 69 - publishing: export for platforms without an API, explicit confirmation for LinkedIn
+  ---
+  duration_ms: 43.560231
+  type: 'test'
+  ...
+# Subtest: smart analytics compares periods per platform and never sums platforms
+ok 70 - smart analytics compares periods per platform and never sums platforms
+  ---
+  duration_ms: 4.967493
+  type: 'test'
+  ...
+# Subtest: super-admin dashboard is restricted and exposes no secrets
+ok 71 - super-admin dashboard is restricted and exposes no secrets
+  ---
+  duration_ms: 80.994895
+  type: 'test'
+  ...
+# Subtest: onboarding profile is optional and feeds the brand kit
+ok 72 - onboarding profile is optional and feeds the brand kit
+  ---
+  duration_ms: 17.77063
+  type: 'test'
+  ...
+# Subtest: data persists across a restart; migrations are applied once
+ok 73 - data persists across a restart; migrations are applied once
+  ---
+  duration_ms: 213.243809
+  type: 'test'
+  ...
+# Subtest: sync engine retries transient provider errors with backoff, not permanent ones
+ok 74 - sync engine retries transient provider errors with backoff, not permanent ones
+  ---
+  duration_ms: 13.014916
+  type: 'test'
+  ...
+# Subtest: sync engine refuses duplicates, skips unsupported platforms and recovers interrupted jobs once
+ok 75 - sync engine refuses duplicates, skips unsupported platforms and recovers interrupted jobs once
+  ---
+  duration_ms: 5.821266
+  type: 'test'
+  ...
+# Subtest: scheduler picks only stale, connected, auto-sync connections
+ok 76 - scheduler picks only stale, connected, auto-sync connections
+  ---
+  duration_ms: 0.400987
+  type: 'test'
+  ...
+# Subtest: migrations are idempotent and only add data
+ok 77 - migrations are idempotent and only add data
+  ---
+  duration_ms: 0.486031
+  type: 'test'
+  ...
+# Subtest: AI router: groq by default, OpenAI-compatible fallback only on retryable errors
+ok 78 - AI router: groq by default, OpenAI-compatible fallback only on retryable errors
+  ---
+  duration_ms: 1.528625
+  type: 'test'
+  ...
+# Subtest: insights: sufficiency levels, honest insufficient states, per-platform comparison
+ok 79 - insights: sufficiency levels, honest insufficient states, per-platform comparison
+  ---
+  duration_ms: 21.350742
+  type: 'test'
+  ...
+# Subtest: insights: fingerprint changes with data; follower growth ignores missing counts
+ok 80 - insights: fingerprint changes with data; follower growth ignores missing counts
+  ---
+  duration_ms: 9.265866
+  type: 'test'
+  ...
+# Subtest: agent intent detection (AZ/EN/RU); "why/how" questions stay conversational
+ok 81 - agent intent detection (AZ/EN/RU); "why/how" questions stay conversational
+  ---
+  duration_ms: 2.061536
+  type: 'test'
+  ...
+# Subtest: Pinterest read-only adapter uses OAuth, bearer requests, pagination and null unavailable metrics
+ok 82 - Pinterest read-only adapter uses OAuth, bearer requests, pagination and null unavailable metrics
+  ---
+  duration_ms: 37.39637
+  type: 'test'
+  ...
+# Subtest: sync exception releases the connection and persists a terminal failure
+ok 83 - sync exception releases the connection and persists a terminal failure
+  ---
+  duration_ms: 9.178794
+  type: 'test'
+  ...
+# Subtest: HTTP asset compression, conditional requests, HEAD and concurrent duplicate registration
+ok 84 - HTTP asset compression, conditional requests, HEAD and concurrent duplicate registration
+  ---
+  duration_ms: 297.337145
+  type: 'test'
+  ...
+# Subtest: tool-only model response carries the selected function and usage
+ok 85 - tool-only model response carries the selected function and usage
+  ---
+  duration_ms: 26.962418
+  type: 'test'
+  ...
+# Subtest: Free plan opens Video Lab gate and paid content only appears when eligible
+ok 86 - Free plan opens Video Lab gate and paid content only appears when eligible
+  ---
+  duration_ms: 1.562461
+  type: 'test'
+  ...
+# Subtest: Team & Business opens a Pro gate instead of silently redirecting to billing
+ok 87 - Team & Business opens a Pro gate instead of silently redirecting to billing
+  ---
+  duration_ms: 0.538418
+  type: 'test'
+  ...
+# Subtest: Video results render in their own Video Lab panel and can be saved
+ok 88 - Video results render in their own Video Lab panel and can be saved
+  ---
+  duration_ms: 0.483188
+  type: 'test'
+  ...
+# Subtest: selected locale is passed to video/text analysis and assistant prompts
+ok 89 - selected locale is passed to video/text analysis and assistant prompts
+  ---
+  duration_ms: 0.557117
+  type: 'test'
+  ...
+# Subtest: tables have responsive overflow and high-contrast surfaces in both themes
+ok 90 - tables have responsive overflow and high-contrast surfaces in both themes
+  ---
+  duration_ms: 0.689608
+  type: 'test'
+  ...
+# Subtest: Signal Studio 2.0 workspace APIs, password recovery, ownership and account controls
+ok 91 - Signal Studio 2.0 workspace APIs, password recovery, ownership and account controls
+  ---
+  duration_ms: 635.061454
+  type: 'test'
+  ...
+1..91
+# tests 91
+# suites 0
+# pass 91
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6851.85089

@@ -91,9 +91,8 @@
       button.classList.toggle('is-selected', active); button.setAttribute('aria-pressed', String(active));
     });
     const launcher = $('#signal-chat-launcher');
-    if (launcher) launcher.setAttribute('aria-label', `${profile.name} köməkçisini aç`);
-    const panel = $('#signal-chat-panel'); if (panel) panel.setAttribute('aria-label', `${profile.name} süni intellekt köməkçisi`);
-    const close = $('#signal-chat-close'); if (close) close.setAttribute('aria-label', 'Söhbəti bağla');
+    if (launcher) launcher.setAttribute('aria-label', `Köməkçini aç: ${profile.name}`);
+    const panel = $('#signal-chat-panel'); if (panel) panel.setAttribute('aria-label', `AI köməkçi: ${profile.name}`);
     const tourMascot = document.querySelector('.tour-mascot'); if (tourMascot) { tourMascot.innerHTML = buddyAvatarSvg(profile.avatar); tourMascot.classList.add('has-custom-avatar'); }
   }
   function saveBuddyProfile() {
@@ -129,7 +128,8 @@
   }
   function clearAlert() { authAlert.className = 'form-alert hidden'; authAlert.textContent = ''; }
   async function api(path, options = {}) {
-    const init = { credentials: 'same-origin', ...options, headers: { ...(options.body && !(options.body instanceof Blob) ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) } };
+    const scopeHeaders = typeof path === 'string' && path.startsWith('/api/') ? (window.SignalV3?.scopeHeaders?.() || {}) : {};
+    const init = { credentials: 'same-origin', ...options, headers: { ...(options.body && !(options.body instanceof Blob) ? { 'Content-Type': 'application/json' } : {}), ...scopeHeaders, ...(options.headers || {}) } };
     let response;
     try { response = await fetch(path, init); }
     catch { throw new Error('Xidmətə qoşulmaq mümkün olmadı. İnternet bağlantını yoxla və yenidən cəhd et.'); }
@@ -156,26 +156,31 @@
   function makeElement(tag, className = '', text = '') {
     const element = document.createElement(tag); if (className) element.className = className; if (text !== undefined && text !== null) element.textContent = window.SignalI18n ? window.SignalI18n.t(String(text)) : String(text); return element;
   }
+  // User data (titles, captions, names, AI output) must never pass through phrase translation:
+  // partial matches would rewrite it ("5 sual" → "5 Question"). data-no-translate also stops later DOM passes.
+  function dataElement(tag, className = '', text = '') { const element = document.createElement(tag); if (className) element.className = className; element.textContent = String(text ?? ''); element.setAttribute('data-no-translate', ''); return element; }
+  function L(az, en, ru) { const lang = window.SignalI18n?.getLanguage?.() || 'az'; return lang === 'en' ? en : lang === 'ru' ? ru : az; }
   function firstInitial(value) { return (String(value || 'S').trim()[0] || 'S').toLocaleUpperCase('az-AZ'); }
   function formatNumber(value) { return new Intl.NumberFormat('az-AZ', { maximumFractionDigits: 1 }).format(Number(value) || 0); }
   function formatPercent(value) { return Number.isFinite(Number(value)) ? `${Number(value).toLocaleString('az-AZ', { maximumFractionDigits: 2 })}%` : '—'; }
   function safeDate(value) { const d = new Date(value); return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('az-AZ'); }
   function setHeaderForUser() {
-    $$('[data-auth="register"]').forEach(button => { button.textContent = state.user ? 'İş məkanım ↗' : (button.classList.contains('btn-small') ? 'Pulsuz başla ↗' : 'Öz hekayəni başlat ↗'); });
+    $$('[data-auth="register"]').forEach(button => { if (!button.dataset.label) button.dataset.label = button.textContent.trim(); button.textContent = state.user ? 'İş məkanım ↗' : button.dataset.label; });
     $$('[data-auth="login"]').forEach(button => { button.textContent = state.user ? 'Hesabım' : 'Daxil ol'; });
   }
   function showWorkspace() {
     if (!state.user) return openAuth('login');
-    $('#landing-view').classList.add('hidden'); $('#site-header').classList.add('hidden'); $('#site-footer').classList.add('hidden'); $('#workspace-view').classList.remove('hidden');
+    document.body.classList.add('in-workspace'); $('#landing-view').classList.add('hidden'); $('#site-header').classList.add('hidden'); $('#site-footer').classList.add('hidden'); $('#workspace-view').classList.remove('hidden');
     $('#sidebar-user-name').textContent = state.user.name; $('#sidebar-user-email').textContent = state.user.username ? `@${state.user.username}` : state.user.email;
-    $('#user-avatar').textContent = firstInitial(state.user.name); $('#sidebar-profile-type').textContent = profileLabels[state.user.profileType] || 'İstifadəçi';
-    $('#profile-name').value = state.user.name || ''; $('#profile-email').value = state.user.username ? `@${state.user.username}` : (state.user.email || ''); $('#profile-status').value = state.user.username ? 'İstifadəçi adı ilə giriş' : (state.user.emailVerified ? 'Təsdiqlənib' : 'Təsdiq gözlənilir'); $('#profile-type-read').value = profileLabels[state.user.profileType] || 'Məzmun müəllifi';
+    $('#user-avatar').textContent = firstInitial(state.user.name); if ($('#sidebar-avatar')) $('#sidebar-avatar').textContent = firstInitial(state.user.name); if ($('#overview-greeting')) $('#overview-greeting').textContent = `Salam, ${String(state.user.name || '').trim().split(/\s+/)[0] || 'yaradıcı'}!`; $('#sidebar-profile-type').textContent = profileLabels[state.user.profileType] || 'İstifadəçi';
+    $('#profile-name').value = state.user.name || ''; $('#profile-email').value = state.user.username ? `@${state.user.username}` : (state.user.email || ''); $('#profile-status').value = 'Aktiv'; $('#profile-type-read').value = profileLabels[state.user.profileType] || 'Məzmun müəllifi';
     syncBuddyUI();
     updateBillingIdentity();
     showView('overview'); void loadWorkspaceData(); window.scrollTo({ top: 0, behavior: 'smooth' }); scheduleFirstLoginTour();
+    window.dispatchEvent(new CustomEvent('signal:workspace', { detail: { user: state.user } }));
   }
   function showLanding() {
-    $('#workspace-view').classList.add('hidden'); $('#landing-view').classList.remove('hidden'); $('#site-header').classList.remove('hidden'); $('#site-footer').classList.remove('hidden'); $('#sidebar').classList.remove('mobile-open'); setHeaderForUser(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.body.classList.remove('in-workspace'); $('#workspace-view').classList.add('hidden'); $('#landing-view').classList.remove('hidden'); $('#site-header').classList.remove('hidden'); $('#site-footer').classList.remove('hidden'); $('#sidebar').classList.remove('mobile-open'); setHeaderForUser(); window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function updateFeatureGates() {
     const plan = String(state.user?.plan || 'free').toLowerCase();
@@ -186,23 +191,33 @@
     $('#team-plan-gate')?.classList.toggle('hidden', teamAllowed);
     $('#team-plan-content')?.classList.toggle('hidden', !teamAllowed);
   }
+  // Mobile navigation drawer (≤760px): accessible state, backdrop, focus.
+  function setMobileNav(open) {
+    const sidebar = $('#sidebar'); if (!sidebar) return;
+    sidebar.classList.toggle('mobile-open', open);
+    $('#mobile-menu')?.setAttribute('aria-expanded', String(open));
+    $('#sidebar-backdrop')?.classList.toggle('is-visible', open);
+    document.documentElement.classList.toggle('nav-drawer-open', open);
+    if (open) setTimeout(() => sidebar.querySelector('.side-link.is-active, .side-link')?.focus(), 60);
+  }
+  let pendingLabTab = null;
   function showView(name) {
+    // 3.1: Mimo has one entry point — the floating panel. 'assistant' opens it
+    // (its expanded mode is the only thing that renders the assistant page).
+    if (name === 'assistant' && !window.SignalMimo?.expanding) { if (window.SignalMimo) { window.SignalMimo.open(); return; } }
+    // 3.0: Prediction and Video labs live inside the unified Content Lab.
+    if (name === 'predictor' || name === 'video') { pendingLabTab = name === 'video' ? 'video' : 'text'; name = 'lab'; }
+    const labTab = name === 'lab' ? (pendingLabTab || null) : null; pendingLabTab = null;
     updateFeatureGates();
-    const titleMap = {
-      overview: ['İCMAL', `Xoş gəldin, ${state.user?.name?.split(/\s+/)[0] || 'yaradıcı'}.`],
-      predictor: ['PROQNOZ LABORATORİYASI', 'Məzmununu təhlil et.'], video: ['VİDEO LABORATORİYASI', 'Videonu kadr-kadr araşdır.'], trends: ['AKTUAL MÖVZULAR', 'Növbəti mövzunu məlumatla seç.'],
-      reports: ['HESABATLAR', 'Nəticələrini dövrlər üzrə müqayisə et.'], library: ['MƏZMUN KİTABXANASI', 'İdeyaların bir yerdə.'],
-      connections: ['SOSİAL MƏLUMAT LABORATORİYASI', 'Platformalardan real açıq məlumat gətir.'], team: ['ƏMƏKDAŞLIQ', 'Biznesləri və mütəxəssisləri birləşdir.'], rewards: ['DƏVƏTLƏR VƏ MÜKAFAT', 'İcmanı böyüt, xal qazan.'], settings: ['HESAB VƏ TƏNZİMLƏMƏLƏR', 'Hesabını idarə et.'], assistant: ['SÜNİ İNTELLEKT KÖMƏKÇİSİ', 'İdeyanı birlikdə inkişaf etdirək.'], studio: ['AI CONTENT STUDIO', 'Kontentini bir brief-dən yarat.'], calendar: ['KONTENT TƏQVİMİ', 'Paylaşımlarını planlaşdır.'], competitors: ['RƏQİB ANALİZİ', 'Açıq müşahidələri müqayisə et.'], campaigns: ['KAMPANİYA PLANLAYICISI', 'Strategiyanı addımlara böl.'], brand: ['BREND KİTABÇASI', 'Brend səsini AI-yə tanıt.'], billing: ['PLAN VƏ ÖDƏNİŞ', 'İşinə uyğun plan seç.']
-    };
+    const titleMap = { overview: 'İcmal', lab: 'Kontent Laboratoriyası', studio: 'Kontent Studio', calendar: 'Kontent planı', trends: 'Aktual mövzular', connections: 'Profil analizi', reports: 'Hesabatlar', library: 'Qaralamalar', campaigns: 'Kampaniyalar', brand: 'Brend kitabçası', competitors: 'Rəqiblər', workspace: 'Komanda və müştərilər', team: 'Komanda', rewards: 'Dəvətlər', billing: 'Plan və ödəniş', settings: 'Tənzimləmələr', assistant: 'Mimo', admin: 'Admin panel' };
     $$('.workspace-page').forEach(page => page.classList.toggle('is-active', page.id === `view-${name}`));
-    $$('.side-link').forEach(link => link.classList.toggle('is-active', link.dataset.view === name));
-    $('#breadcrumb-label').textContent = (titleMap[name] || titleMap.overview)[0]; $('#workspace-title').textContent = (titleMap[name] || titleMap.overview)[1];
-    const purposeMap = { overview: 'Sosial media kontentini yarat, analiz et və nəticələrini bir paneldə izlə.', predictor: 'Paylaşım mətninin güclü və təkmilləşdirilməli tərəflərini yoxla.', video: 'Videonu kadrlara ayır, vizual və mətn siqnallarını araşdır.', trends: 'Auditoriyan üçün aktual mövzuları və axtarış siqnallarını tap.', reports: 'Toplanan göstəriciləri bir yerdə izləyib müqayisə et.', library: 'Saxladığın ideyaları və məzmun materiallarını idarə et.', connections: 'Platformalardan açıq məlumat mənbələrini qoş və yoxla.', team: 'Komanda üzvlərini, rolları və biznes profilini idarə et.', rewards: 'Dəvət linkini paylaş və mükafat tarixçəni izlə.', settings: 'Profil, hesab təhlükəsizliyi, köməkçi və inteqrasiyalar.', assistant: 'Məzmun ideyaları və iş prosesləri üzrə AI köməkçidən istifadə et.', studio: 'Bir brief-dən post, hook, Reels ssenarisi və digər kontent formatları yarat.', calendar: 'Paylaşımları tarixlər üzrə planlaşdır və redaktə et.', competitors: 'Rəqiblərin açıq göstəricilərini müqayisə et.', campaigns: 'Kampaniya məqsədlərini və icra addımlarını planlaşdır.', brand: 'Brend tonunu və əsas məlumatlarını AI üçün saxla.', billing: 'Planını, limitlərini və ödəniş parametrlərini idarə et.' };
-    const purposeNode = $('#workspace-purpose'); if (purposeNode) purposeNode.textContent = purposeMap[name] || purposeMap.overview;
-    $('#sidebar').classList.remove('mobile-open');
+    $$('.side-link').forEach(link => { const on = link.dataset.view === name; link.classList.toggle('is-active', on); if (on) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); });
+    $('#breadcrumb-label').textContent = titleMap[name] || titleMap.overview; $('#workspace-title').textContent = titleMap[name] || titleMap.overview;
+    document.title = `${titleMap[name] || titleMap.overview} · Signal Studio`;
+    setMobileNav(false);
     const plan = String(state.user?.plan || 'free').toLowerCase();
-    if (name === 'video' && ['go', 'pro'].includes(plan)) {
-      setTimeout(() => $('#video-file')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+    if (labTab === 'video' && ['go', 'pro'].includes(plan)) {
+      setTimeout(() => $('#video-file')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
     }
     if (name === 'reports') renderReport();
     if (name === 'connections') void loadApifyStatus();
@@ -217,111 +232,166 @@
     if (name === 'campaigns') void loadCampaigns();
     if (name === 'brand') void loadBrandKit();
     if (name === 'team' && plan === 'pro') void loadTeams();
+    window.dispatchEvent(new CustomEvent('signal:view', { detail: { name, labTab } }));
   }
 
   const firstTour = {
-    active: false, index: 0, timer: null, target: null, shell: null, spotlight: null,
+    active: false, index: 0, timer: null, target: null, shell: null, spotlight: null, previousFocus: null, stepTimer: null, frame: null, inertNodes: [],
     steps: [
       { view: 'overview', target: null, title: 'Xoş gəldin! ✨', body: 'Gəl iş məkanını birlikdə tanıyaq. Bu qısa tur səni əsas səhifələrdən keçirəcək; istənilən vaxt keçə və ya əvvəlki addıma qayıda bilərsən.' },
       { view: 'overview', target: '#view-overview .overview-welcome', title: '1. İcmal paneli', body: 'Burada əsas göstəricilərini, saxladığın ideyaları və tez-tez istifadə olunan alətləri görəcəksən. Real məlumatların əlavə edilməyənə qədər rəqəmlər nümunə kimi göstərilmir.' },
-      { view: 'predictor', target: '#view-predictor .workspace-card, #view-predictor .content-form, #view-predictor form', title: '2. Mətn təhlili', body: 'Paylaşım mətnini, platformanı və məqsədi seç. Sistem mətnin başlanğıcını, aydınlığını və çağırışını qiymətləndirir; bu bal viral olma zəmanəti deyil.' },
+      { view: 'predictor', target: '#view-lab .lab-header', title: '2. Kontent Laboratoriyası', body: 'Mətn, ssenari və video bir yerdədir. Analiz et, öz datanla proqnozlaşdır və bir kliklə təkmilləşdir. Bal viral olma zəmanəti deyil.' },
       { view: 'video', target: '#view-video .video-upload-panel', fallbackView: 'billing', fallbackTarget: '#view-billing .billing-plan-grid', paid: true, title: '3. Video təhlili', body: 'Videonu əlavə edərək ilk kadrları, yazıları və dəstəklənən audio məlumatlarını yoxla. Bu imkan hesab planından asılı ola bilər.' },
       { view: 'trends', target: '#view-trends #trend-form', title: '4. Aktual mövzular', body: 'Mövzu, sahə və region seçərək aktual siqnalları araşdır. Mənbədən gələn faktiki nəticələrlə süni intellekt tövsiyələri bir-birindən ayrılır.' },
-      { view: 'connections', target: '#view-connections .connector-platforms', title: '5. Platforma məlumatları', body: 'Dəstəklənən platformalarda açıq paylaşımları axtar, uyğun məlumatları gətir və nəticələrini hesabatlarda istifadə et. Bəzi mənbələr əlavə hesab və xərc tələb edə bilər.' },
-      { view: 'reports', target: '#view-reports .report-toolbar', title: '6. Hesabatlar', body: 'Həftəlik, aylıq və illik dövrləri seç. Öz statistikalarını CSV faylı ilə yüklə, qrafikləri və nəticələri nəzərdən keçir.' },
+      { view: 'connections', target: '#public-data-panel', title: '5. Platforma məlumatları', body: 'Platformanı seç, istifadəçi adını yaz, açıq paylaşımları analiz et və nəticələrini hesabatlarda istifadə et. Bəzi mənbələr əlavə hesab və xərc tələb edə bilər.' },
+      { view: "studio", target: "#view-studio .studio-hero", title: "Kontent Studio", body: "Mövzu və auditoriyanı seç, caption və ssenari hazırla. Nəticəni redaktə edə və saxlaya bilərsən." },
+      { view: "calendar", target: "#calendar-new", title: "Kontent təqvimi", body: "Paylaşımlarını tarixə görə planlaşdır. Avtomatik yayım üçün rəsmi platforma icazəsi tələb olunur." },
+      { view: "brand", target: "#view-brand .workspace-card h2", title: "Brend kitabçası", body: "Brend dilini və auditoriyanı müəyyən et ki, Mimo tövsiyələrini uyğunlaşdırsın." },
+      { view: "campaigns", target: "#view-campaigns .workspace-card h2", title: "Kampaniyalar", body: "Məqsəd və brief əsasında kontent kampaniyasını planlaşdır." },
+      { view: 'reports', target: '#v3-reports', title: '6. Hesabatlar', body: 'Həftəlik, aylıq və illik dövrləri seç. Öz statistikalarını CSV faylı ilə yüklə, qrafikləri və nəticələri nəzərdən keçir.' },
       { view: 'library', target: '#view-library .library-toolbar', title: '7. Məzmun kitabxanası', body: 'Təhlil etdiyin və sonradan istifadə etmək istədiyin ideyaları saxla, axtar və yenidən işə qaytar.' },
       { view: 'team', target: '#view-team .team-page-grid', fallbackView: 'billing', fallbackTarget: '#view-billing .billing-plan-grid', paid: true, title: '8. Komanda və biznes', body: 'Şirkət, agentlik və yaradıcı profilləri ilə əməkdaşlıq məkanı qur. Bu bölmənin bəzi imkanları Pro planı tələb edir.' },
       { view: 'rewards', target: '#view-rewards .reward-total', title: '9. Dəvətlər və mükafatlar', body: 'Şəxsi dəvət keçidini paylaş, təsdiqlənmiş dəvətlərini izlə və qaydalara uyğun xallar topla.' },
       { view: 'settings', target: '#view-settings .settings-profile-grid', title: '10. Hesab tənzimləmələri', body: 'Hesab məlumatlarına və bağlantıların vəziyyətinə bax. Məxfi giriş açarları iş məkanında göstərilmir.' },
       { view: 'billing', target: '#view-billing .billing-plan-grid', title: '11. Plan və ödəniş', body: 'Pulsuz, Go və Pro planlarının fərqini müqayisə et. Ödənişi yalnız Stripe-ın təhlükəsiz səhifəsində test rejimindən başlayaraq yoxla.' },
       { view: 'overview', target: '#signal-chat-launcher', title: '12. Köməkçi həmişə yanındadır', body: 'Sağ aşağı küncdəki düymə ilə süni intellekt köməkçisini istənilən səhifədən aça bilərsən. Mətn, video ssenarisi, ideya və planlar barədə sual ver.' },
-      { view: 'overview', target: '#view-overview .overview-action-grid', title: 'Hazırsan! 🎉', body: 'Tur tamamlandı. İstənilən bölməyə soldakı menyudan keçə bilərsən. Bu tur həmin hesab üçün bir dəfə göstəriləcək.' }
+      { view: 'overview', target: '#view-overview .overview-welcome', title: 'Hazırsan! 🎉', body: 'Tur tamamlandı. İstənilən bölməyə soldakı menyudan keçə bilərsən. Bu tur həmin hesab üçün bir dəfə göstəriləcək.' }
     ]
   };
   function tourT(value) { return window.SignalI18n ? window.SignalI18n.t(value) : value; }
   function tourStorageKey() { return `signalStudioFirstTourV1:${String(state.user?.email || state.user?.id || 'account').toLowerCase()}`; }
+  let tourWrite = Promise.resolve();
+  function saveTour(progress) {
+    const owner = state.user;
+    owner.tourProgress = progress;
+    tourWrite = tourWrite.then(() => {
+      if (state.user === owner) return api('/api/me/tour', { method: 'PUT', body: JSON.stringify({progress}) });
+    }).catch(() => {});
+    try { localStorage.setItem(tourStorageKey(), String(progress)); } catch {}
+  }
   function scheduleFirstLoginTour() {
     if (!state.user || firstTour.active || firstTour.timer) return;
-    try { if (localStorage.getItem(tourStorageKey()) === 'done') return; } catch { /* use in-memory tour */ }
+    if (state.user.tourProgress === 'done') return;
+    try { if (state.user.tourProgress == null && localStorage.getItem(tourStorageKey()) === 'done') return; } catch { /* use in-memory tour */ }
     firstTour.timer = setTimeout(() => { firstTour.timer = null; if (state.user) beginFirstLoginTour(); }, 950);
   }
   function makeTourShell() {
     if (firstTour.shell) return firstTour.shell;
     const shell = document.createElement('div'); shell.id = 'signal-first-tour'; shell.className = 'signal-tour hidden';
-    shell.innerHTML = `<div class="tour-spotlight" id="tour-spotlight" aria-hidden="true"></div><section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title"><div class="tour-card-top"><span class="tour-mascot" aria-hidden="true">✳</span><span id="tour-counter" class="tour-counter"></span><button type="button" class="tour-close" id="tour-skip" aria-label="Turu keç">×</button></div><h2 id="tour-title"></h2><p id="tour-body"></p><div class="tour-progress"><i id="tour-progress-fill"></i></div><div class="tour-actions"><button type="button" class="tour-skip-link" id="tour-skip-link">Turu keç</button><div><button type="button" class="btn btn-outline btn-small" id="tour-back">Geri</button><button type="button" class="btn btn-primary btn-small" id="tour-next">Növbəti ↗</button></div></div></section></div>`;
+    shell.innerHTML = `<div class="tour-spotlight" id="tour-spotlight" aria-hidden="true"></div><section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body" tabindex="-1"><div class="tour-card-top"><span class="tour-mascot" aria-hidden="true">✳</span><span id="tour-counter" class="tour-counter" aria-live="polite"></span><button type="button" class="tour-close" id="tour-skip" aria-label="Turu keç">×</button></div><h2 id="tour-title"></h2><p id="tour-body"></p><div class="tour-progress" role="progressbar" aria-label="Tour progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="tour-progress-fill"></i></div><div class="tour-actions"><button type="button" class="tour-skip-link" id="tour-skip-link">Turu keç</button><div><button type="button" class="btn btn-outline btn-small" id="tour-back">Geri</button><button type="button" class="btn btn-primary btn-small" id="tour-next">Növbəti ↗</button></div></div></section></div>`;
     document.body.append(shell); firstTour.shell = shell; firstTour.spotlight = $('#tour-spotlight');
     $('#tour-next').addEventListener('click', () => { if (firstTour.index >= firstTour.steps.length - 1) endFirstLoginTour(); else renderFirstTourStep(firstTour.index + 1); });
     $('#tour-back').addEventListener('click', () => renderFirstTourStep(Math.max(0, firstTour.index - 1)));
     ['#tour-skip', '#tour-skip-link'].forEach(selector => $(selector).addEventListener('click', endFirstLoginTour));
-    document.addEventListener('keydown', event => { if (!firstTour.active) return; if (event.key === 'ArrowRight') $('#tour-next')?.click(); else if (event.key === 'ArrowLeft') $('#tour-back')?.click(); else if (event.key === 'Escape') endFirstLoginTour(); });
-    window.addEventListener('resize', positionTourSpotlight); window.addEventListener('scroll', positionTourSpotlight, true);
+    document.addEventListener('keydown', event => {
+      if (!firstTour.active) return;
+      const card = shell.querySelector('.tour-card');
+      if (event.key === 'Tab') {
+        const buttons = [...card.querySelectorAll('button:not(:disabled)')];
+        const first = buttons[0], last = buttons.at(-1);
+        if (!card.contains(document.activeElement) || (event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) { event.preventDefault(); (event.shiftKey ? last : first)?.focus(); }
+      } else if (['ArrowRight','ArrowLeft','Escape'].includes(event.key)) {
+        event.preventDefault(); if (event.key === 'Escape') endFirstLoginTour(); else if (event.key === 'ArrowRight') $('#tour-next')?.click(); else $('#tour-back')?.click();
+      }
+    });
+    const queuePosition = () => { if (!firstTour.active || firstTour.frame !== null) return; firstTour.frame = requestAnimationFrame(() => { firstTour.frame = null; positionTourSpotlight(); }); };
+    window.addEventListener('resize', queuePosition); window.addEventListener('scroll', queuePosition, true);
+    window.visualViewport?.addEventListener('resize', queuePosition); window.visualViewport?.addEventListener('scroll', queuePosition);
     return shell;
   }
   function beginFirstLoginTour() {
-    if (!state.user || firstTour.active) return;
-    makeTourShell(); firstTour.active = true; firstTour.shell.classList.remove('hidden'); document.body.classList.add('tour-is-open'); renderFirstTourStep(0);
+    if (!state.user || firstTour.active || document.querySelector('dialog[open]')) return;
+    clearTimeout(firstTour.timer); firstTour.timer = null;
+    makeTourShell(); syncBuddyUI(); firstTour.previousFocus = document.activeElement; firstTour.active = true;
+    firstTour.shell.classList.remove('hidden'); document.body.classList.add('tour-is-open');
+    firstTour.inertNodes = [...document.body.children].filter(el => el !== firstTour.shell && !el.inert && !['SCRIPT','STYLE','LINK'].includes(el.tagName));
+    firstTour.inertNodes.forEach(el => { el.inert = true; });
+    let index = state.user.tourProgress;
+    try { index ??= localStorage.getItem(tourStorageKey()); } catch {}
+    renderFirstTourStep(Number(index) || 0); $('#tour-next').focus({preventScroll:true});
   }
   function positionTourSpotlight() {
     if (!firstTour.active || !firstTour.spotlight) return;
-    if (!firstTour.target || !firstTour.target.isConnected || firstTour.target.getClientRects().length === 0) { firstTour.spotlight.classList.add('is-intro'); return; }
-    const rect = firstTour.target.getBoundingClientRect(), pad = 7;
+    const card = firstTour.shell.querySelector('.tour-card');
+    const vp = window.visualViewport, w = vp?.width || innerWidth, h = vp?.height || innerHeight;
+    const ox = vp?.offsetLeft || 0, oy = vp?.offsetTop || 0;
+    card.style.setProperty('--tour-vh', `${h}px`);
+    card.style.setProperty('--tour-vw', `${w}px`);
+    card.style.setProperty('--tour-x', `${ox+w/2}px`);
+    const rect = firstTour.target?.getBoundingClientRect();
+    const visible = firstTour.target?.isConnected && firstTour.target.getClientRects().length && rect.bottom > oy && rect.top < oy+h && rect.right > ox && rect.left < ox+w;
+    const cardH = card.offsetHeight, gap = 14;
+    const below = visible ? oy+h-Math.min(oy+h,rect.bottom) : 0;
+    const above = visible ? Math.max(oy,rect.top)-oy : 0;
+    let top = !visible ? oy+(h-cardH)/2 : below >= cardH+gap*2 ? rect.bottom+gap : above >= cardH+gap*2 ? rect.top-cardH-gap : above > below ? oy+gap : oy+h-cardH-gap;
+    top = Math.max(oy+8, Math.min(oy+h-cardH-8,top)); card.style.top = `${top}px`;
+    if (!visible) { firstTour.spotlight.classList.add('is-intro'); return; }
+    const pad=7, left=Math.max(ox+4,rect.left-pad), right=Math.min(ox+w-4,rect.right+pad), y=Math.max(oy+4,rect.top-pad), bottom=Math.min(oy+h-4,rect.bottom+pad);
     firstTour.spotlight.classList.remove('is-intro');
-    firstTour.spotlight.style.left = `${Math.max(5, rect.left - pad)}px`;
-    firstTour.spotlight.style.top = `${Math.max(5, rect.top - pad)}px`;
-    firstTour.spotlight.style.width = `${Math.min(window.innerWidth - Math.max(5, rect.left - pad) - 5, rect.width + pad * 2)}px`;
-    firstTour.spotlight.style.height = `${Math.min(window.innerHeight - Math.max(5, rect.top - pad) - 5, rect.height + pad * 2)}px`;
+    Object.assign(firstTour.spotlight.style,{left:`${left}px`,top:`${y}px`,width:`${Math.max(1,right-left)}px`,height:`${Math.max(1,bottom-y)}px`});
   }
   function updateFirstTourCopy() {
     if (!firstTour.active) return;
     const step = firstTour.steps[firstTour.index]; if (!step) return;
-    $('#tour-title').textContent = tourT(step.title); $('#tour-body').textContent = tourT(step.body);
+    $('#tour-title').textContent = tourT(step.title).replace(/^\d+\.\s*/, ''); $('#tour-body').textContent = tourT(step.body);
     $('#tour-counter').textContent = `${firstTour.index + 1} / ${firstTour.steps.length}`;
     $('#tour-progress-fill').style.width = `${((firstTour.index + 1) / firstTour.steps.length) * 100}%`;
     $('#tour-back').textContent = tourT('Geri'); $('#tour-skip-link').textContent = tourT('Turu keç');
     $('#tour-next').textContent = tourT(firstTour.index === firstTour.steps.length - 1 ? 'Tamamla ✓' : 'Növbəti ↗');
     $('#tour-skip').setAttribute('aria-label', tourT('Turu keç'));
     $('#tour-back').disabled = firstTour.index === 0;
+    firstTour.shell.querySelector('.tour-progress').setAttribute('aria-valuenow', String(Math.round((firstTour.index+1)/firstTour.steps.length*100)));
+    firstTour.shell.querySelector('.tour-card').scrollTop = 0;
   }
   function renderFirstTourStep(index) {
     if (!firstTour.active) return;
     firstTour.index = Math.max(0, Math.min(firstTour.steps.length - 1, index));
+    saveTour(firstTour.index);
     const step = firstTour.steps[firstTour.index];
     if (firstTour.target) firstTour.target.classList.remove('tour-highlighted');
-    const hasPlan = ['go','pro'].includes(String(state.user?.plan || 'free').toLowerCase());
+    clearTimeout(firstTour.stepTimer);
+    const hasPlan = (step.view === 'team' ? ['pro'] : ['go','pro']).includes(String(state.user?.plan || 'free').toLowerCase());
     const useFallback = step.paid && !hasPlan;
     const view = useFallback ? step.fallbackView : step.view;
     const selector = useFallback ? step.fallbackTarget : step.target;
     showView(view);
     firstTour.target = null;
     updateFirstTourCopy();
-    if (!selector) { firstTour.spotlight.classList.add('is-intro'); positionTourSpotlight(); return; }
-    setTimeout(() => {
-      if (!firstTour.active) return;
+    positionTourSpotlight();
+    if (!selector) return;
+    const expected = firstTour.index;
+    firstTour.stepTimer = setTimeout(() => {
+      if (!firstTour.active || firstTour.index !== expected) return;
       const target = document.querySelector(selector);
-      if (target) {
-        firstTour.target = target; target.classList.add('tour-highlighted');
+      if (target && target.getClientRects().length) {
+        firstTour.target = target;
         target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
-        setTimeout(positionTourSpotlight, 180); setTimeout(positionTourSpotlight, 500);
-      } else { firstTour.spotlight.classList.add('is-intro'); }
+        positionTourSpotlight(); setTimeout(positionTourSpotlight, 180); setTimeout(positionTourSpotlight, 500);
+      } else { positionTourSpotlight(); }
     }, 100);
   }
-  function endFirstLoginTour() {
+  function endFirstLoginTour(markDone = true) {
     if (!firstTour.active) return;
     if (firstTour.target) firstTour.target.classList.remove('tour-highlighted');
     firstTour.target = null; firstTour.active = false; firstTour.shell?.classList.add('hidden'); document.body.classList.remove('tour-is-open');
-    try { localStorage.setItem(tourStorageKey(), 'done'); } catch { /* session still continues */ }
+    clearTimeout(firstTour.stepTimer); firstTour.inertNodes.forEach(el => { el.inert = false; }); firstTour.inertNodes = [];
+    if (markDone === false) return;
+    saveTour('done');
     showView('overview');
+    if (firstTour.previousFocus?.isConnected && firstTour.previousFocus.getClientRects().length) firstTour.previousFocus.focus({preventScroll:true}); else $('.side-link.is-active')?.focus({preventScroll:true});
   }
-  window.addEventListener('signal-language-change', () => { if (firstTour.active) updateFirstTourCopy(); });
+  window.addEventListener('signal-language-change', () => { if (firstTour.active) { updateFirstTourCopy(); positionTourSpotlight(); } });
+  $('#restart-tour')?.addEventListener('click', () => { saveTour(0); beginFirstLoginTour(); });
+  window.addEventListener('signal:logout', () => { clearTimeout(firstTour.timer); firstTour.timer = null; endFirstLoginTour(false); });
 
   function openAuth(mode = 'register') {
     if (state.user) { showWorkspace(); return; }
-    state.authMode = mode; document.body.classList.add('auth-is-open'); clearAlert(); $('#resend-row').classList.add('hidden'); $('#forgot-password-form')?.classList.add('hidden'); $('#reset-password-form')?.classList.add('hidden'); $('#forgot-password-toggle')?.classList.toggle('hidden', mode !== 'login'); authForm.classList.remove('hidden'); authForm.reset();
+    state.authMode = mode; document.body.classList.add('auth-is-open'); clearAlert(); $('#forgot-password-form')?.classList.add('hidden'); $('#reset-password-form')?.classList.add('hidden'); $('#forgot-password-toggle')?.classList.toggle('hidden', mode !== 'login'); authForm.classList.remove('hidden'); authForm.reset();
     const register = mode === 'register';
     $('#auth-eyebrow').textContent = register ? 'SƏNİN YARADICI MƏKANIN' : 'SIGNAL / STUDIO';
     $('#auth-title').textContent = register ? 'Hesabını yarat.' : 'Yenidən xoş gəldin.';
-    $('#auth-description').textContent = register ? 'Bütün əsas funksiyalara pulsuz başla.' : 'İş məkanına keçmək üçün məlumatlarını daxil et.';
-    $('#name-field').classList.toggle('hidden', !register); $('#profile-type-field')?.classList.toggle('hidden', !register); $('#confirm-field').classList.toggle('hidden', !register); $('#email-field')?.classList.toggle('hidden', !register);
+    $('#auth-description').textContent = '';
+    $('#name-field').classList.toggle('hidden', !register); $('#profile-type-field')?.classList.toggle('hidden', !register); $('#confirm-field').classList.toggle('hidden', !register);
     $('#auth-name').required = register; $('#auth-confirm').required = register; $('#auth-username').required = true; $('#auth-password').autocomplete = register ? 'new-password' : 'current-password';
     $('#auth-submit').textContent = register ? 'Pulsuz hesab yarat ↗' : 'Daxil ol ↗'; $('#auth-switch-copy').textContent = register ? 'Artıq hesabın var?' : 'Hələ hesabın yoxdur?'; $('#auth-switch').textContent = register ? 'Daxil ol' : 'Qeydiyyatdan keç';
     const ref = new URL(location.href).searchParams.get('ref'); if (register && ref) sessionStorage.setItem('signalReferralCode', ref);
@@ -343,31 +413,16 @@
       if (state.authMode === 'register') {
         const profileType = $('#auth-profile-type')?.value || 'creator';
         const referralCode = sessionStorage.getItem('signalReferralCode') || new URL(location.href).searchParams.get('ref') || '';
-        const email = $('#auth-email')?.value.trim().toLowerCase() || '';
-        const result = await api('/api/auth/register', { method: 'POST', body: JSON.stringify({ name, username, email: email || undefined, password, profileType, referralCode }) });
-        if (['verification_sent', 'dev_verification_link_logged'].includes(result.code)) {
-          $('#resend-confirmation').dataset.email = email;
-          $('#resend-row').classList.remove('hidden');
-          setAlert(result.message || 'E-poçtunu təsdiqlə.', 'success');
-        } else {
-          state.user = result.user; closeAuth(); setHeaderForUser(); showWorkspace(); toast(`Xoş gəldin, ${result.user.name.split(/\s+/)[0]}!`);
-        }
+        const result = await api('/api/auth/register', { method: 'POST', body: JSON.stringify({ name, username, password, profileType, referralCode }) });
+        state.user = result.user; closeAuth(); setHeaderForUser(); showWorkspace(); toast(`Xoş gəldin, ${result.user.name.split(/\s+/)[0]}!`);
       } else {
         const result = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }); state.user = result.user; closeAuth(); setHeaderForUser(); showWorkspace(); toast(`Xoş gəldin, ${result.user.name.split(/\s+/)[0]}!`);
       }
     } catch (error) {
       setAlert(error.message || 'Xəta baş verdi.');
-      if (error.code === 'email_not_verified' && error.payload?.email) { $('#resend-confirmation').dataset.email = error.payload.email; $('#resend-row').classList.remove('hidden'); }
     }
     finally { setAuthLoading(false); }
   }
-  async function resendVerification() {
-    const email = $('#resend-confirmation').dataset.email || ''; if (!email) return setAlert('Bu hesabda e-poçt təsdiqi istifadə olunmur.');
-    const button = $('#resend-confirmation'); button.disabled = true;
-    try { const result = await api('/api/auth/resend-verification', { method: 'POST', body: JSON.stringify({ email }) }); setAlert(result.message || 'Sorğu qəbul edildi.', 'success'); }
-    catch (error) { setAlert(error.message); } finally { button.disabled = false; }
-  }
-
   async function requestPasswordReset(event) {
     event.preventDefault(); const email = $('#forgot-password-email').value.trim().toLowerCase();
     try { const result = await api('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }); setAlert(result.message || 'Sorğu qəbul edildi.', 'success'); }
@@ -447,7 +502,7 @@
   }
 
   async function loadWorkspaceData() {
-    const settled = await Promise.allSettled([api('/api/content'), api('/api/metrics'), api('/api/business-profile'), api('/api/config')]);
+    const settled = await Promise.allSettled([api('/api/content'), api('/api/metrics'), state.user?.plan === 'pro' ? api('/api/business-profile') : Promise.resolve({ profile: null }), api('/api/config')]); // business profile is a Pro feature: skip the guaranteed 403 on other plans
     if (settled[0].status === 'fulfilled') state.ideas = settled[0].value.items || [];
     if (settled[1].status === 'fulfilled') state.metrics = settled[1].value.items || [];
     if (settled[2].status === 'fulfilled') state.businessProfile = settled[2].value.profile || null;
@@ -472,12 +527,12 @@
         const row = makeElement('div', 'platform-stat-row'), label = makeElement('span','', platform), rate = value.views ? value.interactions / value.views * 100 : 0, bar = makeElement('div','progress'), fill = document.createElement('i'); fill.style.width = `${Math.max(1,Math.min(100,rate*10))}%`; bar.append(fill); row.append(label, bar, makeElement('b','',formatPercent(rate))); breakdown.append(row);
       });
     }
-    const notice = $('#data-notice'); if (metrics.length >= 10) { notice.querySelector('p').textContent = `Məlumat vəziyyəti: ${metrics.length} paylaşım yüklənib. Hesabatlar şəxsi tarixçənə əsaslanır; real performans proqnozu üçün daha böyük tarixçə və model kalibrasiyası lazımdır.`; }
+    // The 2.x data notice duplicated the KPI row; it is no longer shown.
   }
   function renderIdeas() {
     const recent = $('#recent-ideas'); if (!recent) return; recent.replaceChildren(); $('#kpi-count').textContent = String(state.ideas.length);
-    if (!state.ideas.length) { recent.append(makeElement('div','empty-state','Kitabxana boşdur. Proqnoz laboratoriyasında təhlil etdiyin ideyanı saxla.')); }
-    state.ideas.slice(0, 4).forEach(item => { const row = makeElement('div','idea-row'); row.append(makeElement('span','idea-thumb','✳')); const info = makeElement('div','idea-row-main'); info.append(makeElement('strong','',item.title), makeElement('small','',`${item.platform || 'Instagram'} · ${item.format || 'Paylaşım'}`)); const button = makeElement('button','btn btn-outline btn-small','Aç'); button.type='button'; button.dataset.editIdea=item.id; row.append(info,button); recent.append(row); });
+    if (!state.ideas.length) { recent.append(makeElement('div','empty-state','Hələ qaralama yoxdur.')); }
+    state.ideas.slice(0, 4).forEach(item => { const row = makeElement('div','idea-row'); row.append(makeElement('span','idea-thumb','✳')); const info = makeElement('div','idea-row-main'); info.append(dataElement('strong','',item.title), makeElement('small','',`${item.platform || 'Instagram'} · ${item.format || 'Paylaşım'}`)); const button = makeElement('button','btn btn-outline btn-small','Aç'); button.type='button'; button.dataset.editIdea=item.id; row.append(info,button); recent.append(row); });
     renderLibrary();
   }
   function renderLibrary() {
@@ -486,8 +541,8 @@
     shown.forEach(item => { const row=document.createElement('tr'); [item.title,item.platform||'Instagram',item.format||'Paylaşım',safeDate(item.createdAt)].forEach(v=>row.append(makeElement('td','',v))); const cell=makeElement('td'), actions=makeElement('div','row-actions'); const use=makeElement('button','btn btn-outline btn-small','İstifadə et'); use.type='button'; use.dataset.editIdea=item.id; const del=makeElement('button','btn btn-outline btn-small','Sil'); del.type='button'; del.dataset.deleteIdea=item.id; actions.append(use,del); cell.append(actions); row.append(cell); tbody.append(row); });
     if (!shown.length) { const row=document.createElement('tr'), cell=makeElement('td','',state.ideas.length?'Axtarışa uyğun ideya tapılmadı.':'Kitabxana boşdur. Analiz nəticəsini və ya öz ideyanı əlavə et.'); cell.colSpan=5; row.append(cell); tbody.append(row); }
   }
-  async function saveIdea(title, body = '', platform = 'Instagram', format = 'Paylaşım') {
-    try { const result=await api('/api/content',{method:'POST',body:JSON.stringify({title,body,platform,format})}); state.ideas.unshift(result.item); renderIdeas(); toast('İdeya kitabxanada saxlanıldı.'); return true; }
+  async function saveIdea(title, body = '', platform = 'Instagram', format = 'Paylaşım', extra = {}) {
+    try { const result=await api('/api/content',{method:'POST',body:JSON.stringify({title,body,platform,format,...extra})}); state.ideas.unshift(result.item); renderIdeas(); toast('Qaralamalarda saxlanıldı.'); return result.item; }
     catch(error){ toast(error.message || 'İdeyanı saxlamaq mümkün olmadı.'); return false; }
   }
   async function deleteIdea(id) { try { await api(`/api/content/${encodeURIComponent(id)}`,{method:'DELETE'}); state.ideas=state.ideas.filter(c=>c.id!==id); renderIdeas(); toast('İdeya silindi.'); } catch(error){toast(error.message);} }
@@ -497,7 +552,7 @@
   function prettyTextBlock(title, text) {
     const section = makeElement('section', 'studio-text-block');
     section.append(makeElement('h4', '', title));
-    const paragraph = makeElement('p', '', text || '—');
+    const paragraph = dataElement('p', '', text || '—');
     section.append(paragraph);
     return section;
   }
@@ -521,15 +576,15 @@
     }
     if (item.carouselSlides?.length) {
       const block = makeElement('section', 'studio-text-block'); block.append(makeElement('h4', '', 'Carousel slaydları'));
-      item.carouselSlides.forEach((slide, index) => { const row = makeElement('article', 'scene-row'); row.append(makeElement('b', '', `${String(index + 1).padStart(2, '0')} · ${slide.headline}`), makeElement('p', '', slide.body)); block.append(row); }); output.append(block);
+      item.carouselSlides.forEach((slide, index) => { const row = makeElement('article', 'scene-row'); row.append(dataElement('b', '', `${String(index + 1).padStart(2, '0')} · ${slide.headline}`), dataElement('p', '', slide.body)); block.append(row); }); output.append(block);
     }
     if (item.hashtags?.length) output.append(prettyTextBlock('Hashtaglar', item.hashtags.join(' ')));
     if (item.cta) output.append(prettyTextBlock('CTA', item.cta));
     if (item.notes) output.append(prettyTextBlock('Qeyd', item.notes));
     $('#studio-result-title').textContent = item.title || 'Kontent nəticəsi';
-    $('#studio-result-source').textContent = result.source === 'groq' ? 'AI yaradıb' : 'Lokal şablon';
+    $('#studio-result-source').textContent = result.source === 'recommendation' ? 'Mimo tövsiyəsi' : result.source === 'groq' ? 'AI yaradıb' : 'Lokal şablon';
     $('#studio-disclaimer').textContent = result.disclaimer || 'Yayımdan əvvəl nəticəni yoxla.';
-    $('#studio-save').disabled = false; $('#studio-copy').disabled = false;
+    $('#studio-save').disabled = false; $('#studio-copy').disabled = false; if ($('#studio-plan')) $('#studio-plan').disabled = false;
   }
   async function generateStudioContent(event) {
     event.preventDefault(); const button = $('#studio-generate'); button.disabled = true; button.textContent = 'Kontent hazırlanır…';
@@ -544,20 +599,57 @@
     try { const result = await api('/api/calendar'); state.calendar = result.items || []; renderCalendar(); }
     catch (error) { $('#calendar-list').replaceChildren(makeElement('p', 'quiet-note', error.message)); }
   }
+  let calendarFilter = 'all';
+  // Browsers ship without full az-AZ date data ("M12 8"), so Azerbaijani names are local.
+  const AZ_MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avqust', 'sentyabr', 'oktyabr', 'noyabr', 'dekabr'];
+  const AZ_DAYS = ['bazar', 'bazar ertəsi', 'çərşənbə axşamı', 'çərşənbə', 'cümə axşamı', 'cümə', 'şənbə'];
+  function formatDayLabel(d) {
+    const lang = window.SignalI18n?.getLanguage?.() || 'az';
+    if (lang === 'az') return `${d.getDate()} ${AZ_MONTHS[d.getMonth()]}, ${AZ_DAYS[d.getDay()]}`;
+    return d.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  window.addEventListener('signal-language-change', () => { if (state.user && $('#calendar-list')) renderCalendar(); });
+  window.addEventListener('signal-language-change', () => { if (state.user && $('#report-insights')?.childElementCount) renderReport(); });
+  window.addEventListener('signal:calendar-changed', () => { if (state.user) void loadCalendar(); });
   function renderCalendar() {
     const container = $('#calendar-list'); if (!container) return; container.replaceChildren();
+    const newForm = $('#calendar-new'); if (newForm && !state.calendar.length) newForm.open = true;
     $('#calendar-count').textContent = `${state.calendar.length} plan`;
-    if (!state.calendar.length) { const empty = makeElement('div', 'metric-empty'); empty.append(makeElement('span', '', '▦'), makeElement('b', '', 'Təqvim boşdur'), makeElement('p', '', 'İlk paylaşımını planlaşdır.')); container.append(empty); return; }
-    state.calendar.forEach(item => {
-      const card = makeElement('article', 'record-card calendar-record'); const head = makeElement('div', 'record-card-head');
-      head.append(makeElement('span', 'status-tag', ({ draft: 'Qaralama', review: 'Yoxlanılır', scheduled: 'Planlaşdırılıb', published: 'Yayımlanıb' })[item.status] || item.status), makeElement('small', '', `${item.platform} · ${item.format}`));
-      card.append(head, makeElement('h3', '', item.title), makeElement('p', 'record-date', new Date(item.scheduledAt).toLocaleString('az-AZ')));
-      if (item.caption) card.append(makeElement('p', '', item.caption));
-      const actions = makeElement('div', 'row-actions');
-      if (item.status !== 'published') { const schedule = makeElement('button', 'btn btn-outline btn-small', item.status === 'scheduled' ? 'Qaralama et' : 'Planlaşdır'); schedule.type = 'button'; schedule.dataset.calendarStatus = item.status === 'scheduled' ? 'draft' : 'scheduled'; schedule.dataset.calendarId = item.id; actions.append(schedule); }
-      if (item.status !== 'published') { const published = makeElement('button', 'btn btn-outline btn-small', 'Yayımlandı kimi işarələ'); published.type = 'button'; published.dataset.calendarStatus = 'published'; published.dataset.calendarId = item.id; actions.append(published); }
-      const del = makeElement('button', 'btn btn-outline btn-small', 'Sil'); del.type = 'button'; del.dataset.calendarDelete = item.id; actions.append(del); card.append(actions); container.append(card);
+    const statusLabels = { draft: 'Qaralama', review: 'Yoxlanılır', scheduled: 'Planlaşdırılıb', published: 'Yayımlanıb' };
+    const filters = makeElement('div', 'chip-row calendar-filters'); filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', 'Status filtri');
+    [['all', 'Hamısı'], ['scheduled', 'Planlaşdırılıb'], ['draft', 'Qaralama'], ['published', 'Yayımlanıb']].forEach(([key, label]) => { const chip = makeElement('button', `chip${calendarFilter === key ? ' is-selected' : ''}`, label); chip.type = 'button'; chip.setAttribute('aria-pressed', String(calendarFilter === key)); chip.addEventListener('click', () => { calendarFilter = key; renderCalendar(); }); filters.append(chip); });
+    if (state.calendar.length) container.append(filters);
+    const items = state.calendar.filter(item => calendarFilter === 'all' || item.status === calendarFilter).slice().sort((a, b) => String(a.scheduledAt).localeCompare(String(b.scheduledAt)));
+    if (!items.length) { const empty = makeElement('div', 'metric-empty'); empty.append(makeElement('b', '', state.calendar.length ? 'Bu statusda paylaşım yoxdur' : 'Plan boşdur'), makeElement('p', '', 'İlk paylaşımını planlaşdır.')); container.append(empty); return; }
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const groups = new Map(); items.forEach(item => { const d = new Date(item.scheduledAt); const k = Number.isNaN(d.getTime()) ? 'nodate' : dayKey(d); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(item); });
+    groups.forEach((list, key) => {
+      const section = makeElement('section', 'agenda-day'); const d = new Date(`${key}T00:00:00`);
+      const diff = Math.round((d - today) / 86400000);
+      const relative = key === 'nodate' ? 'Tarixsiz' : diff === 0 ? 'Bu gün' : diff === 1 ? 'Sabah' : '';
+      const heading = makeElement('h3', 'agenda-day-title', relative || formatDayLabel(d)); if (!relative) heading.setAttribute('data-no-translate', '');
+      if (diff < 0 && key !== 'nodate') section.classList.add('is-past');
+      section.append(heading);
+      list.forEach(item => {
+        const card = makeElement('article', 'agenda-item'); card.dataset.id = item.id; const when = new Date(item.scheduledAt);
+        const time = makeElement('time', 'agenda-time', Number.isNaN(when.getTime()) ? '—' : `${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`); time.dateTime = item.scheduledAt;
+        const main = makeElement('div', 'agenda-main'); main.append(dataElement('b', '', item.title), makeElement('small', '', `${item.platform} · ${item.format}`));
+        if (item.caption) { const cap = dataElement('p', 'agenda-caption', item.caption); main.append(cap); }
+        const tag = makeElement('span', `status-tag status-${item.status}`, statusLabels[item.status] || item.status);
+        const menu = makeElement('details', 'v3-menu'); const summary = makeElement('summary', 'v3-menu-trigger', '⋯'); summary.setAttribute('aria-label', `${item.title}: ${L('əməliyyatlar', 'actions', 'действия')}`); summary.setAttribute('data-no-translate', ''); menu.append(summary);
+        const panel = makeElement('div', 'v3-menu-panel'); panel.setAttribute('role', 'menu');
+        const add = (label, data) => { const b = makeElement('button', 'v3-menu-item', label); b.type = 'button'; b.setAttribute('role', 'menuitem'); Object.assign(b.dataset, data); panel.append(b); };
+        if (item.status !== 'published') add(item.status === 'scheduled' ? 'Qaralamaya qaytar' : 'Planlaşdır', { calendarStatus: item.status === 'scheduled' ? 'draft' : 'scheduled', calendarId: item.id });
+        if (item.status !== 'published') add('Yayımlandı', { calendarStatus: 'published', calendarId: item.id });
+        add(item.status === 'published' ? 'Nəticəyə bax' : 'Yayımla və ya ixrac et', { publishId: item.id });
+        add('Sil', { calendarDelete: item.id });
+        menu.append(panel);
+        card.append(time, main, tag, menu); section.append(card);
+      });
+      container.append(section);
     });
+    window.dispatchEvent(new CustomEvent('signal:calendar-rendered'));
   }
   async function createCalendarItem(event) {
     event.preventDefault();
@@ -568,12 +660,16 @@
     } catch (error) { toast(error.message || 'Təqvim qeydi yaradıla bilmədi.'); }
   }
   async function calendarAction(event) {
+    const publishButton = event.target.closest('[data-publish-id]');
+    if (publishButton) { publishButton.closest('details')?.removeAttribute('open'); const item = state.calendar.find(x => x.id === publishButton.dataset.publishId); if (item) window.SignalV4?.openPublish?.(item); return; }
     const statusButton = event.target.closest('[data-calendar-status]'); const deleteButton = event.target.closest('[data-calendar-delete]');
     if (statusButton) {
       try { const result = await api(`/api/calendar/${encodeURIComponent(statusButton.dataset.calendarId)}`, { method: 'PATCH', body: JSON.stringify({ status: statusButton.dataset.calendarStatus }) }); state.calendar = state.calendar.map(x => x.id === result.item.id ? result.item : x); renderCalendar(); }
       catch (error) { toast(error.message); }
     }
     if (deleteButton) {
+      const ok = window.SignalV3?.confirm ? await window.SignalV3.confirm({ title: 'Paylaşım silinsin?', confirmLabel: 'Sil', danger: true }) : window.confirm('Paylaşım silinsin?');
+      if (!ok) return;
       try { await api(`/api/calendar/${encodeURIComponent(deleteButton.dataset.calendarDelete)}`, { method: 'DELETE' }); state.calendar = state.calendar.filter(x => x.id !== deleteButton.dataset.calendarDelete); renderCalendar(); toast('Təqvim qeydi silindi.'); }
       catch (error) { toast(error.message); }
     }
@@ -587,10 +683,10 @@
     if (!state.competitors.length) { const empty = makeElement('div', 'metric-empty'); empty.append(makeElement('span', '', '◎'), makeElement('b', '', 'Hələ rəqib əlavə edilməyib'), makeElement('p', '', 'Açıq profil üzrə müşahidəni daxil et.')); container.append(empty); return; }
     state.competitors.forEach(item => {
       const card = makeElement('article', 'record-card competitor-record'); const head = makeElement('div', 'record-card-head'); head.append(makeElement('span', 'status-tag', item.platform), makeElement('small', '', item.followers == null ? 'İzləyici məlumatı yoxdur' : `${formatNumber(item.followers)} izləyici`));
-      card.append(head, makeElement('h3', '', item.name));
+      card.append(head, dataElement('h3', '', item.name));
       if (item.profileUrl) { const link = makeElement('a', 'record-link', 'Açıq profil ↗'); link.href = item.profileUrl; link.target = '_blank'; link.rel = 'noopener noreferrer'; card.append(link); }
       card.append(makeElement('p', '', `Post sayı: ${item.posts ?? '—'} · ER: ${item.engagementRate == null ? '—' : `${item.engagementRate}%`}`));
-      if (item.notes) card.append(makeElement('p', 'record-notes', item.notes));
+      if (item.notes) card.append(dataElement('p', 'record-notes', item.notes));
       const actions = makeElement('div', 'row-actions'); const analyze = makeElement('button', 'btn btn-primary btn-small', 'Müşahidəni təhlil et'); analyze.type = 'button'; analyze.dataset.competitorAnalyze = item.id; const del = makeElement('button', 'btn btn-outline btn-small', 'Sil'); del.type = 'button'; del.dataset.competitorDelete = item.id; actions.append(analyze, del); card.append(actions); container.append(card);
     });
   }
@@ -610,13 +706,13 @@
   }
   function renderCampaignPlan(plan) {
     const output = $('#campaign-output'); output.replaceChildren();
-    output.append(makeElement('h3', '', plan.campaignTitle || 'Kampaniya planı'), makeElement('p', '', plan.strategy || ''));
+    output.append(plan.campaignTitle ? dataElement('h3', '', plan.campaignTitle) : makeElement('h3', '', 'Kampaniya planı'), dataElement('p', '', plan.strategy || ''));
     (plan.phases || []).forEach(phase => { const card = makeElement('article', 'scene-row'); card.append(makeElement('b', '', `${phase.week || 'Mərhələ'} · ${phase.objective || ''}`)); (phase.contentIdeas || []).forEach(idea => card.append(makeElement('p', '', `• ${idea}`))); output.append(card); });
     [['İzlənəcək KPI-lar', plan.kpis], ['Risklər və yoxlamalar', plan.risks]].forEach(([title, rows]) => { if (Array.isArray(rows) && rows.length) { const block = makeElement('section', 'studio-text-block'); block.append(makeElement('h4', '', title)); rows.forEach(row => block.append(makeElement('p', '', `• ${row}`))); output.append(block); } });
   }
   function renderCampaigns() {
     const container = $('#campaign-list'); if (!container) return; container.replaceChildren();
-    state.campaigns.forEach(item => { const card = makeElement('article', 'record-card'); card.append(makeElement('h3', '', item.title), makeElement('p', '', `${item.objective || 'Məqsəd qeyd edilməyib'} · ${item.startDate || '—'} – ${item.endDate || '—'}`)); const del = makeElement('button', 'btn btn-outline btn-small', 'Sil'); del.type = 'button'; del.dataset.campaignDelete = item.id; card.append(del); container.append(card); });
+    state.campaigns.forEach(item => { const card = makeElement('article', 'record-card'); card.append(dataElement('h3', '', item.title), makeElement('p', '', `${item.objective || 'Məqsəd qeyd edilməyib'} · ${item.startDate || '—'} – ${item.endDate || '—'}`)); const del = makeElement('button', 'btn btn-outline btn-small', 'Sil'); del.type = 'button'; del.dataset.campaignDelete = item.id; card.append(del); container.append(card); });
     if (!state.campaigns.length) container.append(makeElement('p', 'quiet-note', 'Saxlanmış kampaniya yoxdur.'));
   }
   async function generateCampaign(event) {
@@ -656,7 +752,7 @@
     const container = $('#team-manager'); if (!container) return; container.replaceChildren();
     if (!state.teams.length) { container.append(makeElement('p', 'quiet-note', 'Komanda yaratdıqdan sonra üzvlər və rollar burada görünəcək.')); return; }
     state.teams.forEach(team => {
-      const card = makeElement('article', 'record-card team-record'); card.append(makeElement('h3', '', team.name), makeElement('p', 'quiet-note', team.description || 'Komanda iş məkanı'));
+      const card = makeElement('article', 'record-card team-record'); card.append(dataElement('h3', '', team.name), team.description ? dataElement('p', 'quiet-note', team.description) : makeElement('p', 'quiet-note', 'Komanda iş məkanı'));
       const memberForm = makeElement('form', 'team-invite-form'); memberForm.dataset.teamInvite = team.id;
       const username = document.createElement('input'); username.name = 'username'; username.placeholder = 'İstifadəçi adı'; username.required = true; username.maxLength = 32;
       const role = document.createElement('select'); role.name = 'role'; [['editor','Editor'],['admin','Admin'],['viewer','Viewer']].forEach(([value,label]) => { const option = document.createElement('option'); option.value = value; option.textContent = label; role.append(option); });
@@ -699,7 +795,7 @@
       const metrics=$('#workspace-metrics'); metrics.replaceChildren(); const pairs=[['Diqqətçəkən giriş',result.hook],['Oxunaqlılıq',result.readability],['Çağırış / əlaqə',result.engagement]];
       pairs.forEach(([label,value])=>{if(!Number.isFinite(Number(value)))return; const row=makeElement('div','bar-row'); row.append(makeElement('span','',label)); const bar=makeElement('div','progress'),fill=document.createElement('i');fill.style.width=`${Math.max(0,Math.min(100,Number(value)))}%`;bar.append(fill);row.append(bar,makeElement('b','',`${Math.round(Number(value))}`));metrics.append(row);});
       const rec=$('#workspace-recommendations'); (result.recommendations||[]).forEach((message,i)=>{const item=makeElement('div','recommendation-item');item.append(makeElement('span','recommendation-index',String(i+1).padStart(2,'0')),makeElement('p','',message));rec.append(item);});
-      $('#workspace-disclaimer').textContent=result.disclaimer||'Bu nəticə gələcək baxış və viral olma zəmanəti deyil. Hesab tarixçəsi yoxdursa, yalnız məzmun quruluşunu qiymətləndirir.'; $('#save-analysis-idea').disabled=false; toast(result.engine==='groq'?'Süni intellekt və məlumat təhlili tamamlandı.':'Qayda əsaslı ilkin təhlil tamamlandı.');
+      $('#workspace-disclaimer').textContent=result.disclaimer||'Bu nəticə gələcək baxış və viral olma zəmanəti deyil. Hesab tarixçəsi yoxdursa, yalnız məzmun quruluşunu qiymətləndirir.'; $('#save-analysis-idea').disabled=false; window.dispatchEvent(new CustomEvent('signal:analysis',{detail:{kind:'text',result,request}})); toast(result.engine==='groq'?'Süni intellekt və məlumat təhlili tamamlandı.':'Qayda əsaslı ilkin təhlil tamamlandı.');
     } catch(error) { $('#workspace-result-title').textContent='Analizi tamamlamaq olmadı'; $('#workspace-result-copy').textContent=error.message; toast(error.message); }
     finally { button.disabled=false; button.textContent='Kontenti analiz et ↗'; }
   }
@@ -739,11 +835,12 @@
     if(!items.length){chart.append(makeElement('div','metric-empty','Seçilmiş dövr üçün məlumat yoxdur.'));insights.append(makeElement('p','','Hesabat yaratmaq üçün seçilmiş dövrdə post statistikası lazımdır.'));return;}
     const buckets=new Map(); items.forEach(m=>{const d=new Date(m.publishedAt);const key=state.reportPeriod==='week'?d.toLocaleDateString('az-AZ',{weekday:'short'}):state.reportPeriod==='month'?`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;const item=buckets.get(key)||{views:0,interactions:0,count:0};item.views+=m.views||0;item.interactions+=engagement(m);item.count++;buckets.set(key,item);});
     const pairs=[...buckets.entries()].sort((a,b)=>a[0].localeCompare(b[0]));const max=Math.max(1,...pairs.map(([,v])=>v.views));const bars=makeElement('div','bar-chart');pairs.slice(-16).forEach(([key,val])=>{const col=makeElement('div','bar-chart-col'),bar=makeElement('div','bar-chart-bar');bar.style.height=`${Math.max(4,val.views/max*100)}%`;bar.title=`${key}: ${formatNumber(val.views)} baxış`;col.append(bar,makeElement('small','',key));bars.append(col);});chart.append(bars,makeElement('div','chart-footnote','Sütunlar seçilmiş dövrdəki real baxış sayını göstərir; intervaldakı postlar cəmlənir.'));
-    const addInsight=(title,copy)=>{const el=makeElement('div','insight-card');el.append(makeElement('b','',title),makeElement('p','',copy));insights.append(el);};
-    addInsight('Nümunə ölçüsü',`${posts} post analizə daxil edildi. ${posts<10?'Nəticələr kiçik nümunə səbəbindən qeyri-sabit ola bilər.':posts<30?'Trend müşahidəsi mümkündür, lakin proqnoz üçün tarixçə artırılmalıdır.':'Daha geniş tarixçə ilə dövrlər və formatlar arasında müqayisə aparmaq mümkündür.'}`);
-    addInsight('Engagement',rate===null?'Baxış sayı olmadığından engagement rate hesablamaq mümkün olmadı.':`Seçilmiş dövr üzrə ümumi engagement rate ${formatPercent(rate)} təşkil edir.`);
-    if(best)addInsight('Ən yüksək nisbi engagement',`“${best.title||'Adsız post'}” postu ${best.views?formatPercent(engagement(best)/best.views*100):'—'} engagement rate göstərib (${best.platform}, ${safeDate(best.publishedAt)}).`);
-    if(posts>=2){const byPlatform=new Map();items.forEach(m=>{const p=byPlatform.get(m.platform)||{views:0,interactions:0,count:0};p.views+=m.views||0;p.interactions+=engagement(m);p.count++;byPlatform.set(m.platform,p);});const sortedP=[...byPlatform.entries()].filter(([,p])=>p.views>0).sort((a,b)=>b[1].interactions/b[1].views-a[1].interactions/a[1].views);if(sortedP.length>1)addInsight('Platforma müqayisəsi',`${sortedP[0][0]} bu datada daha yüksək engagement rate göstərib (${formatPercent(sortedP[0][1].interactions/sortedP[0][1].views*100)}). Müxtəlif auditoriya ölçülərini və kontent növlərini nəzərə al.`);}
+    const addInsight=(title,copy)=>{const el=makeElement('div','insight-card');el.append(makeElement('b','',title),dataElement('p','',copy));insights.append(el);};
+    const sampleNote = posts<10 ? L('Nəticələr kiçik nümunə səbəbindən qeyri-sabit ola bilər.','Results may be unstable because the sample is small.','Из-за маленькой выборки результаты могут быть нестабильными.') : posts<30 ? L('Trend müşahidəsi mümkündür, lakin proqnoz üçün tarixçə artırılmalıdır.','Trends are visible, but more history is needed for forecasts.','Тренды видны, но для прогнозов нужна более длинная история.') : L('Daha geniş tarixçə ilə dövrlər və formatlar arasında müqayisə aparmaq mümkündür.','With this history you can compare periods and formats.','С такой историей можно сравнивать периоды и форматы.');
+    addInsight('Nümunə ölçüsü',`${L(`${posts} post analizə daxil edildi.`,`${posts} posts analyzed.`,`Проанализировано публикаций: ${posts}.`)} ${sampleNote}`);
+    addInsight('Engagement',rate===null?L('Baxış sayı olmadığından engagement rate hesablamaq mümkün olmadı.','Engagement rate could not be calculated because there are no view counts.','Невозможно рассчитать engagement rate: нет данных о просмотрах.'):L(`Seçilmiş dövr üzrə ümumi engagement rate ${formatPercent(rate)} təşkil edir.`,`Overall engagement rate for the selected period: ${formatPercent(rate)}.`,`Общий engagement rate за выбранный период: ${formatPercent(rate)}.`));
+    if(best){const er=best.views?formatPercent(engagement(best)/best.views*100):'—';const name=best.title||L('Adsız post','Untitled post','Публикация без названия');addInsight('Ən yüksək nisbi engagement',L(`“${name}” postu ${er} engagement rate göstərib (${best.platform}, ${safeDate(best.publishedAt)}).`,`“${name}” reached a ${er} engagement rate (${best.platform}, ${safeDate(best.publishedAt)}).`,`«${name}» — engagement rate ${er} (${best.platform}, ${safeDate(best.publishedAt)}).`));}
+    if(posts>=2){const byPlatform=new Map();items.forEach(m=>{const p=byPlatform.get(m.platform)||{views:0,interactions:0,count:0};p.views+=m.views||0;p.interactions+=engagement(m);p.count++;byPlatform.set(m.platform,p);});const sortedP=[...byPlatform.entries()].filter(([,p])=>p.views>0).sort((a,b)=>b[1].interactions/b[1].views-a[1].interactions/a[1].views);if(sortedP.length>1){const er=formatPercent(sortedP[0][1].interactions/sortedP[0][1].views*100);addInsight('Platforma müqayisəsi',L(`${sortedP[0][0]} bu datada daha yüksək engagement rate göstərib (${er}). Müxtəlif auditoriya ölçülərini və kontent növlərini nəzərə al.`,`${sortedP[0][0]} shows the higher engagement rate in this data (${er}). Keep different audience sizes and content types in mind.`,`${sortedP[0][0]} показывает более высокий engagement rate в этих данных (${er}). Учитывай разный размер аудитории и типы контента.`));}}
   }
   function selectedPeriodButton(button){$$('#report-periods [data-period]').forEach(el=>el.classList.toggle('is-selected',el===button));state.reportPeriod=button.dataset.period;renderReport();}
   function csvEscape(value){const str=String(value??'');return /[",\r\n]/.test(str)?`"${str.replace(/"/g,'""')}"`:str;}
@@ -759,7 +856,7 @@
   }
   function renderTrends(result={}) {
     const list=$('#trend-list');list.replaceChildren(); if(!state.trends.length){const empty=makeElement('div','metric-empty');empty.append(makeElement('span','trend-empty-icon','⌁'),makeElement('b','',result.live?'Bu filtr üzrə nəticə tapılmadı':'Canlı trend məlumatı hazırda yoxdur'),makeElement('p','',result.live?'Başqa açar söz və ya region seç.':'Sayt canlı məlumatı uydurmur. Şəbəkə bağlantısını yoxla və ya daha sonra yenidən cəhd et. Google Trends axtarış marağı sosial media engagement-i əvəz etmir.'));list.append(empty);return;}
-    state.trends.forEach((trend,index)=>{const card=makeElement('article','trend-card');const top=makeElement('div','trend-card-top');top.append(makeElement('span','trend-rank',String(index+1).padStart(2,'0')),makeElement('span','trend-traffic',trend.traffic||trend.category||'Google Trends'));card.append(top,makeElement('h3','',trend.title),makeElement('p','',trend.description||'Trend başlığı mənbədən götürülüb; əlavə şərh üçün kontekst yoxlanmalıdır.'));const footer=makeElement('div','trend-card-footer');if(trend.url){const link=makeElement('a','text-button','Mənbəni aç ↗');link.href=trend.url;link.target='_blank';link.rel='noopener noreferrer';footer.append(link);}const save=makeElement('button','btn btn-outline btn-small','İdeya kimi saxla +');save.type='button';save.addEventListener('click',()=>saveIdea(trend.title,`Trend mənbəyi: ${trend.url||'Google Trends'}. ${trend.description||''}`,'Instagram','Trend ideyası'));footer.append(save);card.append(footer);list.append(card);});
+    state.trends.forEach((trend,index)=>{const card=makeElement('article','trend-card');const top=makeElement('div','trend-card-top');top.append(makeElement('span','trend-rank',String(index+1).padStart(2,'0')),makeElement('span','trend-traffic',trend.traffic||trend.category||'Google Trends'));card.append(top,dataElement('h3','',trend.title),makeElement('p','',trend.description||'Trend başlığı mənbədən götürülüb; əlavə şərh üçün kontekst yoxlanmalıdır.'));const footer=makeElement('div','trend-card-footer');if(trend.url){const link=makeElement('a','text-button','Mənbəni aç ↗');link.href=trend.url;link.target='_blank';link.rel='noopener noreferrer';footer.append(link);}const save=makeElement('button','btn btn-outline btn-small','İdeya kimi saxla +');save.type='button';save.addEventListener('click',()=>saveIdea(trend.title,`Trend mənbəyi: ${trend.url||'Google Trends'}. ${trend.description||''}`,'Instagram','Trend ideyası'));footer.append(save);card.append(footer);list.append(card);});
   }
 
   async function analyzeVideo() {
@@ -770,8 +867,8 @@
     const button=$('#analyze-video');button.disabled=true;button.textContent='Hazırlanır…';status.textContent='Video analiz mühiti yoxlanılır…';
     try{
       const capability=await api('/api/video/status');
-      if(!capability.aiConfigured)throw new Error('Video üçün süni intellekt xidməti qoşulmayıb. Serverin GROQ_API_KEY konfiqurasiyasını yoxla; Go/Pro planı təkbaşına AI açarını təmin etmir.');
-      if(!capability.ffmpegAvailable)throw new Error('Video emalı üçün FFmpeg tapılmadı. START-SIGNAL-STUDIO.bat faylını yenidən işə sal və ya FFmpeg quraşdırmasını yoxla.');
+      if(!capability.aiConfigured)throw new Error('Video analizi hazırda əlçatan deyil. Bir az sonra yenidən cəhd et.');
+      if(!capability.ffmpegAvailable)throw new Error('Video emalı hazırda əlçatan deyil. Bir az sonra yenidən cəhd et.');
       status.textContent=`${file.name} (${(file.size/1024/1024).toFixed(1)} MB) serverə göndərilir və emal edilir. Bu pəncərəni bağlama.`;
       const response=await fetch(`/api/video/analyze?filename=${encodeURIComponent(file.name)}`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream','X-UI-Language':window.SignalI18n?.getLanguage?.()||'az','X-Video-Platform':$('#workspace-platform').value,'X-Video-Sector':$('#workspace-sector').value.trim(),'X-Video-Audience':$('#workspace-audience').value.trim(),'X-Video-Goal':$('#workspace-goal').value},body:file});
       const result=await response.json().catch(()=>({ok:false,message:'Server cavabını oxumaq olmadı.'}));if(!response.ok||result.ok===false)throw new Error(result.message||'Video analizi alınmadı.');
@@ -781,7 +878,7 @@
       $('#video-score').textContent=String(result.score??'—');$('#video-score-ring').style.setProperty('--score',Math.max(0,Math.min(100,Number(result.score)||0)));$('#video-score-kind').textContent=result.scoreKind||'Video keyfiyyət balı';$('#video-score-label').textContent=result.scoreLabel||'Kreativ struktur qiymətləndirildi';$('#video-confidence').textContent=result.confidenceLabel||'Gələcək performans proqnozu deyil';
       const metrics=$('#video-metrics');metrics.replaceChildren();[['Diqqətçəkən giriş',result.hook],['Vizual aydınlıq',result.readability],['Montaj / temp',result.engagement],['Ekran mətni',result.onScreenText]].forEach(([label,value])=>{if(value===null||value===undefined||!Number.isFinite(Number(value)))return;const row=makeElement('div','bar-row');row.append(makeElement('span','',label));const bar=makeElement('div','progress'),fill=document.createElement('i');fill.style.width=`${Math.max(0,Math.min(100,Number(value)))}%`;bar.append(fill);row.append(bar,makeElement('b','',String(Math.round(Number(value)))));metrics.append(row);});
       const rec=$('#video-recommendations');rec.replaceChildren();(result.recommendations||[]).forEach((message,i)=>{const item=makeElement('div','recommendation-item');item.append(makeElement('span','recommendation-index',String(i+1).padStart(2,'0')),makeElement('p','',message));rec.append(item);});if(result.transcript){const transcript=makeElement('div','insight-card');transcript.append(makeElement('b','','Videodan tanınan danışıq mətni'),makeElement('p','',result.transcript));rec.append(transcript);}
-      $('#video-disclaimer').textContent=result.disclaimer||'Video icmalı gələcək baxış və viral olma zəmanəti deyil.';$('#save-video-analysis-idea').disabled=false;status.textContent=`Tamamlandı: ${result.frameCount||0} kadr analiz olundu${result.audioAnalyzed?' və audio transkripsiyası alındı':''}. Yüklənmiş video emaldan sonra silindi.`;$('#video-analysis-results').scrollIntoView({behavior:'smooth',block:'start'});toast('Video analizi tamamlandı.');
+      $('#video-disclaimer').textContent=result.disclaimer||'Video icmalı gələcək baxış və viral olma zəmanəti deyil.';$('#save-video-analysis-idea').disabled=false;status.textContent=`Tamamlandı: ${result.frameCount||0} kadr analiz olundu${result.audioAnalyzed?' və audio transkripsiyası alındı':''}. Yüklənmiş video emaldan sonra silindi.`;$('#video-analysis-results').scrollIntoView({behavior:'smooth',block:'start'});window.dispatchEvent(new CustomEvent('signal:analysis',{detail:{kind:'video',result,request:{fileName:file.name,platform:$('#workspace-platform').value}}}));toast('Video analizi tamamlandı.');
     }catch(error){status.textContent=error.message||'Video analizində xəta baş verdi.';toast(error.message||'Video analizində xəta baş verdi.');}
     finally{button.disabled=false;button.textContent='Videonu analiz et ↗';}
   }
@@ -791,14 +888,14 @@
 
   async function fillBusinessProfile(profile){if(!profile)return;$('#business-name').value=profile.businessName||'';$('#business-type').value=profile.businessType||state.user.profileType||'company';$('#business-sector').value=profile.sector||'';$('#business-bio').value=profile.bio||'';$('#business-public').checked=Boolean(profile.isPublic);}
   async function saveBusinessProfile(event){event.preventDefault();const payload={businessName:$('#business-name').value.trim(),businessType:$('#business-type').value,sector:$('#business-sector').value.trim(),bio:$('#business-bio').value.trim(),isPublic:$('#business-public').checked};try{const result=await api('/api/business-profile',{method:'POST',body:JSON.stringify(payload)});state.businessProfile=result.profile;$('#business-profile-status').textContent='Profil saxlanıldı.';toast('Əməkdaşlıq profilin yeniləndi.');if(payload.isPublic)void loadPartners();}catch(error){$('#business-profile-status').textContent=error.message;}}
-  async function loadPartners(){const target=$('#partner-directory');if(!target)return;target.replaceChildren(makeElement('p','quiet-note','Əməkdaşlıq profilləri yüklənir…'));try{const result=await api('/api/partners');target.replaceChildren();if(!result.items?.length){const empty=makeElement('div','metric-empty');empty.append(makeElement('span','','♧'),makeElement('b','','Hazırda açıq profil yoxdur'),makeElement('p','','Öz profilini açıq et; digər istifadəçilər razılıq verdikdə burada görünəcəklər.'));target.append(empty);return;}result.items.forEach(person=>{const card=makeElement('article','partner-card');const avatar=makeElement('span','partner-avatar',firstInitial(person.businessName||person.name));const main=makeElement('div','partner-card-main');main.append(makeElement('b','',person.businessName||person.name),makeElement('span','',`${profileLabels[person.businessType]||profileLabels[person.profileType]||'İştirakçı'} · ${person.sector||'Sahə qeyd edilməyib'}`),makeElement('p','',person.bio||'Əməkdaşlıq üçün açıq profil.'));const right=makeElement('div','partner-card-action');right.append(makeElement('span','status-tag','Pulsuz icma'));card.append(avatar,main,right);target.append(card);});}catch(error){target.replaceChildren(makeElement('p','quiet-note',error.message));}}
-  async function loadRewards(){if(!state.user)return;try{const result=await api('/api/rewards');state.rewards=result;$('#reward-points').innerHTML=`${formatNumber(result.points||0)} <small>bal</small>`;$('#reward-tier').textContent=(result.points||0)>=500?'İcma üzvü':(result.points||0)>=100?'Aktiv dəvətçi':'Başlanğıc';$('#reward-clicks').textContent=formatNumber(result.clicks||0);$('#reward-accepted').textContent=formatNumber(result.accepted||0);$('#reward-earned').textContent=formatNumber(result.earned||0);const url=new URL(location.origin+location.pathname);url.searchParams.set('ref',result.referralCode||'');$('#referral-link').value=url.toString();const history=$('#reward-history');history.replaceChildren();if(!(result.recent||[]).length)history.append(makeElement('p','','Hələ tamamlanmış dəvət yoxdur. Linkini komanda və partnyorlarla paylaş.'));else result.recent.forEach(entry=>{const row=makeElement('div','insight-card');row.append(makeElement('b','',entry.name||'Təsdiqlənmiş dəvət'),makeElement('p','',`${safeDate(entry.verifiedAt)} · +${entry.points||100} bal`));history.append(row);});}catch(error){toast(error.message);}}
+  async function loadPartners(){const target=$('#partner-directory');if(!target)return;target.replaceChildren(makeElement('p','quiet-note','Əməkdaşlıq profilləri yüklənir…'));try{const result=await api('/api/partners');target.replaceChildren();if(!result.items?.length){const empty=makeElement('div','metric-empty');empty.append(makeElement('span','','♧'),makeElement('b','','Hazırda açıq profil yoxdur'),makeElement('p','','Öz profilini açıq et; digər istifadəçilər razılıq verdikdə burada görünəcəklər.'));target.append(empty);return;}result.items.forEach(person=>{const card=makeElement('article','partner-card');const avatar=makeElement('span','partner-avatar',firstInitial(person.businessName||person.name));const main=makeElement('div','partner-card-main');main.append(dataElement('b','',person.businessName||person.name),makeElement('span','',`${profileLabels[person.businessType]||profileLabels[person.profileType]||'İştirakçı'} · ${person.sector||'Sahə qeyd edilməyib'}`),makeElement('p','',person.bio||'Əməkdaşlıq üçün açıq profil.'));const right=makeElement('div','partner-card-action');right.append(makeElement('span','status-tag','Pulsuz icma'));card.append(avatar,main,right);target.append(card);});}catch(error){target.replaceChildren(makeElement('p','quiet-note',error.message));}}
+  async function loadRewards(){if(!state.user)return;try{const result=await api('/api/rewards');state.rewards=result;$('#reward-points').innerHTML=`${formatNumber(result.points||0)} <small>bal</small>`;$('#reward-tier').textContent=(result.points||0)>=500?'İcma üzvü':(result.points||0)>=100?'Aktiv dəvətçi':'Başlanğıc';$('#reward-clicks').textContent=formatNumber(result.clicks||0);$('#reward-accepted').textContent=formatNumber(result.accepted||0);$('#reward-earned').textContent=formatNumber(result.earned||0);const url=new URL(location.origin+location.pathname);url.searchParams.set('ref',result.referralCode||'');$('#referral-link').value=url.toString();const history=$('#reward-history');history.replaceChildren();if(!(result.recent||[]).length)history.append(makeElement('p','','Hələ tamamlanmış dəvət yoxdur. Linkini komanda və partnyorlarla paylaş.'));else result.recent.forEach(entry=>{const row=makeElement('div','insight-card');row.append((entry.name?dataElement('b','',entry.name):makeElement('b','','Təsdiqlənmiş dəvət')),makeElement('p','',`${safeDate(entry.verifiedAt)} · +${entry.points||100} bal`));history.append(row);});}catch(error){toast(error.message);}}
   const SCRAPE_PLATFORM_COPY = {
-    instagram: { label: 'Instagram istifadəçi adı, profil və ya Reel keçidi', placeholder: '@istifadəçi və ya https://www.instagram.com/istifadəçi/', help: 'Public Reels/profil məlumatları. Private hesabın şəxsi Insights datası deyil.' },
-    facebook: { label: 'Facebook public Page URL-i', placeholder: 'https://www.facebook.com/nasa/', help: 'Yalnız açıq Facebook Pages. Şəxsi profilə və bağlı qruplara giriş deyil.' },
+    instagram: { label: 'Instagram istifadəçi adı və ya profil linki', placeholder: '@istifadəçi və ya https://www.instagram.com/istifadəçi/', help: 'Açıq Reels məlumatları. Qapalı hesabların şəxsi statistikası əlçatan deyil.' },
+    facebook: { label: 'Facebook səhifəsinin istifadəçi adı və ya linki', placeholder: '@nasa və ya https://www.facebook.com/nasa/', help: 'Yalnız açıq Facebook Pages. Şəxsi profilə və bağlı qruplara giriş deyil.' },
     tiktok: { label: 'TikTok istifadəçi adı və ya profil keçidi', placeholder: '@istifadəçi və ya https://www.tiktok.com/@istifadəçi', help: 'Açıq video paylaşımları. Qapalı hesab məlumatları və şəxsi təhlil deyil.' },
     youtube: { label: 'YouTube kanal adı, @handle və ya URL', placeholder: '@nasa və ya https://www.youtube.com/@nasa', help: 'Kanalın public Shorts məlumatları: title, views, likes, comments və tarix.' },
-    linkedin: { label: 'LinkedIn mövzu və ya açar söz axtarışı', placeholder: 'səhiyyə marketinqi və ya şəxsi brend', help: 'Açıq paylaşım axtarışı. LinkedIn şəxsi hesabının daxili statistikası deyil.' }
+    linkedin: { label: 'LinkedIn istifadəçi adı və ya profil linki', placeholder: '@username və ya https://www.linkedin.com/in/username/', help: 'Yalnız son açıq paylaşımlar; şəxsi impressions və auditoriya statistikası əlçatan deyil.' }
   };
   function updateScrapePlatformCopy() {
     const platform = $('#scrape-platform')?.value || 'instagram'; const copy = SCRAPE_PLATFORM_COPY[platform];
@@ -841,7 +938,7 @@
       const head = makeElement('div', 'scrape-result-head');
       const identity = makeElement('div', 'scrape-result-identity');
       identity.append(makeElement('span', 'scrape-result-index', String(index + 1).padStart(2, '0')));
-      const titles = makeElement('div'); titles.append(makeElement('h3', '', item.title || `${item.platform || 'Sosial şəbəkə'} paylaşımı`));
+      const titles = makeElement('div'); titles.append(item.title ? dataElement('h3', '', item.title) : makeElement('h3', '', `${item.platform || 'Sosial şəbəkə'} paylaşımı`));
       const author = detail.author ? `@${detail.author.replace(/^@/, '')}` : (item.platform || 'Public post');
       titles.append(makeElement('small', '', `${author} · ${safeDate(item.publishedAt)}`)); identity.append(titles); head.append(identity);
       if (detail.url) { const link = makeElement('a', 'text-button', 'Mənbəni aç ↗'); link.href = detail.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; head.append(link); }
@@ -849,7 +946,7 @@
       if (detail.thumbnailUrl && isTrustedMediaUrl(detail.thumbnailUrl)) { const image = makeElement('img', 'scrape-result-thumb'); image.src = detail.thumbnailUrl; image.alt = `${item.platform || 'Sosial platforma'} kontentinin miniatürü`; image.loading = 'lazy'; image.referrerPolicy = 'no-referrer'; image.addEventListener('error', () => image.remove(), { once: true }); card.append(image); }
       const caption = (detail.caption || item.title || '').trim(); if (caption) card.append(makeElement('p', 'scrape-result-caption', caption.length > 520 ? `${caption.slice(0, 520)}…` : caption));
       const statGrid = makeElement('div', 'scrape-stat-grid');
-      [['◉', 'Baxış', item.views ?? detail.views], ['♥', 'Bəyənmə', item.likes ?? detail.likes], ['↳', 'Şərh', item.comments ?? detail.comments], ['⟳', 'Paylaşım', item.shares ?? detail.shares]].forEach(([glyph, label, value]) => {
+      [['◉', 'Baxış', item.metricAvailability?.views === false ? null : item.views], ['♥', 'Bəyənmə', item.metricAvailability?.likes === false ? null : item.likes], ['↳', 'Şərh', item.metricAvailability?.comments === false ? null : item.comments], ['⟳', 'Paylaşım', item.metricAvailability?.shares === false ? null : item.shares]].forEach(([glyph, label, value]) => {
         const stat = makeElement('div', 'scrape-stat'); stat.append(makeElement('span', '', glyph), makeElement('small', '', label), makeElement('b', '', value === null || value === undefined ? '—' : formatNumber(value))); statGrid.append(stat);
       }); card.append(statGrid);
       const metadata = makeElement('div', 'scrape-result-meta');
@@ -869,20 +966,18 @@
   }
   function renderScrapeKpis(items) {
     const root = $('#scrape-kpis'); if (!root) return; root.replaceChildren(); const list = Array.isArray(items) ? items : [];
-    const views = list.reduce((sum, row) => sum + Number(row.views || 0), 0);
-    const interactions = list.reduce((sum, row) => sum + Number(row.likes || 0) + Number(row.comments || 0) + Number(row.shares || 0), 0);
-    const values = [['Alınan nəticələr', formatNumber(list.length)], ['Ümumi baxış', formatNumber(views)], ['Ümumi əlaqə', formatNumber(interactions)], ['Orta qarşılıqlı əlaqə', views ? formatPercent(interactions / views * 100) : '—']];
+    const sum = metric => { const rows = list.filter(r => r.metricAvailability?.[metric] !== false && r[metric] != null); return rows.length ? formatNumber(rows.reduce((n,r)=>n+Number(r[metric]||0),0)) : '—'; };
+    const values = [['Alınan nəticələr', formatNumber(list.length)], ['Ümumi baxış', sum('views')], ['Bəyənmə', sum('likes')], ['Şərh', sum('comments')]];
     values.forEach(([label, value]) => { const card = makeElement('article', 'scrape-kpi-card'); card.append(makeElement('small', '', label), makeElement('strong', '', value)); root.append(card); });
   }
   async function runPublicScrape(event) {
     event.preventDefault();
     if (!state.user) { openAuth('login'); return; }
-    if (!['go','pro'].includes(String(state.user.plan || 'free').toLowerCase())) { showView('billing'); const status = $('#billing-status'); if (status) status.textContent = 'Platformadan məzmun gətirilməsi Go planından başlayaraq mövcuddur.'; return; }
-    if (!$('#scrape-cost-consent').checked) { $('#scrape-status').textContent = 'Davam etmək üçün Apify istifadəsinin hesabından kredit sərf edə biləcəyini təsdiqlə.'; return; }
+    if (!$('#scrape-cost-consent').checked) { $('#scrape-status').textContent = 'Davam etmək üçün açıq profil məlumatlarının təhlilinə razılıq ver.'; return; }
     const button = $('#run-scrape'); const status = $('#scrape-status'); const platform = $('#scrape-platform').value;
     const target = $('#scrape-target').value.trim(); if (!target) { status.textContent = 'Profil/kanal və ya axtarış sözünü daxil et.'; return; }
-    button.disabled = true; button.textContent = 'Məlumatlar gətirilir…'; status.dataset.hasResults = '';
-    status.textContent = 'Apify Actor başladılır. Bu, seçilən nəticə sayından asılı olaraq bir neçə dəqiqə çəkə bilər.';
+    button.disabled = true; button.textContent = 'Məlumatlar gətirilir…'; status.dataset.hasResults = ''; profileRecRun++; $('#profile-next').hidden = true;
+    status.textContent = 'Açıq paylaşımlar yoxlanılır. Mənbədən asılı olaraq bir qədər vaxt ala bilər.';
     try {
       if (state.config.apifyConfigured === false) await loadApifyStatus();
       const result = await api('/api/integrations/scrape', { method: 'POST', body: JSON.stringify({ platform, target, limit: Number($('#scrape-limit').value), includeTranscript: $('#scrape-include-transcript').checked }) });
@@ -891,10 +986,31 @@
       renderScrapeResults(state.scrapeItems); renderScrapeKpis(state.scrapeItems);
       ['export-scrape-json','export-scrape-csv','scrape-to-reports'].forEach(id => { const b = $(`#${id}`); if (b) b.disabled = !state.scrapeItems.length; });
       try { const metricsResult = await api('/api/metrics'); state.metrics = metricsResult.items || []; renderOverview(); renderReport(); loadSettingsIntegrations(); } catch { /* scrape result is still visible even if metrics refresh fails */ }
+      if (result.sourceKey) { await window.SignalV3?.refreshPublicProfiles?.(result.sourceKey); await showProfileRecommendation(result.sourceKey); }
       toast(`${state.scrapeItems.length} nəticə gətirildi.`);
     } catch (error) { status.textContent = error.message || 'Apify sorğusu alınmadı.'; status.dataset.hasResults = ''; toast(error.message || 'Apify sorğusu alınmadı.'); }
-    finally { button.disabled = false; button.innerHTML = 'Məlumatları gətir <span>↗</span>'; }
+    finally { button.disabled = false; button.innerHTML = 'Profili analiz et <span>↗</span>'; }
   }
+  let profileRecRun = 0;
+  async function showProfileRecommendation(source, refresh = false) {
+    const run = ++profileRecRun; const root = $('#profile-next'); if (!source?.startsWith('public:') || !root) return;
+    root.hidden = false; root.replaceChildren(makeElement('h2','','Mimo · Növbəti kontentin'), makeElement('p','quiet-note','Profilin paylaşımları analiz olunur…'));
+    try {
+      const current = await api(`/api/v3/recommendations/next?source=${encodeURIComponent(source)}`);
+      if (run !== profileRecRun) return;
+      if (current.dataStatus !== 'ok') { root.replaceChildren(makeElement('h2','','Mimo · Növbəti kontentin'),makeElement('p','','Fərdi tövsiyə üçün ən azı 3 açıq paylaşım lazımdır. Daha çox kontent gətir.')); return; }
+      const result = current.fresh && !refresh ? current : await api('/api/v3/recommendations/next',{method:'POST',body:JSON.stringify({source,refresh,language:window.SignalI18n?.getLanguage?.()||'az'})});
+      if (run !== profileRecRun) return;
+      const rec = result.recommendation; const c = rec.content;
+      root.replaceChildren(makeElement('h2','','Mimo · Növbəti kontentin'), makeElement('small','quiet-note',`${source.replace(/^public:/,'')} · ${rec.basis?.sampleSize||0} kontent · ${rec.source === 'template' ? 'Statistik şablon (AI əlçatan deyil)' : 'AI tövsiyəsi'}`),dataElement('h3','',c.topic),dataElement('p','',c.hook));
+      [['Format',c.format],['Sınaq üçün vaxt',c.postingTime],['Caption',c.caption],['Vizual ideya',c.visualConcept],['Hashtag',(c.hashtags||[]).join(' ')],['Niyə bu ideya?',c.reason]].forEach(([title,value])=>{if(value){const item=makeElement('div','profile-tip-field');item.append(makeElement('b','',title),dataElement('p','',value));root.append(item);}});
+      const actions=makeElement('div','profile-tip-actions');
+      const studio=makeElement('button','btn btn-primary','Kontent Studio-da aç');studio.type='button';studio.onclick=()=>window.SignalV4?.toStudio(rec);
+      const again=makeElement('button','btn btn-outline','Başqa tövsiyə');again.type='button';again.onclick=()=>showProfileRecommendation(source,true);
+      actions.append(studio,again);root.append(actions);
+    } catch(e){if(run!==profileRecRun)return; root.replaceChildren(makeElement('h2','','Mimo · Növbəti kontentin'),makeElement('p','quiet-note',e.message));const retry=makeElement('button','btn btn-outline','Yenidən cəhd et');retry.type='button';retry.onclick=()=>showProfileRecommendation(source);root.append(retry);}
+  }
+  window.SignalProfileRecommendation = showProfileRecommendation;
   function downloadScrapeJson() {
     if (!state.scrapeItems.length) return toast('Əvvəlcə Apify nəticəsi gətir.');
     const blob = new Blob([JSON.stringify({ fetchedAt: new Date().toISOString(), platform: state.scrapePlatform, target: state.scrapeTarget, items: state.scrapeItems }, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -920,7 +1036,7 @@
       card.classList.toggle('is-current', active);
       const button = card.querySelector('[data-plan-action]');
       if (button && active) { button.textContent = 'Cari plan'; button.disabled = true; }
-      else if (button) button.disabled = false;
+      else if (button) {button.disabled = false; button.textContent = card.dataset.planCard === 'free' ? 'Pulsuz plana keç ↗' : card.dataset.planCard === 'go' ? 'Go planına keç ↗' : 'Pro planına keç ↗';}
     });
   }
   async function loadBilling() {
@@ -928,7 +1044,7 @@
     try {
       const result = await api('/api/billing/status'); state.billing = result;
       state.user = { ...state.user, plan: result.plan || 'free' }; updateBillingIdentity();
-      if (status) status.textContent = result.stripeConfigured ? 'Ödəniş sistemi aktivdir.' : 'Planlar görünür; ödəniş mərhələsi hazırda əlçatan deyil.';
+      if (status) status.textContent = result.stripeConfigured ? '' : 'Ödəniş konfiqurasiyası tamamlanmayıb.';
     } catch (error) { if (status) status.textContent = error.message; }
   }
   async function startCheckout(plan) {
@@ -946,6 +1062,23 @@
     try { const result = await api('/api/billing/portal', { method: 'POST', body: '{}' }); if (!result.url || !/^https:\/\//i.test(result.url)) throw new Error('Ödəniş səhifəsi açıla bilmədi.'); location.assign(result.url); }
     catch (error) { if (status) status.textContent = error.message || 'Abunəliyi idarə etmək mümkün olmadı.'; if (button) button.disabled = false; }
   }
+  function escapeHtmlLite(value) { return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]); }
+  // Minimal, safe Markdown: input is HTML-escaped first, then a few patterns are formatted.
+  function renderMarkdownLite(text) {
+    const lines = escapeHtmlLite(text).split(/\r?\n/); let html = ''; let list = '';
+    const inline = s => s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
+    const close = () => { if (list) { html += `</${list}>`; list = ''; } };
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) { close(); continue; }
+      const h = line.match(/^#{1,4}\s+(.*)$/); const ul = line.match(/^[-*•]\s+(.*)$/); const ol = line.match(/^\d+[.)]\s+(.*)$/);
+      if (h) { close(); html += `<h4>${inline(h[1])}</h4>`; }
+      else if (ul) { if (list !== 'ul') { close(); html += '<ul>'; list = 'ul'; } html += `<li>${inline(ul[1])}</li>`; }
+      else if (ol) { if (list !== 'ol') { close(); html += '<ol>'; list = 'ol'; } html += `<li>${inline(ol[1])}</li>`; }
+      else { close(); html += `<p>${inline(line)}</p>`; }
+    }
+    close(); return html;
+  }
   function appendChatMessage(role, text, list = $('#assistant-messages')) {
     if (!list) return;
     const isUser = role === 'user';
@@ -958,59 +1091,74 @@
     const label = makeElement('b', '', isUser ? (state.user?.name || 'Sən') : buddy.name);
     if (!isUser) label.dataset.buddyName = '';
     content.append(label);
-    const p = makeElement('p', '', text); content.append(p); article.append(content); list.append(article); list.scrollTop = list.scrollHeight; return article;
+    if (!isUser && text.length > 40) { const box = makeElement('div', 'assistant-rich'); box.innerHTML = renderMarkdownLite(window.SignalI18n ? text : text); content.append(box); }
+    else { const p = dataElement('p', '', text); content.append(p); }
+    article.append(content); list.append(article); list.scrollTop = list.scrollHeight; return article;
   }
   async function sendAssistantMessage(message, surface = 'page') {
     const clean = String(message || '').trim(); if (!clean) return;
     if (!state.user) { openAuth('login'); return; }
-    const floating = surface === 'floating';
-    const list = floating ? $('#signal-chat-messages') : $('#assistant-messages');
-    const send = floating ? $('#signal-chat-send') : $('#assistant-send');
-    const input = floating ? $('#signal-chat-input') : $('#assistant-input');
+    // One Mimo surface: the floating panel and the expanded view share #mimo-core.
+    const list = $('#assistant-messages'), send = $('#assistant-send'), input = $('#assistant-input');
+    $('#mimo-core')?.classList.add('has-messages');
     appendChatMessage('user', clean, list); state.chatHistory.push({ role: 'user', content: clean });
-    send.disabled = true; input.disabled = true; send.textContent = '…';
+    send.disabled = true; input.disabled = true; send.setAttribute('aria-busy', 'true');
     const pending = appendChatMessage('assistant', 'Cavab hazırlanır…', list); pending?.classList.add('is-pending');
     try {
-      const result = await api('/api/ai/chat', { method: 'POST', body: JSON.stringify({ message: clean, history: state.chatHistory.slice(-12), language: window.SignalI18n?.getLanguage?.() || 'az' }) });
+      const requestId = (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+      const payload = JSON.stringify({ message: clean, conversationId: state.mimoConversationId || undefined, contextId: state.mimoContextId || undefined, requestId, language: window.SignalI18n?.getLanguage?.() || 'az' });
+      // 4.0: Mimo first checks whether the message is an agent task (plan, report,
+      // top/weak posts, script…). Tools that change data come back as a preview to confirm.
+      let agent = null;
+      try { agent = await api('/api/v3/mimo/agent', { method: 'POST', body: JSON.stringify({ message: clean, conversationId: state.mimoConversationId || undefined, contextId: state.mimoContextId || undefined, language: window.SignalI18n?.getLanguage?.() || 'az' }) }); }
+      catch (error) { if (error.status && error.status !== 404) throw error; agent = null; }
+      if (agent?.kind === 'tool') {
+        state.mimoConversationId = agent.conversationId || state.mimoConversationId;
+        pending?.remove(); const node = appendChatMessage('assistant', agent.reply, list); state.chatHistory.push({ role: 'assistant', content: agent.reply });
+        if (node && agent.source) node.querySelector('div')?.append(makeElement('small', 'assistant-source', `Mənbə: ${agent.source.label}${agent.source.range ? ` · ${String(agent.source.range.from).slice(0, 10)} → ${String(agent.source.range.to).slice(0, 10)}` : ''}`));
+        if (node && agent.proposal) window.SignalMimo?.renderProposal?.(node, agent.proposal);
+        return;
+      }
+      let result;
+      // A network failure is retried once with the same requestId; the server de-duplicates it so no extra credit is used.
+      try { result = await api('/api/v3/mimo/chat', { method: 'POST', body: payload }); }
+      catch (error) { if (error.status) throw error; result = await api('/api/v3/mimo/chat', { method: 'POST', body: payload }); }
+      state.mimoConversationId = result.conversationId || state.mimoConversationId;
       const answer = String(result.reply || '').trim() || 'Bu suala cavab hazırlamaq mümkün olmadı.';
-      pending?.remove(); appendChatMessage('assistant', answer, list); state.chatHistory.push({ role: 'assistant', content: answer });
+      pending?.remove(); const answerNode = appendChatMessage('assistant', answer, list); state.chatHistory.push({ role: 'assistant', content: answer });
+      if (result.sources?.context && answerNode) { const src = makeElement('small', 'assistant-source', `Mənbə: ${result.sources.context.label}`); answerNode.querySelector('div')?.append(src); }
       if (state.chatHistory.length > 16) state.chatHistory = state.chatHistory.slice(-16);
-      const usage = $('#assistant-usage'); if (usage) usage.textContent = `Bu gün ${result.used || 0} / ${result.limit || CHAT_LIMITS[state.user?.plan || 'free']} mesaj istifadə edilib`;
+      const usage = $('#assistant-usage'); if (usage) usage.textContent = `Bu gün: ${result.used || 0} / ${result.limit || CHAT_LIMITS[state.user?.plan || 'free']}`;
     } catch (error) { pending?.remove(); appendChatMessage('assistant', error.message || 'Süni intellekt cavab verə bilmədi. Bir daha cəhd et.', list); }
-    finally { send.disabled = false; input.disabled = false; send.textContent = '↗'; input.focus(); }
+    finally { send.disabled = false; input.disabled = false; send.removeAttribute('aria-busy'); input.focus(); }
   }
   function mountFloatingAssistant() {
     if ($('#signal-chat-widget')) return;
-    const widget = document.createElement('div'); widget.id = 'signal-chat-widget'; widget.className = 'signal-chat-widget';
+    const widget = document.createElement('div'); widget.id = 'signal-chat-widget'; widget.className = 'mimo-widget';
     widget.innerHTML = `
-      <button type="button" class="signal-chat-launcher" id="signal-chat-launcher" aria-label="Süni intellekt köməkçisini aç" aria-expanded="false" aria-controls="signal-chat-panel">
-        <span class="signal-chat-mascot" aria-hidden="true" data-buddy-avatar-display>🦊</span><span class="signal-chat-launcher-copy"><b data-buddy-name>Mimo</b><small>İdeya dostun · birlikdə yaradaq</small></span><span class="signal-chat-unread" aria-hidden="true">•</span>
+      <button type="button" class="mimo-launcher" id="signal-chat-launcher" aria-label="Mimo-nu aç" aria-expanded="false" aria-controls="signal-chat-panel">
+        <span class="mimo-launcher-avatar" aria-hidden="true" data-buddy-avatar-display>🦊</span><span class="mimo-launcher-copy"><b data-buddy-name>Mimo</b></span>
       </button>
-      <section class="signal-chat-panel hidden" id="signal-chat-panel" role="dialog" aria-label="Signal süni intellekt köməkçisi">
-        <header class="signal-chat-head"><span class="signal-chat-mascot" aria-hidden="true" data-buddy-avatar-display>🦊</span><div><b data-buddy-name>Mimo</b><small><i></i> Hazırdır · Azərbaycan dilində danış</small></div><button type="button" id="signal-chat-close" class="signal-chat-close" aria-label="Söhbəti bağla">×</button></header>
-        <div class="signal-chat-messages" id="signal-chat-messages" role="log" aria-live="polite"><article class="assistant-message assistant-message-ai"><span class="assistant-message-avatar" data-buddy-avatar-display>🦊</span><div><b data-buddy-name>Mimo</b><p>Salam! ✨ Mətnini yaxşılaşdırmaq, video ssenarisi qurmaq və ya kontent planı hazırlamaq üçün mənə yaz.</p></div></article></div>
-        <div class="signal-chat-prompts"><button type="button" data-float-prompt="Paylaşımım üçün 3 diqqətçəkən giriş cümləsi hazırla.">💡 Giriş fikirləri</button><button type="button" data-float-prompt="Bu həftə üçün 5 paylaşım ideyası və qısa plan hazırla.">🗓 Həftəlik plan</button></div>
-        <form id="signal-chat-form" class="signal-chat-compose"><textarea id="signal-chat-input" maxlength="4000" rows="2" placeholder="Sualını buraya yaz..." aria-label="Mesajın" required></textarea><button type="submit" id="signal-chat-send" aria-label="Mesajı göndər">↗</button></form>
-        <div class="signal-chat-foot">Şəxsi məlumatlarını yazmamağa çalış.</div>
-      </section>`;
+      <section class="mimo-panel hidden" id="signal-chat-panel" role="dialog" aria-modal="false" aria-label="Mimo AI"></section>`;
     document.body.append(widget);
     syncBuddyUI();
-    const launcher = $('#signal-chat-launcher'), panel = $('#signal-chat-panel');
-    launcher.addEventListener('click', () => { const open = panel.classList.toggle('hidden') === false; widget.classList.toggle('is-open', open); launcher.setAttribute('aria-expanded', String(open)); launcher.classList.toggle('is-open', open); $('#signal-chat-unread')?.classList.add('hidden'); if (open) $('#signal-chat-input').focus(); });
-    $('#signal-chat-close').addEventListener('click', () => { panel.classList.add('hidden'); widget.classList.remove('is-open'); launcher.setAttribute('aria-expanded', 'false'); launcher.classList.remove('is-open'); launcher.focus(); });
-    $('#signal-chat-form').addEventListener('submit', event => { event.preventDefault(); const input = $('#signal-chat-input'); const message = input.value.trim(); if (!message) return; if (!state.user) { panel.classList.add('hidden'); widget.classList.remove('is-open'); launcher.setAttribute('aria-expanded', 'false'); launcher.classList.remove('is-open'); openAuth('login'); return; } input.value = ''; void sendAssistantMessage(message, 'floating'); });
-    $$('[data-float-prompt]').forEach(button => button.addEventListener('click', () => { const input = $('#signal-chat-input'); input.value = button.dataset.floatPrompt || ''; input.focus(); }));
-    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !panel.classList.contains('hidden')) { panel.classList.add('hidden'); widget.classList.remove('is-open'); launcher.setAttribute('aria-expanded', 'false'); launcher.classList.remove('is-open'); launcher.focus(); } });
+    // Open/close/minimize/expand behaviour lives in v3-mimo.js (window.SignalMimo).
+    $('#signal-chat-launcher').addEventListener('click', () => { if (window.SignalMimo) window.SignalMimo.toggle(); });
   }
+  // Integration surface for Signal Studio 3.0 modules (public/assets/v3.js).
+  window.SignalApp = { api, showView, state, toast, saveIdea, renderStudioResult, reloadCalendar: () => loadCalendar(), sendAssistantMessage, appendChatMessage, makeElement, formatNumber, formatPercent, safeDate, renderMarkdownLite, escapeHtml: escapeHtmlLite, getBuddyProfile, buddyAvatarSvg, profileLabels };
   mountFloatingAssistant();
   bindBuddySettings();
   syncBuddyUI();
-  $('#assistant-form').addEventListener('submit', event => { event.preventDefault(); const input = $('#assistant-input'); const message = input.value.trim(); if (!message) return; input.value = ''; void sendAssistantMessage(message); });
-  $$('[data-chat-prompt]').forEach(button => button.addEventListener('click', () => { $('#assistant-input').value = button.dataset.chatPrompt || ''; $('#assistant-input').focus(); }));
-  $$('[data-plan-action]').forEach(button => button.addEventListener('click', () => { if (button.dataset.planAction === 'free') { toast('Pulsuz plan artıq seçilib.'); return; } void startCheckout(button.dataset.planAction); }));
+  $('#assistant-form').addEventListener('submit', event => { event.preventDefault(); const input = $('#assistant-input'); const message = input.value.trim(); if (!message) return; input.value = ''; input.style.height = ''; void sendAssistantMessage(message); });
+  // Enter sends, Shift+Enter adds a line (desktop); the textarea grows with content.
+  $('#assistant-input').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && window.matchMedia('(pointer: fine)').matches) { event.preventDefault(); $('#assistant-form').requestSubmit(); } });
+  $('#assistant-input').addEventListener('input', event => { const el = event.target; el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 160)}px`; });
+  $$('[data-chat-prompt]').forEach(button => button.addEventListener('click', () => { void sendAssistantMessage(button.dataset.chatPrompt || ''); }));
+  $$('[data-plan-action]').forEach(button => button.addEventListener('click', () => { if (button.dataset.planAction === 'free') { void manageBilling(); return; } void startCheckout(button.dataset.planAction); }));
   $('#manage-billing').addEventListener('click', manageBilling);
 
-  authForm.addEventListener('submit',submitAuth);$('#auth-close').addEventListener('click',closeAuth);$('#auth-switch').addEventListener('click',()=>openAuth(state.authMode==='register'?'login':'register'));$('#resend-confirmation').addEventListener('click',resendVerification);
+  authForm.addEventListener('submit',submitAuth);$('#auth-close').addEventListener('click',closeAuth);$('#auth-switch').addEventListener('click',()=>openAuth(state.authMode==='register'?'login':'register'));
   $('#password-toggle').addEventListener('click',()=>{const input=$('#auth-password'),showing=input.type==='text';input.type=showing?'password':'text';$('#password-toggle').textContent=showing?'Göstər':'Gizlət';});
   $('#auth-modal').addEventListener('click',event=>{if(event.target===authModal)closeAuth();});document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!authModal.classList.contains('hidden'))closeAuth();});$$('[data-auth]').forEach(button=>button.addEventListener('click',()=>openAuth(button.dataset.auth)));
   $('#analyzer-form').addEventListener('submit',onAnalyze);$('#content-text').addEventListener('input',()=>$('#char-count').textContent=`${$('#content-text').value.length} / 1200`);$('#char-count').textContent=`${$('#content-text').value.length} / 1200`;
@@ -1021,7 +1169,8 @@
   $('#save-video-analysis-idea').addEventListener('click',async()=>{if(!state.lastVideoAnalysis)return;const item=state.lastVideoAnalysis;const title=(item.title||'Video təhlili').slice(0,280);const body=[item.summary||'',...(item.recommendations||[]).map((x,i)=>`${i+1}. ${x}`),item.transcript?`Transkript: ${item.transcript}`:''].filter(Boolean).join('\n');const saved=await saveIdea(title,body,item.platform||'Instagram','Video təhlili');if(saved)$('#save-video-analysis-idea').disabled=true;});
   $('#library-search').addEventListener('input',renderLibrary);$('#new-idea-button').addEventListener('click',async()=>{const title=window.prompt('Yeni məzmun ideyasının adını yaz:');if(title?.trim())await saveIdea(title.trim());});$('#library-rows').addEventListener('click',event=>{const del=event.target.closest('[data-delete-idea]');if(del)return deleteIdea(del.dataset.deleteIdea);const use=event.target.closest('[data-edit-idea]');if(use)useIdea(use.dataset.editIdea);});$('#recent-ideas').addEventListener('click',event=>{const use=event.target.closest('[data-edit-idea]');if(use)useIdea(use.dataset.editIdea);});
   $('#studio-form')?.addEventListener('submit', generateStudioContent);
-  $('#studio-save')?.addEventListener('click', async () => { if (!state.currentStudio?.generated) return; const g = state.currentStudio.generated; const body = studioPlainText(g); const ok = await saveIdea(g.title || 'AI kontent', body, $('#studio-platform').value, $('#studio-format').selectedOptions[0]?.textContent || 'AI Content Studio'); if (ok) toast('AI kontent kitabxanaya saxlanıldı.'); });
+  $('#studio-save')?.addEventListener('click', async () => { if (!state.currentStudio?.generated) return; const g = state.currentStudio.generated; const body = studioPlainText(g); const saved = await saveIdea(g.title || 'AI kontent', body, $('#studio-platform').value, $('#studio-format').selectedOptions[0]?.textContent || 'AI Content Studio', { recommendationId: state.currentStudio.recommendationId || undefined, origin: state.currentStudio.recommendationId ? 'next_best_content' : 'studio' }); if (saved) { state.currentStudio.draftId = saved.id; $('#studio-save').disabled = true; } })
+  $('#studio-plan')?.addEventListener('click', () => { const s = state.currentStudio; if (!s?.generated || !window.SignalV3?.openPlanDialog) return; const g = s.generated; window.SignalV3.openPlanDialog({ title: g.title || 'Kontent', caption: [g.hook, g.caption, (g.hashtags || []).join(' '), g.cta].filter(Boolean).join('\n\n'), platform: $('#studio-platform').value, format: $('#studio-format').selectedOptions[0]?.textContent || 'Post', origin: s.recommendationId ? 'next_best_content' : 'studio', draftId: s.draftId || '', recommendationId: s.recommendationId || '', when: s.when || null }); });;
   $('#studio-copy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(studioPlainText()); toast('Kontent kopyalandı.'); } catch { toast('Kopyalama mümkün olmadı.'); } });
   $('#calendar-form')?.addEventListener('submit', createCalendarItem); $('#calendar-list')?.addEventListener('click', calendarAction);
   $('#competitor-form')?.addEventListener('submit', createCompetitor); $('#competitor-list')?.addEventListener('click', competitorAction);
@@ -1031,10 +1180,10 @@
   $('#forgot-password-toggle')?.addEventListener('click', () => { authForm.classList.add('hidden'); $('#forgot-password-form').classList.remove('hidden'); $('#forgot-password-toggle').classList.add('hidden'); clearAlert(); });
   $('#forgot-password-cancel')?.addEventListener('click', () => { $('#forgot-password-form').classList.add('hidden'); authForm.classList.remove('hidden'); $('#forgot-password-toggle').classList.remove('hidden'); clearAlert(); });
   $('#forgot-password-form')?.addEventListener('submit', requestPasswordReset); $('#reset-password-form')?.addEventListener('submit', submitPasswordReset);
-  $('#mobile-menu').addEventListener('click',()=>$('#sidebar').classList.toggle('mobile-open'));$('.notice-close').addEventListener('click',()=>$('.workspace-notice').classList.add('hidden'));
+  $('#mobile-menu').addEventListener('click',()=>setMobileNav(!$('#sidebar').classList.contains('mobile-open')));$('#sidebar-backdrop')?.addEventListener('click',()=>setMobileNav(false));document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#sidebar').classList.contains('mobile-open')){setMobileNav(false);$('#mobile-menu').focus();}});$('.notice-close').addEventListener('click',()=>$('.workspace-notice').classList.add('hidden'));
   $('#metrics-file').addEventListener('change',event=>{void importMetrics(event.target.files[0]);event.target.value='';});$('#report-periods').addEventListener('click',event=>{const button=event.target.closest('[data-period]');if(button)selectedPeriodButton(button);});$('#download-report').addEventListener('click',downloadReport);$('#print-report').addEventListener('click',()=>window.print());$('#trend-form').addEventListener('submit',event=>{event.preventDefault();void loadTrends();});$('#tailor-trends').addEventListener('click',tailorTrends);$('#analyze-video').addEventListener('click',()=>void analyzeVideo());$('#video-file').addEventListener('change',event=>{const file=event.target.files?.[0];$('#video-file-status').textContent=file?`${file.name} · ${(file.size/1024/1024).toFixed(1)} MB`:'Video seçilməyib.';});$('#scrape-form').addEventListener('submit',runPublicScrape);$('#scrape-platform').addEventListener('change',updateScrapePlatformCopy);$('#export-scrape-json').addEventListener('click',downloadScrapeJson);$('#export-scrape-csv').addEventListener('click',downloadScrapeCsv);$('#scrape-to-reports').addEventListener('click',()=>showView('reports'));
   $('#business-profile-form').addEventListener('submit',saveBusinessProfile);$('#refresh-partners').addEventListener('click',()=>void loadPartners());$('#copy-referral').addEventListener('click',async()=>{const text=$('#referral-link').value;try{await navigator.clipboard.writeText(text);toast('Dəvət linki köçürüldü.');}catch{const input=$('#referral-link');input.select();document.execCommand('copy');toast('Dəvət linki seçildi.');}});
-  const logOut=async()=>{try{await api('/api/auth/logout',{method:'POST',body:'{}'});}catch{}state.user=null;state.ideas=[];state.metrics=[];state.lastAnalysis=null;setHeaderForUser();showLanding();toast('Hesabdan çıxış edildi.');};$('#sign-out')?.addEventListener('click',logOut);
+  const logOut=async()=>{try{await api('/api/auth/logout',{method:'POST',body:'{}'});}catch{}state.user=null;state.ideas=[];state.metrics=[];state.lastAnalysis=null;state.mimoConversationId='';state.mimoContextId='';window.dispatchEvent(new CustomEvent('signal:logout'));setHeaderForUser();showLanding();toast('Hesabdan çıxış edildi.');};$('#sign-out')?.addEventListener('click',logOut);
 
   async function bootstrap(){
     $('#footer-year').textContent=String(new Date().getFullYear()); updateScrapePlatformCopy();
@@ -1044,20 +1193,18 @@
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
-    const url=new URL(window.location.href), referral=url.searchParams.get('ref'), verifiedNotice=url.searchParams.get('verified')==='1';
+    const url=new URL(window.location.href), referral=url.searchParams.get('ref');
     const checkoutStatus=url.searchParams.get('checkout'), checkoutSession=url.searchParams.get('session_id'), resetToken=url.searchParams.get('reset');
-    if(verifiedNotice){url.searchParams.delete('verified');history.replaceState({},'',`${url.pathname}${url.search}${url.hash}`);}
     if(resetToken){url.searchParams.delete('reset');history.replaceState({},'',`${url.pathname}${url.search}${url.hash}`);state.resetToken=resetToken;}
     if(referral){try{const seen=sessionStorage.getItem(`signal-ref-${referral}`);if(!seen){await api('/api/referrals/click',{method:'POST',body:JSON.stringify({code:referral})});sessionStorage.setItem(`signal-ref-${referral}`,'1');}}catch{} }
     if(!state.resetToken){try{const result=await api('/api/me');state.user=result.user;setHeaderForUser();}catch{state.user=null;setHeaderForUser();}}
     if(state.resetToken){state.user=null;setHeaderForUser();openAuth('login');authForm.classList.add('hidden');$('#forgot-password-toggle')?.classList.add('hidden');$('#reset-password-form').classList.remove('hidden');$('#auth-title').textContent='Yeni şifrə təyin et.';$('#auth-description').textContent='Yeni şifrəni iki dəfə daxil et.';}
-    const token=url.searchParams.get('verify');if(token){url.searchParams.delete('verify');history.replaceState({},'',`${url.pathname}${url.search}${url.hash}`);try{const result=await api(`/api/auth/verify?token=${encodeURIComponent(token)}`);state.user=result.user;closeAuth();setHeaderForUser();showWorkspace();toast(result.message||'E-poçt təsdiqləndi.');}catch(error){openAuth('login');setAlert(error.message||'Təsdiq linkindən istifadə etmək mümkün olmadı.');$('#resend-row').classList.remove('hidden');}}
     $('#char-count').textContent = `${$('#content-text').value.length} / 1200`;
-    if(state.user){showWorkspace();if(verifiedNotice)toast('E-poçt ünvanın təsdiqləndi. İş məkanına xoş gəldin.');
+    if(state.user){showWorkspace();
       if(checkoutStatus==='success' && checkoutSession){try{const billingResult=await api('/api/billing/confirm',{method:'POST',body:JSON.stringify({sessionId:checkoutSession})});state.user={...state.user,...billingResult.user};setHeaderForUser();updateBillingIdentity();showView('billing');const billStatus=$('#billing-status');if(billStatus)billStatus.textContent='Abunəliyin aktivləşdirildi. Xoş gəlmisən!';}catch(error){showView('billing');const billStatus=$('#billing-status');if(billStatus)billStatus.textContent=error.message||'Ödənişi təsdiqləmək mümkün olmadı.';}}
+      else if(url.searchParams.get('billing')==='return'){showView('billing');}
       else if(checkoutStatus==='cancel'){showView('billing');const billStatus=$('#billing-status');if(billStatus)billStatus.textContent='Ödəniş tamamlanmadı; cari planın dəyişməyib.';}
     }
-    else if(verifiedNotice){openAuth('login');setAlert('E-poçt ünvanın təsdiqləndi. İndi hesabına daxil ol.', 'success');}
     if(checkoutStatus){const cleanUrl=new URL(window.location.href);cleanUrl.searchParams.delete('checkout');cleanUrl.searchParams.delete('session_id');history.replaceState({},'',`${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);}
   }
   bootstrap();

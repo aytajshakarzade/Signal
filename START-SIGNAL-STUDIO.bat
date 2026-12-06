@@ -3,32 +3,24 @@ setlocal
 cd /d "%~dp0"
 echo.
 echo ============================================================
-echo   SIGNAL STUDIO 2.0 - AI Content Studio + Workspace
+echo   SIGNAL STUDIO 6.2 - Billing Edition
 echo ============================================================
 echo.
 where node >nul 2>&1
 if errorlevel 1 (
-  echo Node.js tapilmadi. Node.js 20 ve ya daha yeni versiyani qurasdir: https://nodejs.org/
+  echo Node.js tapilmadi. Node.js 22.13 ve ya daha yeni versiyani qurasdir - tovsiye: 24 LTS: https://nodejs.org/
   pause
   exit /b 1
 )
-node -e "const m=Number(process.versions.node.split('.')[0]); if(m<20) process.exit(1)" >nul 2>&1
+node -e "const [a,b]=process.versions.node.split('.').map(Number); if(a<22||(a===22&&b<13)) process.exit(1)" >nul 2>&1
 if errorlevel 1 (
-  echo Node.js 20 ve ya daha yeni versiya teleb olunur.
+  echo Node.js 22.13 ve ya daha yeni versiya teleb olunur - node:sqlite ucun. Tovsiye: Node.js 24 LTS.
   node --version
   pause
   exit /b 1
 )
-if not exist ".env" (
-  if exist ".env.example" (
-    copy ".env.example" ".env" >nul
-    echo .env konfiqurasiya fayli yaradildi. Acarlari .env faylinda daxil et.
-  ) else (
-    echo .env.example fayli tapilmadi.
-    pause
-    exit /b 1
-  )
-)
+node scripts/setup-env.mjs
+if errorlevel 1 exit /b 1
 set "OLD_PID="
 for /f "tokens=5" %%P in ('netstat -ano ^| findstr /R /C:":3000 .*LISTENING"') do if not defined OLD_PID set "OLD_PID=%%P"
 if defined OLD_PID (
@@ -41,7 +33,7 @@ if defined OLD_PID (
 )
 if not exist "node_modules\ffmpeg-static\package.json" (
   echo FFmpeg paketi qurasdirilir...
-  call npm install
+  call npm ci
   if errorlevel 1 (
     echo Paketler qurasdirilmadi. Interneti yoxla ve npm install emrini yeniden ise sal.
     pause
@@ -49,8 +41,8 @@ if not exist "node_modules\ffmpeg-static\package.json" (
   )
 )
 if not exist "node_modules\nodemailer\package.json" (
-  echo Email gonderisi ucun Nodemailer paketi qurasdirilir...
-  call npm install
+  echo Kohne hesablarin berpa funksiyasi ucun Nodemailer paketi qurasdirilir...
+  call npm ci
   if errorlevel 1 (
     echo Email paketi qurasdirilmadi. Interneti yoxla ve npm install emrini yeniden ise sal.
     pause
