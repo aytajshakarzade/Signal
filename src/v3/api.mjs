@@ -189,7 +189,7 @@ export function createV3(ctx) {
 
   async function oauthCallback(req, res, url, platform) {
     const provider = PROVIDERS[platform];
-    const back = (status, extra = '') => { res.writeHead(303, { Location: `/?connection=${encodeURIComponent(platform)}&status=${encodeURIComponent(status)}${extra}`, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }); res.end(); };
+    const back = async (status, extra = '') => { if(ctx.flushPersistence)await ctx.flushPersistence(); res.writeHead(303, { Location: `/?connection=${encodeURIComponent(platform)}&status=${encodeURIComponent(status)}${extra}`, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }); res.end(); };
     if (!provider) return back('unknown_platform');
     const user = ctx.getSessionUser(req);
     const stateRaw = normalizeText(url.searchParams.get('state') || '', 300);

@@ -1,0 +1,43 @@
+Merged original 6.3 full archive + 12-file 6.4 patch. No .env or local database changes. Syntax checks: server, turso store, admin.js passed.
+TAP version 13
+# Subtest: activity opt-in, no double count, no idle gap, revocation and retention
+ok 1 - activity opt-in, no double count, no idle gap, revocation and retention
+  ---
+  duration_ms: 2.171806
+  type: 'test'
+  ...
+# Subtest: report filters safely, counts actual logged usage, and excludes secrets and missing telemetry
+ok 2 - report filters safely, counts actual logged usage, and excludes secrets and missing telemetry
+  ---
+  duration_ms: 1.866478
+  type: 'test'
+  ...
+# Subtest: production admin UUID allowlist, login, activity authorization and durable SQLite records
+ok 3 - production admin UUID allowlist, login, activity authorization and durable SQLite records
+  ---
+  duration_ms: 1119.710561
+  type: 'test'
+  ...
+# (node:7993) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: remote persistence, update, deletion and restart; stale writer rejected atomically
+ok 4 - remote persistence, update, deletion and restart; stale writer rejected atomically
+  ---
+  duration_ms: 10.857808
+  type: 'test'
+  ...
+# Subtest: explicit import only into new remote database
+ok 5 - explicit import only into new remote database
+  ---
+  duration_ms: 2.425382
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1198.759523

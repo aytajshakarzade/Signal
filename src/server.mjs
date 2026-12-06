@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { execFile as execFileCallback } from 'node:child_process';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { openTursoStore } from './turso-store.mjs';
 import { openSqliteStore } from './sqlite-store.mjs';
 import { parseFfmpegDuration } from './media-utils.mjs';
 import { createV3, ensureV3Collections, V3_COLLECTIONS } from './v3/api.mjs';
@@ -136,7 +137,7 @@ const SUPABASE_KEY_TYPE = !SUPABASE_URL ? 'url_missing'
   : SUPABASE_KEY_CANDIDATES.length ? 'publishable_key_only' : 'key_missing';
 const SUPABASE_AUTH_CONFIGURED = Boolean(SUPABASE_URL && SUPABASE_ADMIN_KEY);
 const APP_BUILD = 'v22-signal-studio-workspace'; // kept stable for deployment health checks
-const APP_VERSION = '6.3.0';
+const APP_VERSION = '6.4.0';
 // IP-based one-account enforcement blocks legitimate sign-ups on shared Wi-Fi/mobile networks.
 // Keep it opt-in through ONE_ACCOUNT_PER_IP=true; rate limiting still protects the endpoint.
 const ONE_ACCOUNT_PER_IP = String(process.env.ONE_ACCOUNT_PER_IP || '').toLowerCase() === 'true';
@@ -155,13 +156,21 @@ function readDb() {
   }
 }
 const DB_DRIVER = process.env.DB_DRIVER || (process.env.SIGNAL_STUDIO_SKIP_DOTENV === 'true' && process.env.DATA_FILE ? 'json' : 'sqlite');
-if (!['sqlite', 'json'].includes(DB_DRIVER)) throw new Error('Unsupported DB_DRIVER');
+if (!['sqlite', 'json', 'turso'].includes(DB_DRIVER)) throw new Error('Unsupported DB_DRIVER');
 if (NODE_ENV === 'production' && DB_DRIVER === 'json') throw new Error('JSON storage is not supported in production');
 const SQLITE_FILE = resolve(ROOT, process.env.SQLITE_FILE || join(dirname(DATA_FILE), 'signal-studio.sqlite'));
 const sqliteStore = DB_DRIVER === 'sqlite' ? openSqliteStore(SQLITE_FILE, DATA_FILE, blankDb) : null;
-let db = sqliteStore ? sqliteStore.data : readDb();
+let importData;
+if (DB_DRIVER === 'turso' && process.env.TURSO_IMPORT_LOCAL === 'true') {
+  if (!existsSync(SQLITE_FILE)) throw new Error('Local SQLite source missing; import refused');
+  const source = openSqliteStore(SQLITE_FILE, DATA_FILE, blankDb);
+  importData = source.data; source.close();
+}
+const tursoStore = DB_DRIVER === 'turso' ? await openTursoStore({url:process.env.TURSO_DATABASE_URL,token:process.env.TURSO_AUTH_TOKEN,blank:blankDb,importData}) : null;
+let db = tursoStore ? tursoStore.data : sqliteStore ? sqliteStore.data : readDb();
 ensureV3Collections(db);
 function persist() {
+  if (tursoStore) { try { tursoStore.save(db); void tursoStore.flush().catch(()=>{console.error('Durable database write failed; stopping to protect data');process.exit(1);}); } catch { console.error('Durable database queue failed; stopping to protect data');process.exit(1); } return; }
   if (sqliteStore) { try { sqliteStore.save(db); } catch (error) { console.error('Database write failed; stopping to avoid uncommitted state'); process.exit(1); } return; }
   mkdirSync(dirname(DATA_FILE), { recursive: true });
   const temp = `${DATA_FILE}.${process.pid}.tmp`;
@@ -195,8 +204,9 @@ function rateLimited(req, key, limit = 12, windowMs = 10 * 60 * 1000) {
 
 function json(res, status, payload, extraHeaders = {}) {
   const body = JSON.stringify(payload);
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extraHeaders });
-  res.end(body);
+  const send=()=>{if(res.destroyed||res.writableEnded)return;res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extraHeaders });res.end(body);};
+  if(tursoStore && (tursoStore.pending || tursoStore.failed)) return tursoStore.flush().then(send,()=>{res.destroy();});
+  send();
 }
 function readCookies(req) {
   const out = {};
@@ -364,7 +374,20 @@ async function readBuffer(req, maxBytes) {
 const SUPER_ADMIN_EMAILS = new Set(String(process.env.SUPER_ADMIN_EMAILS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
 const SUPER_ADMIN_USERNAMES = new Set(String(process.env.SUPER_ADMIN_USERNAMES || '').split(',').map(x => x.trim().toLowerCase().replace(/^@/, '')).filter(Boolean));
 const SUPER_ADMIN_USER_IDS = new Set(String(process.env.SUPER_ADMIN_USER_IDS || '').split(',').map(x=>x.trim().toLowerCase()).filter(x=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x)));
-function isSuperAdmin(user) { return Boolean(user?.verified && (SUPER_ADMIN_USER_IDS.has(String(user.id).toLowerCase()) || (user.emailOwnershipVerified !== false && user.email && !user.email.endsWith('@username.signal-studio.invalid') && SUPER_ADMIN_EMAILS.has(String(user.email).toLowerCase())) || (NODE_ENV === 'test' && user.username && SUPER_ADMIN_USERNAMES.has(String(user.username).toLowerCase())))); }
+const OWNER_USERNAME = String(process.env.SUPER_ADMIN_USERNAME || '').trim().toLowerCase();
+const OWNER_PASSWORD = String(process.env.SUPER_ADMIN_PASSWORD || '');
+if ((OWNER_USERNAME || OWNER_PASSWORD) && (!/^[a-z0-9_.-]{3,32}$/.test(OWNER_USERNAME) || OWNER_PASSWORD.length < 16 || OWNER_PASSWORD.length > 128)) throw new Error('Configure a valid SUPER_ADMIN_USERNAME and a strong SUPER_ADMIN_PASSWORD (16–128 characters).');
+function isOwner(user){return Boolean(OWNER_USERNAME && user?.ownerAccount===true && user.username===OWNER_USERNAME);}
+function isSuperAdmin(user) { return Boolean(user?.verified && (OWNER_USERNAME ? isOwner(user) : (SUPER_ADMIN_USER_IDS.has(String(user.id).toLowerCase()) || (user.emailOwnershipVerified !== false && user.email && !user.email.endsWith('@username.signal-studio.invalid') && SUPER_ADMIN_EMAILS.has(String(user.email).toLowerCase())) || (NODE_ENV === 'test' && user.username && SUPER_ADMIN_USERNAMES.has(String(user.username).toLowerCase()))))); }
+async function provisionOwner(){
+  if(!OWNER_USERNAME)return;
+  let owner=db.users.find(u=>u.ownerAccount===true);
+  const collision=db.users.find(u=>String(u.username||'').toLowerCase()===OWNER_USERNAME && u!==owner);
+  if(collision)throw new Error('Owner username is already registered. Choose an unused private administrator username.');
+  if(!owner){const hashed=await passwordDigest(OWNER_PASSWORD);owner={id:randomUUID(),name:'Signal Studio Owner',username:OWNER_USERNAME,email:`${OWNER_USERNAME}@username.signal-studio.invalid`,profileType:'creator',plan:'pro',verified:true,emailOwnershipVerified:false,createdAt:new Date().toISOString(),passwordSalt:hashed.salt,passwordHash:hashed.hash,ownerAccount:true,referralCode:createReferralCode()};db.users.push(owner);persist();}
+  else if(owner.username!==OWNER_USERNAME || !await passwordMatches(OWNER_PASSWORD,owner)){const hashed=await passwordDigest(OWNER_PASSWORD);owner.username=OWNER_USERNAME;owner.email=`${OWNER_USERNAME}@username.signal-studio.invalid`;owner.passwordSalt=hashed.salt;owner.passwordHash=hashed.hash;db.sessions=db.sessions.filter(s=>s.userId!==owner.id);persist();}
+}
+
 
 async function reviewVideoWithGroq({ frames, durationSeconds, transcript, platform, sector, audience, goal, language = 'az' }) {
   const responseLanguage = language === 'en' ? 'English' : language === 'ru' ? 'Russian' : 'Azerbaijani';
@@ -451,7 +474,7 @@ function getSessionUser(req) {
   const session = db.sessions.find(s => s.tokenHash === hash && s.expiresAt > now);
   if (!session) return null;
   const user = db.users.find(u => u.id === session.userId && u.verified);
-  if (!user) return null;
+  if (!user || (user.ownerAccount===true && !isOwner(user))) return null;
   return user;
 }
 function originAllowed(req) {
@@ -957,10 +980,12 @@ const providerFetch = TEST_PROVIDER_PROXY ? (url, init) => { const u = new URL(S
 // AI provider layer (Groq default, OpenAI-compatible optional, fallback on 5xx).
 const aiRouter = createAiRouter();
 // Data migrations run once per database, before any request is served.
+await provisionOwner();
 runMigrations(db, { persist });
+if(tursoStore)await tursoStore.flush();
 
 const v3 = createV3({
-  getDb: () => db, persist, json, bodyJson, readRawBody, readBuffer, requireUser, getSessionUser, rateLimited, normalizeText, safeUser, BASE_URL,
+  getDb: () => db, persist, flushPersistence:()=>tursoStore?.flush(), json, bodyJson, readRawBody, readBuffer, requireUser, getSessionUser, rateLimited, normalizeText, safeUser, BASE_URL,
   fetchImpl: providerFetch,
   groqChat: aiRouter.configured ? aiRouter.chat : null,
   transcribe: GROQ_API_KEY ? transcribeVoice : null, transcriptionModel: GROQ_TRANSCRIPTION_MODEL,
@@ -975,6 +1000,7 @@ const v4 = createV4({ json, bodyJson, rateLimited, normalizeText, persist, requi
 void v4;
 // Sync jobs interrupted by a restart are re-queued exactly once.
 v3.engine.recover();
+if(tursoStore)await tursoStore.flush();
 
 async function handleApi(req, res, url) {
   const path = url.pathname;
@@ -996,8 +1022,8 @@ async function handleApi(req, res, url) {
       supabaseKeyStatus: SUPABASE_KEY_TYPE,
       supabaseKeySource: SUPABASE_KEY_SOURCE || null,
       supabaseLegacyAdminJwtConfigured: Boolean(SUPABASE_LEGACY_SERVICE_ROLE_JWT),
-      authStorage: sqliteStore ? (SUPABASE_AUTH_CONFIGURED ? 'supabase-auth+sqlite' : 'sqlite') : (SUPABASE_AUTH_CONFIGURED ? 'supabase-auth+local-app-data' : 'local-json-only'),
-      databaseDriver: DB_DRIVER,
+      authStorage: tursoStore ? 'turso' : sqliteStore ? (SUPABASE_AUTH_CONFIGURED ? 'supabase-auth+sqlite' : 'sqlite') : (SUPABASE_AUTH_CONFIGURED ? 'supabase-auth+local-app-data' : 'local-json-only'),
+      databaseDriver: DB_DRIVER, durableDatabase: Boolean(tursoStore),
       oneAccountPerIp: ONE_ACCOUNT_PER_IP, environment: NODE_ENV
     });
   }
@@ -1318,7 +1344,7 @@ async function handleApi(req, res, url) {
     if (name.length < 2) return json(res, 400, { ok: false, code: 'invalid_name', message: 'Ad ən azı 2 simvol olmalıdır.' });
     if (!/^[a-z0-9_.-]{3,32}$/.test(username)) return json(res, 400, { ok: false, code: 'invalid_username', message: 'İstifadəçi adı 3–32 simvol olmalı, yalnız ingilis hərfləri, rəqəm, nöqtə, _ və - istifadə etməlidir.' });
     if (password.length < 8 || password.length > 128) return json(res, 400, { ok: false, code: 'invalid_password', message: 'Şifrə 8–128 simvol aralığında olmalıdır.' });
-    if (db.users.some(u => (u.username || '').toLowerCase() === username)) return json(res, 409, { ok: false, code: 'username_exists', message: 'Bu istifadəçi adı artıq istifadə olunur. Başqa ad seç.' });
+    if (username === OWNER_USERNAME || db.users.some(u => (u.username || '').toLowerCase() === username)) return json(res, 409, { ok: false, code: 'username_exists', message: 'Bu istifadəçi adı artıq istifadə olunur. Başqa ad seç.' });
     const ipHash = clientIpHash(req);
     if (ONE_ACCOUNT_PER_IP && db.users.some(u => u.verified && u.signupIpHash && u.signupIpHash === ipHash)) return json(res, 409, { ok: false, code: 'ip_account_limit', message: 'Bu şəbəkədən yeni hesab yaratmaq hazırda mümkün olmadı. Bir az sonra yenidən cəhd et.' });
     const hashed = await passwordDigest(password);
@@ -1377,7 +1403,7 @@ async function handleApi(req, res, url) {
     const identifier = normalizeText(input.username || input.identifier || input.email, 254).toLowerCase();
     const password = typeof input.password === 'string' ? input.password : '';
     const user = db.users.find(u => (u.username || '').toLowerCase() === identifier || (u.email || '').toLowerCase() === identifier);
-    if (!user || !password || !await passwordMatches(password, user)) return json(res, 401, { ok: false, code: 'invalid_credentials', message: 'İstifadəçi adı və ya şifrə yanlışdır.' });
+    if (!user || (user.ownerAccount===true && !isOwner(user)) || !password || password.length>128 || !await passwordMatches(password, user)) return json(res, 401, { ok: false, code: 'invalid_credentials', message: 'İstifadəçi adı və ya şifrə yanlışdır.' });
     if (!user.verified) {
       user.emailOwnershipVerified = false; user.email = `${user.username || user.id}@username.signal-studio.invalid`;
       user.verified = true; user.verifiedAt = new Date().toISOString();
@@ -1669,6 +1695,7 @@ async function handleApi(req, res, url) {
 
   if (req.method === 'POST' && path === '/api/account/password') {
     const user = requireUser(req, res); if (!user) return;
+    if(user.ownerAccount===true)return json(res,403,{ok:false,message:'Admin şifrəsi yalnız server konfiqurasiyasında dəyişdirilir.'});
     const input = await bodyJson(req, 4 * 1024);
     const currentPassword = typeof input.currentPassword === 'string' ? input.currentPassword : '';
     const newPassword = typeof input.newPassword === 'string' ? input.newPassword : '';
@@ -1686,6 +1713,7 @@ async function handleApi(req, res, url) {
 
   if (req.method === 'DELETE' && path === '/api/account') {
     const user = requireUser(req, res); if (!user) return;
+    if(user.ownerAccount===true)return json(res,403,{ok:false,message:'Sahib hesabı tətbiqdən silinə bilməz.'});
     const input = await bodyJson(req, 4 * 1024); const confirmation = normalizeText(input.confirmUsername, 32).toLowerCase();
     if (confirmation !== String(user.username || '').toLowerCase()) return json(res, 400, { ok: false, code: 'confirmation_mismatch', message: 'Hesabı silmək üçün istifadəçi adını düzgün yaz.' });
     if (user.stripeSubscriptionId || user.stripeCheckoutSessionId) return json(res,409,{ok:false,code:'billing_active',message:'Hesabı silməzdən əvvəl Stripe abunəliyini və ya açıq ödəniş sessiyasını tamamla/ləğv et.'});
@@ -1828,7 +1856,7 @@ export const server = http.createServer({ requestTimeout: 120000, headersTimeout
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   // Let in-flight requests finish before shutdown; interrupted sync jobs are recovered at next boot.
-  const shutdown = () => { if (shuttingDown) return; shuttingDown = true; v3.engine.stop(); server.close(() => { sqliteStore?.close(); process.exit(0); }); setTimeout(() => process.exit(1), 15000).unref(); };
+  const shutdown = () => { if (shuttingDown) return; shuttingDown = true; v3.engine.stop(); server.close(async () => { try {if(tursoStore)await tursoStore.flush();sqliteStore?.close();process.exit(0);}catch{process.exit(1);} }); setTimeout(() => process.exit(1), 15000).unref(); };
   process.once('SIGTERM', shutdown); process.once('SIGINT', shutdown);
   server.listen(PORT, () => {
     console.log(`Signal Studio listening at http://localhost:${PORT}; URL base: ${BASE_URL}`);
@@ -1836,7 +1864,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   console.log(`Environment: ${ENV_FILE_LOADED ? '.env loaded' : 'OS environment only'}; Supabase URL: ${SUPABASE_URL ? (() => { try { return new URL(SUPABASE_URL).host; } catch { return 'invalid URL'; } })() : 'MISSING'}; server key: ${SUPABASE_KEY_TYPE}`);
     console.log(`Supabase Auth: ${SUPABASE_AUTH_CONFIGURED ? `configured via ${SUPABASE_KEY_SOURCE} (${SUPABASE_KEY_TYPE})` : `NOT configured (${SUPABASE_KEY_TYPE})`}`);
     console.log(`Build: ${APP_BUILD}`);
-    console.log(`Database: ${DB_DRIVER}; data file: ${sqliteStore ? SQLITE_FILE : DATA_FILE}`);
+    console.log(`Database: ${DB_DRIVER}; ${tursoStore ? "remote durable store" : (sqliteStore ? SQLITE_FILE : DATA_FILE)}`);
     console.log(`AI provider: ${aiRouter.configured ? `${aiRouter.primary}${aiRouter.fallback ? ` (fallback: ${aiRouter.fallback})` : ''}` : 'not configured'}`);
     if (process.env.SOCIAL_OAUTH_ENABLED === 'true' && process.env.SYNC_SCHEDULER !== 'off') { v3.engine.start(); console.log(`Scheduled sync: every ${v3.engine.config.intervalHours}h per connection`); }
   });

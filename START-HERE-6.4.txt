@@ -1,0 +1,24 @@
+Signal Studio 6.4 — Tam layihə
+
+Bu arxiv 6.3 tam layihəsi və 6.4 Turso patch-inin birləşməsidir.
+.env və data/ faylları dəyişdirilməyib. Arxiv şəxsi saxlanmalıdır; GitHub-a ZIP kimi yükləməyin.
+
+Yeni qovluqda PowerShell:
+ git init -b main
+ git remote add origin https://github.com/aytajshakarzade/Signal.git
+ git fetch origin
+ git reset --mixed origin/main
+ git ls-files -ci --exclude-standard | ForEach-Object { git rm --cached --ignore-unmatch -- "$_" }
+ git add .
+ git status
+ git ls-files -- .env data/
+Sonuncu əmr məxfi fayl göstərirsə, push etməyin. Staged dəyişiklikləri və secret-ləri yoxlayın.
+ git commit -m "Release Signal Studio 6.4 - Turso and Super Admin"
+ git push -u origin main
+
+Render-də DB_DRIVER=turso, TURSO_DATABASE_URL, TURSO_AUTH_TOKEN,
+SUPER_ADMIN_USERNAME=signal_owner, SUPER_ADMIN_PASSWORD (16-128 simvol) tələb olunur.
+Mövcud SESSION_SECRET və TOKEN_ENCRYPTION_KEY dəyişməməlidir.
+6.4 commit deploy edilməlidir; 6.3 Turso-nu dəstəkləmir.
+TURSO-QURULUMU.md sənədinə baxın. Canlı Turso və redeploy yoxlaması hələ aparılmayıb.
+Köhnə Render məlumatları avtomatik bərpa olunmur.
