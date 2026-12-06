@@ -18,7 +18,9 @@
 <script defer="" src="/assets/v3.js?v=v62"></script>
 <script defer="" src="/assets/v3-mimo.js?v=v62"></script>
 <script defer="" src="/assets/v3-insights.js?v=v62"></script>
-<script defer="" src="/assets/v4.js?v=v62"></script>
+<script defer="" src="/assets/v4.js?v=v63"></script>
+<script defer src="/assets/admin.js?v=v63"></script>
+<link rel="stylesheet" href="/assets/admin.css?v=v63"/>
 <script defer="" src="/assets/interactions.js?v=v62"></script>
 <link href="/assets/landing.css?v=v62" rel="stylesheet"/>
 </head>
@@ -177,7 +179,7 @@
 <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
 <section class="workspace-main">
 <header class="workspace-topbar"><div class="workspace-title-area"><button aria-label="Menyunu aç" aria-expanded="false" aria-controls="sidebar" class="icon-button mobile-menu" id="mobile-menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="workspace-title-text"><span class="breadcrumb sr-only">Signal Studio / <span id="breadcrumb-label">İcmal</span></span><h1 id="workspace-title">İcmal</h1><p class="workspace-purpose sr-only" id="workspace-purpose"></p></div></div><div class="topbar-user"><div aria-label="Language / Dil" class="language-switch workspace-language-switch" role="group"><button aria-label="Azərbaycan dili" data-language="az" type="button">AZ</button><button aria-label="English" data-language="en" type="button">EN</button><button aria-label="Русский язык" data-language="ru" type="button">RU</button></div><button aria-label="Qaranlıq rejimə keç" class="theme-toggle workspace-theme-toggle" data-theme-toggle="" title="Görünüşü dəyiş" type="button">☾ <span>Qaranlıq rejim</span></button><span class="pill plan-pill"><i class="status-dot"></i> Pulsuz iş məkanı</span><div class="notif-wrap"><button type="button" class="icon-button notif-button" id="notif-button" aria-label="Bildirişlər" aria-haspopup="dialog" aria-expanded="false" aria-controls="notif-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><span class="notif-count hidden" id="notif-count"></span></button><div class="notif-panel hidden" id="notif-panel" role="dialog" aria-label="Bildirişlər"></div></div><details class="v3-menu account-menu"><summary class="avatar account-avatar" id="user-avatar" aria-label="Hesab menyusu">S</summary><div class="v3-menu-panel" role="menu"><button type="button" class="v3-menu-item" role="menuitem" data-view="settings">Tənzimləmələr</button><button type="button" class="v3-menu-item hidden" role="menuitem" data-view="admin" id="admin-menu-item">Admin panel</button><button type="button" class="v3-menu-item" role="menuitem" data-signout="">Hesabdan çıxış</button></div></details></div></header>
-<section class="workspace-page is-active" id="view-overview">
+<section class="workspace-page is-active" id="view-overview"><section id="activity-notice" class="hidden" aria-label="İstəyə bağlı analitika"></section>
 <div class="overview-welcome"><div class="overview-welcome-copy"><h2 id="overview-greeting">Salam!</h2><p>Bu gün nə edək?</p></div><div class="overview-welcome-actions"><button class="btn btn-primary" data-view="lab" type="button">Yeni analiz</button><button class="btn btn-outline" type="button" data-mimo-open="">Mimo ilə danış</button></div></div>
 <section class="workspace-card v4-next" id="v4-next" aria-labelledby="v4-next-title" aria-busy="true"><div class="v3-skeleton"><i></i><i></i><i></i></div></section>
 <div class="kpi-grid data-kpis overview-kpis"><article class="kpi-card"><span class="kpi-label">Kontent</span><strong id="kpi-posts">0</strong><small>analiz edilib</small></article><article class="kpi-card"><span class="kpi-label">Engagement</span><strong id="kpi-engagement">—</strong><small>orta göstərici</small></article><article class="kpi-card"><span class="kpi-label">Ən yaxşı kanal</span><strong id="kpi-platform">—</strong><small>öz nəticələrinə görə</small></article><article class="kpi-card"><span class="kpi-label">İdeyalar</span><strong id="kpi-count">0</strong><small>qaralamalarda</small></article></div>
@@ -386,6 +388,7 @@
     </div>
   </section>
 
+  <section id="activity-settings" class="workspace-card"></section>
   <section class="workspace-card settings-tour-card"><div class="settings-section-head"><div><h3>Platforma bələdçisi</h3><p class="page-description">Əsas funksiyaları addım-addım yenidən kəşf et.</p></div><button class="btn btn-outline" id="restart-tour" type="button">Turu yenidən başlat</button></div></section>
   <section class="workspace-card account-data-card" aria-labelledby="account-security-title">
     <div class="settings-section-head account-section-head"><div><h3 id="account-security-title">Hesabına nəzarət et</h3><p class="page-description">Məlumatlarını ixrac et, şifrəni yenilə və ya hesabını sil.</p></div><div class="settings-export-actions"><button class="btn btn-outline" id="export-account-data" type="button">Məlumatları ixrac et <span aria-hidden="true">↓</span></button><span id="account-export-status" class="quiet-note" role="status"></span></div></div>

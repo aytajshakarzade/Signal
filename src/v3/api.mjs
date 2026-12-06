@@ -13,7 +13,7 @@ import { createSyncEngine } from '../v4/sync-engine.mjs';
 import { V4_COLLECTIONS } from '../v4/migrations.mjs';
 import { retrieveRelevant, compactAnalytics, compactItem, mimoSystemPrompt, buildContextBlock, sanitizeUntrusted, validateGeneratedContent, estimateTokens } from './context.mjs';
 
-export const V3_COLLECTIONS = ['workspaces', 'workspaceMembers', 'clients', 'clientAccess', 'socialConnections', 'oauthStates', 'syncJobs', 'contentAnalyses', 'referenceCollections', 'referenceItems', 'aiContexts', 'aiConversations', 'aiMessages', 'aiUsageLog', 'auditLogs', ...V4_COLLECTIONS];
+export const V3_COLLECTIONS = ['workspaces', 'workspaceMembers', 'clients', 'clientAccess', 'socialConnections', 'oauthStates', 'syncJobs', 'contentAnalyses', 'referenceCollections', 'referenceItems', 'aiContexts', 'aiConversations', 'aiMessages', 'aiUsageLog', 'auditLogs', 'activityDays', ...V4_COLLECTIONS];
 const CAPS = { accountSnapshots: 50000, notifications: 20000, publishingJobs: 20000, mimoActions: 20000, aiRecommendations: 20000, aiBriefs: 20000, aiMessages: 40000, aiUsageLog: 200000, auditLogs: 60000, syncJobs: 5000, contentAnalyses: 20000, aiContexts: 10000 };
 const LANG = { az: 'Azerbaijani', en: 'English', ru: 'Russian' };
 const COUNT_PRESETS = [10, 15, 20, 30, 50];

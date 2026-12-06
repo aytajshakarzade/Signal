@@ -46,7 +46,7 @@ after(async () => { if (child?.exitCode === null) { child.kill('SIGTERM'); await
 
 test('health exposes 3.0 version and OAuth configuration flags without secrets', async () => {
   const { payload } = await call('/api/health');
-  assert.equal(payload.version, '5.1.0'); // 4.0 release (build name stays stable for Render health checks)
+  assert.equal(payload.version, '6.3.0'); // 4.0 release (build name stays stable for Render health checks)
   assert.equal(payload.oauthProvidersConfigured.youtube, true);
   assert.equal(payload.oauthProvidersConfigured.instagram, false);
   assert.equal(JSON.stringify(payload).includes('test-google-secret'), false);

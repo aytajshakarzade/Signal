@@ -370,6 +370,7 @@
 
   // ------------------------------------------------------------ admin view
   async function renderAdmin() {
+    if(window.SignalAdmin)return window.SignalAdmin.render();
     const root = $('#v4-admin'); if (!root) return;
     put(root, h('section', { class: 'workspace-card' }, skeleton(6)));
     let d; try { d = await App.api('/api/v3/admin/dashboard'); } catch (e) { put(root, h('section', { class: 'workspace-card' }, errorBox(e))); return; }

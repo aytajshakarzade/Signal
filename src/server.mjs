@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { createActivityTracker, adminReport } from './admin-analytics.mjs';
 import { brotliCompressSync, gzipSync, constants as zc } from 'node:zlib';
 import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, createWriteStream, rmSync } from 'node:fs';
 import { dirname, extname, join, resolve, relative, isAbsolute, sep, basename } from 'node:path';
@@ -135,7 +136,7 @@ const SUPABASE_KEY_TYPE = !SUPABASE_URL ? 'url_missing'
   : SUPABASE_KEY_CANDIDATES.length ? 'publishable_key_only' : 'key_missing';
 const SUPABASE_AUTH_CONFIGURED = Boolean(SUPABASE_URL && SUPABASE_ADMIN_KEY);
 const APP_BUILD = 'v22-signal-studio-workspace'; // kept stable for deployment health checks
-const APP_VERSION = '5.1.0';
+const APP_VERSION = '6.3.0';
 // IP-based one-account enforcement blocks legitimate sign-ups on shared Wi-Fi/mobile networks.
 // Keep it opt-in through ONE_ACCOUNT_PER_IP=true; rate limiting still protects the endpoint.
 const ONE_ACCOUNT_PER_IP = String(process.env.ONE_ACCOUNT_PER_IP || '').toLowerCase() === 'true';
@@ -168,6 +169,9 @@ function persist() {
   renameSync(temp, DATA_FILE);
 }
 
+const activity = createActivityTracker({getDb:()=>db,persist});
+activity.prune(Date.now());
+const activityCleanup = setInterval(()=>{ const before=db.activityDays.length; activity.prune(Date.now()); if(db.activityDays.length!==before)persist(); },3600000); activityCleanup.unref();
 const rates = new Map();
 // Test-only relaxation (never active outside NODE_ENV=test) so multi-user test
 // scenarios can register several accounts from one loopback IP.
@@ -359,7 +363,8 @@ async function readBuffer(req, maxBytes) {
 }
 const SUPER_ADMIN_EMAILS = new Set(String(process.env.SUPER_ADMIN_EMAILS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
 const SUPER_ADMIN_USERNAMES = new Set(String(process.env.SUPER_ADMIN_USERNAMES || '').split(',').map(x => x.trim().toLowerCase().replace(/^@/, '')).filter(Boolean));
-function isSuperAdmin(user) { return Boolean(user?.verified && ((user.emailOwnershipVerified !== false && user.email && !user.email.endsWith('@username.signal-studio.invalid') && SUPER_ADMIN_EMAILS.has(String(user.email).toLowerCase())) || (NODE_ENV === 'test' && user.username && SUPER_ADMIN_USERNAMES.has(String(user.username).toLowerCase())))); }
+const SUPER_ADMIN_USER_IDS = new Set(String(process.env.SUPER_ADMIN_USER_IDS || '').split(',').map(x=>x.trim().toLowerCase()).filter(x=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x)));
+function isSuperAdmin(user) { return Boolean(user?.verified && (SUPER_ADMIN_USER_IDS.has(String(user.id).toLowerCase()) || (user.emailOwnershipVerified !== false && user.email && !user.email.endsWith('@username.signal-studio.invalid') && SUPER_ADMIN_EMAILS.has(String(user.email).toLowerCase())) || (NODE_ENV === 'test' && user.username && SUPER_ADMIN_USERNAMES.has(String(user.username).toLowerCase())))); }
 
 async function reviewVideoWithGroq({ frames, durationSeconds, transcript, platform, sector, audience, goal, language = 'az' }) {
   const responseLanguage = language === 'en' ? 'English' : language === 'ru' ? 'Russian' : 'Azerbaijani';
@@ -895,6 +900,7 @@ function subscriptionPlan(subscription) {
 function setUserPlanFromSubscription(user, plan, subscription) {
   const normalized = subscriptionPlan(subscription);
   user.plan = normalized;
+  user.stripeSubscriptionStatus = typeof subscription?.status === 'string' ? subscription.status : null;
   if (subscription?.customer) user.stripeCustomerId = typeof subscription.customer === 'string' ? subscription.customer : subscription.customer.id;
   if (subscription?.id) user.stripeSubscriptionId = subscription.id;
   if (['canceled','incomplete_expired'].includes(subscription?.status)) user.stripeSubscriptionId = '';
@@ -1023,6 +1029,19 @@ async function handleApi(req, res, url) {
   }
   if (req.method === 'POST' && path === '/api/stripe/webhook') return await handleStripeWebhook(req, res);
   if (!originAllowed(req)) return json(res, 403, { ok: false, code: 'origin_not_allowed', message: 'Təhlükəsizlik yoxlaması uğursuz oldu. Səhifəni yenilə və yenidən cəhd et.' });
+  if (path === '/api/admin/analytics' && req.method === 'GET') {
+    const user=requireUser(req,res); if(!user)return;
+    if(!isSuperAdmin(user))return json(res,403,{ok:false,code:'super_admin_required',message:'Yalnız platforma administratoru.'});
+    if(rateLimited(req,`admin-analytics:${user.id}`,60,60000))return json(res,429,{ok:false,message:'Sorğu limiti.'});
+    const q=url.searchParams;
+    return json(res,200,{ok:true,...adminReport(db,{days:Number(q.get('days')),search:q.get('search')||'',plan:q.get('plan')||'all',sort:q.get('sort')||'newest',page:Number(q.get('page')),limit:Number(q.get('limit'))}),system:{database:DB_DRIVER,uptimeSeconds:Math.floor(process.uptime()),memoryMb:Math.round(process.memoryUsage().rss/1048576),node:process.version,aiConfigured:aiRouter.configured,apifyConfigured:Boolean(APIFY_API_TOKEN),stripeConfigured:Boolean(STRIPE_SECRET_KEY&&STRIPE_PRICE_GO&&STRIPE_PRICE_PRO),stripeWebhookConfigured:Boolean(STRIPE_WEBHOOK_SECRET),billingMode:STRIPE_SECRET_KEY.startsWith('sk_test_')||STRIPE_SECRET_KEY.startsWith('rk_test_')?'test':STRIPE_SECRET_KEY?'live_or_unknown':'not_configured'}});
+  }
+  if(path === '/api/me/activity') {
+    const user=requireUser(req,res);if(!user)return;
+    if(req.method==='GET')return json(res,200,{ok:true,enabled:user.activityConsent===true,chosen:typeof user.activityConsent==='boolean',retentionDays:90});
+    if(req.method==='PUT') { if(rateLimited(req,`activity-consent:${user.id}`,20,60000))return json(res,429,{ok:false});const b=await bodyJson(req,512);if(typeof b.enabled!=='boolean')return json(res,400,{ok:false});activity.consent(user,b.enabled);return json(res,200,{ok:true,enabled:b.enabled,chosen:true}); }
+    if(req.method==='POST') { if(rateLimited(req,`activity-heartbeat:${user.id}`,12,60000))return json(res,429,{ok:false});const b=await bodyJson(req,512); if(b.pause===true){activity.pause(user.id);return json(res,200,{ok:true});} if(typeof b.view!=='string'||b.view.length>40)return json(res,400,{ok:false});return json(res,200,{ok:true,...activity.heartbeat(user,b.view)}); }
+  }
   if (path.startsWith('/api/v3/') && await v3.handle(req, res, url)) return;
 
   if (req.method === 'GET' && path === '/api/video/status') {
@@ -1313,6 +1332,8 @@ async function handleApi(req, res, url) {
     if (user.verified && processReferralReward(user)) persist();
     const rawSession = randomBytes(32).toString('base64url');
     db.sessions = db.sessions.filter(s => s.expiresAt > Date.now());
+    user.lastLoginAt = new Date().toISOString();
+    user.analyticsLoginCount = (Number(user.analyticsLoginCount)||0)+1;
     db.sessions.push({ id: randomUUID(), userId: user.id, tokenHash: sessionHash(rawSession), createdAt: Date.now(), expiresAt: Date.now() + SESSION_TTL_MS });
     persist();
     return json(res, 201, { ok: true, code: 'account_created', message: 'Hesabın yaradıldı. Xoş gəldin!', user: safeUser(user) }, { 'Set-Cookie': cookieHeader(rawSession, SESSION_TTL_MS) });
@@ -1373,12 +1394,15 @@ async function handleApi(req, res, url) {
     }
     const rawSession = randomBytes(32).toString('base64url');
     db.sessions = db.sessions.filter(s => s.expiresAt > Date.now());
+    user.lastLoginAt = new Date().toISOString();
+    user.analyticsLoginCount = (Number(user.analyticsLoginCount)||0)+1;
     db.sessions.push({ id: randomUUID(), userId: user.id, tokenHash: sessionHash(rawSession), createdAt: Date.now(), expiresAt: Date.now() + SESSION_TTL_MS });
     persist();
     return json(res, 200, { ok: true, user: safeUser(user) }, { 'Set-Cookie': cookieHeader(rawSession, SESSION_TTL_MS) });
   }
 
   if (req.method === 'POST' && path === '/api/auth/logout') {
+    const loggingOut=getSessionUser(req);if(loggingOut)activity.pause(loggingOut.id);
     const cookie = readCookies(req)[SESSION_COOKIE];
     if (cookie) { const hash = sessionHash(cookie); db.sessions = db.sessions.filter(s => s.tokenHash !== hash); persist(); }
     return json(res, 200, { ok: true, message: 'Hesabdan çıxış edildi.' }, { 'Set-Cookie': sessionCookieClear() });
@@ -1639,7 +1663,7 @@ async function handleApi(req, res, url) {
   if (req.method === 'GET' && path === '/api/account/export') {
     const user = requireUser(req, res); if (!user) return;
     const only = list => list.filter(x => x.userId === user.id).map(({ userId, ...rest }) => rest);
-    const payload = { exportedAt: new Date().toISOString(), account: safeUser(user), content: only(db.content), metrics: only(db.metrics), calendar: only(db.calendar), competitors: only(db.competitors), campaigns: only(db.campaigns), brandKit: db.brandKits.find(x => x.userId === user.id) || null, teams: db.teamMembers.filter(m => m.userId === user.id).map(m => ({ ...m, team: db.teams.find(t => t.id === m.teamId) || null })), signalStudio3: v3.exportUserData(user.id) };
+    const payload = { exportedAt: new Date().toISOString(), account: safeUser(user), content: only(db.content), metrics: only(db.metrics), calendar: only(db.calendar), competitors: only(db.competitors), campaigns: only(db.campaigns), brandKit: db.brandKits.find(x => x.userId === user.id) || null, teams: db.teamMembers.filter(m => m.userId === user.id).map(m => ({ ...m, team: db.teams.find(t => t.id === m.teamId) || null })), signalStudio3: v3.exportUserData(user.id), activity: only(db.activityDays) };
     return json(res, 200, { ok: true, data: payload });
   }
 
@@ -1675,6 +1699,7 @@ async function handleApi(req, res, url) {
     for (const key of ['content','metrics','businessProfiles','referralClicks','referralEvents','aiUsage','calendar','competitors','campaigns','brandKits']) db[key] = db[key].filter(x => x.userId !== user.id && x.referrerId !== user.id && x.referredUserId !== user.id);
     db.teamMembers = db.teamMembers.filter(x => x.userId !== user.id && !ownedTeams.includes(x.teamId));
     db.teams = db.teams.filter(x => x.ownerId !== user.id);
+    activity.forget(user.id);
     v3.deleteUserData(user.id);
     persist(); return json(res, 200, { ok: true, message: 'Hesab və ona bağlı lokal məlumatlar silindi.' }, { 'Set-Cookie': sessionCookieClear() });
   }

@@ -70,3 +70,10 @@ Hesab üzrə tur addımı, real model tool_calls cavablarının emalı, sessiya 
 
 ### Testlərdə dəyişiklik (açıq qeyd)
 - `tests/server.test.mjs`: (1) asset versiya sətri `v23-ui-refresh` → `20261204-v3` (cache-busting yeni buraxılışla dəyişməlidir); (2) “sidebar-da Mimo keçidi olmamalıdır” yoxlaması tərsinə çevrildi — 3.0 tələbinə görə Mimo əsas funksiyadır və keçidi olmalıdır. Başqa heç bir köhnə test dəyişdirilmədi/silinmədi.
+
+## 6.3 — Super Admin & Usage Analytics
+- Immutable account UUID allowlist for production administrator access.
+- Protected admin analytics API, responsive dashboard with account details, period filters, sorting, pagination, feature and plan summaries.
+- Optional active-time measurement and per-view summaries, 90-day retention, consent withdrawal, account export/deletion integration.
+- Login metadata from this release; existing AI usage ledger and local Stripe plan records reused.
+- Original .env and local SQLite data unchanged; 94 automated tests passed. Browser visual test blocked by environment policy; no live provider or load test.
