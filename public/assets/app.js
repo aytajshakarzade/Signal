@@ -161,9 +161,13 @@
   function dataElement(tag, className = '', text = '') { const element = document.createElement(tag); if (className) element.className = className; element.textContent = String(text ?? ''); element.setAttribute('data-no-translate', ''); return element; }
   function L(az, en, ru) { const lang = window.SignalI18n?.getLanguage?.() || 'az'; return lang === 'en' ? en : lang === 'ru' ? ru : az; }
   function firstInitial(value) { return (String(value || 'S').trim()[0] || 'S').toLocaleUpperCase('az-AZ'); }
-  function formatNumber(value) { return new Intl.NumberFormat('az-AZ', { maximumFractionDigits: 1 }).format(Number(value) || 0); }
-  function formatPercent(value) { return Number.isFinite(Number(value)) ? `${Number(value).toLocaleString('az-AZ', { maximumFractionDigits: 2 })}%` : '—'; }
-  function safeDate(value) { const d = new Date(value); return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('az-AZ'); }
+  const numberFormat = new Intl.NumberFormat('az-AZ', { maximumFractionDigits: 1 });
+  const percentFormat = new Intl.NumberFormat('az-AZ', { maximumFractionDigits: 2 });
+  const dateFormat = new Intl.DateTimeFormat('az-AZ');
+  const weekdayFormat = new Intl.DateTimeFormat('az-AZ', { weekday: 'short' });
+  function formatNumber(value) { return numberFormat.format(Number(value) || 0); }
+  function formatPercent(value) { return Number.isFinite(Number(value)) ? `${percentFormat.format(Number(value))}%` : '—'; }
+  function safeDate(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date); }
   function setHeaderForUser() {
     $$('[data-auth="register"]').forEach(button => { if (!button.dataset.label) button.dataset.label = button.textContent.trim(); button.textContent = state.user ? 'İş məkanım ↗' : button.dataset.label; });
     $$('[data-auth="login"]').forEach(button => { button.textContent = state.user ? 'Hesabım' : 'Daxil ol'; });
@@ -176,7 +180,9 @@
     $('#profile-name').value = state.user.name || ''; $('#profile-email').value = state.user.username ? `@${state.user.username}` : (state.user.email || ''); $('#profile-status').value = 'Aktiv'; $('#profile-type-read').value = profileLabels[state.user.profileType] || 'Məzmun müəllifi';
     syncBuddyUI();
     updateBillingIdentity();
-    showView('overview'); void loadWorkspaceData(); window.scrollTo({ top: 0, behavior: 'smooth' }); scheduleFirstLoginTour();
+    showView('overview'); renderRecoveryEmail();
+    if (state.recoveryEmailToken) void confirmRecoveryEmail();
+    void loadWorkspaceData(); window.scrollTo({ top: 0, behavior: 'smooth' }); scheduleFirstLoginTour();
     window.dispatchEvent(new CustomEvent('signal:workspace', { detail: { user: state.user } }));
   }
   function showLanding() {
@@ -367,7 +373,7 @@
       const target = document.querySelector(step.target);
       if (target && target.getClientRects().length) {
         firstTour.target = target;
-        target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
+        target.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
         positionTourSpotlight(); setTimeout(positionTourSpotlight, 180); setTimeout(positionTourSpotlight, 500);
       } else { positionTourSpotlight(); }
     }, 100);
@@ -389,8 +395,10 @@
   $('#restart-tour')?.addEventListener('click', () => { saveTour(0); beginFirstLoginTour(); });
   window.addEventListener('signal:logout', () => { clearTimeout(firstTour.timer); firstTour.timer = null; endFirstLoginTour(false); });
 
+  let authOpener;
   function openAuth(mode = 'register') {
     if (state.user) { showWorkspace(); return; }
+    if (authModal.classList.contains('hidden')) authOpener = document.activeElement;
     state.authMode = mode; document.body.classList.add('auth-is-open'); clearAlert(); $('#forgot-password-form')?.classList.add('hidden'); $('#reset-password-form')?.classList.add('hidden'); $('#forgot-password-toggle')?.classList.toggle('hidden', mode !== 'login'); authForm.classList.remove('hidden'); authForm.reset();
     const register = mode === 'register';
     $('#auth-eyebrow').textContent = register ? 'SƏNİN YARADICI MƏKANIN' : 'SIGNAL / STUDIO';
@@ -400,9 +408,23 @@
     $('#auth-name').required = register; $('#auth-confirm').required = register; $('#auth-username').required = true; $('#auth-password').autocomplete = register ? 'new-password' : 'current-password';
     $('#auth-submit').textContent = register ? 'Pulsuz hesab yarat ↗' : 'Daxil ol ↗'; $('#auth-switch-copy').textContent = register ? 'Artıq hesabın var?' : 'Hələ hesabın yoxdur?'; $('#auth-switch').textContent = register ? 'Daxil ol' : 'Qeydiyyatdan keç';
     const ref = new URL(location.href).searchParams.get('ref'); if (register && ref) sessionStorage.setItem('signalReferralCode', ref);
-    authModal.classList.remove('hidden'); document.body.style.overflow = 'hidden'; setTimeout(() => $(register ? '#auth-name' : '#auth-username').focus(), 30);
+    authModal.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+    $(register ? '#auth-name' : '#auth-username').focus({ preventScroll: true });
   }
-  function closeAuth() { authModal.classList.add('hidden'); document.body.style.overflow = ''; document.body.classList.remove('auth-is-open'); }
+  function closeAuth() {
+    authModal.classList.add('hidden'); document.body.style.overflow = ''; document.body.classList.remove('auth-is-open');
+    authOpener?.focus({ preventScroll: true });
+    authOpener = null;
+  }
+  authModal.addEventListener('keydown', event => {
+    if (event.key !== 'Tab') return;
+    const controls = [...authModal.querySelectorAll('button, a[href], input, select, textarea')].filter(el => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+    const first = controls[0], last = controls.at(-1);
+    if ((!event.shiftKey && event.target === last) || (event.shiftKey && event.target === first)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first)?.focus();
+    }
+  });
   function setAuthLoading(loading) { state.busy = loading; $('#auth-submit').disabled = loading; $('#auth-submit').textContent = loading ? 'Yoxlanılır…' : (state.authMode === 'register' ? 'Pulsuz hesab yarat ↗' : 'Daxil ol ↗'); }
   async function submitAuth(event) {
     event.preventDefault(); if (state.busy) return; clearAlert();
@@ -441,6 +463,38 @@
       const result = await api('/api/auth/reset-password', { method: 'POST', body: JSON.stringify({ token: state.resetToken, password }) });
       state.resetToken = ''; $('#reset-password-form').classList.add('hidden'); openAuth('login'); setAlert(result.message || 'Şifrə yeniləndi.', 'success');
     } catch (error) { setAlert(error.message || 'Şifrəni yeniləmək mümkün olmadı.'); }
+  }
+  function renderRecoveryEmail() {
+    const email = state.user?.recoveryEmail || (state.user?.emailVerified ? state.user.email : '');
+    const current = $('#recovery-email-current');
+    current.textContent = email || 'Şifrəni unutduqda hesabını bu ünvanla bərpa edə bilərsən.';
+    current.toggleAttribute('data-no-translate', Boolean(email));
+  }
+  async function requestRecoveryEmail(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector('button[type="submit"]');
+    const status = $('#recovery-email-status');
+    button.disabled = true;
+    try {
+      const result = await api('/api/account/recovery-email', { method: 'POST', body: JSON.stringify({
+        email: $('#recovery-email').value.trim(), currentPassword: $('#recovery-current-password').value
+      }) });
+      form.reset();
+      status.textContent = result.message;
+    } catch (error) { status.textContent = error.message; }
+    finally { $('#recovery-current-password').value = ''; button.disabled = false; }
+  }
+  async function confirmRecoveryEmail() {
+    const token = state.recoveryEmailToken;
+    state.recoveryEmailToken = '';
+    showView('settings');
+    try {
+      const result = await api('/api/account/recovery-email/confirm', { method: 'POST', body: JSON.stringify({ token }) });
+      if (state.user) state.user.recoveryEmail = result.recoveryEmail;
+      renderRecoveryEmail();
+      $('#recovery-email-status').textContent = result.message;
+    } catch (error) { $('#recovery-email-status').textContent = error.message; }
   }
   async function changeAccountPassword(event) {
     event.preventDefault(); const currentPassword = $('#account-current-password').value; const newPassword = $('#account-new-password').value;
@@ -507,15 +561,27 @@
   }
 
   async function loadWorkspaceData() {
-    const settled = await Promise.allSettled([api('/api/content'), api('/api/metrics'), state.user?.plan === 'pro' ? api('/api/business-profile') : Promise.resolve({ profile: null }), api('/api/config')]); // business profile is a Pro feature: skip the guaranteed 403 on other plans
-    if (settled[0].status === 'fulfilled') state.ideas = settled[0].value.items || [];
-    if (settled[1].status === 'fulfilled') state.metrics = settled[1].value.items || [];
-    if (settled[2].status === 'fulfilled') state.businessProfile = settled[2].value.profile || null;
-    if (settled[3].status === 'fulfilled') state.config = settled[3].value;
-    renderIdeas(); renderOverview(); renderReport(); loadSettingsIntegrations(); updateBillingIdentity();
-    if (state.businessProfile) fillBusinessProfile(state.businessProfile);
-    void loadRewards();
-    void loadBrandKit();
+    const accountId = state.user?.id;
+    const isCurrent = () => accountId === state.user?.id;
+    await Promise.allSettled([
+      api('/api/content').then(result => {
+        if (!isCurrent()) return;
+        state.ideas = result.items || [];
+        renderIdeas();
+      }),
+      api('/api/metrics').then(result => {
+        if (!isCurrent()) return;
+        state.metrics = result.items || [];
+        renderOverview();
+        if ($('#view-reports').classList.contains('is-active')) renderReport();
+      }),
+      api('/api/config').then(result => {
+        if (!isCurrent()) return;
+        state.config = result;
+        loadSettingsIntegrations();
+        updateBillingIdentity();
+      })
+    ]);
   }
   function renderOverview() {
     const metrics = state.metrics || []; $('#kpi-posts').textContent = formatNumber(metrics.length); $('#kpi-count').textContent = formatNumber(state.ideas.length);
@@ -622,7 +688,7 @@
     $('#calendar-count').textContent = `${state.calendar.length} plan`;
     const statusLabels = { draft: 'Qaralama', review: 'Yoxlanılır', scheduled: 'Planlaşdırılıb', published: 'Yayımlanıb' };
     const filters = makeElement('div', 'chip-row calendar-filters'); filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', 'Status filtri');
-    [['all', 'Hamısı'], ['scheduled', 'Planlaşdırılıb'], ['draft', 'Qaralama'], ['published', 'Yayımlanıb']].forEach(([key, label]) => { const chip = makeElement('button', `chip${calendarFilter === key ? ' is-selected' : ''}`, label); chip.type = 'button'; chip.setAttribute('aria-pressed', String(calendarFilter === key)); chip.addEventListener('click', () => { calendarFilter = key; renderCalendar(); }); filters.append(chip); });
+    [['all', 'Hamısı'], ['scheduled', 'Planlaşdırılıb'], ['draft', 'Qaralama'], ['review', 'Yoxlanılır'], ['published', 'Yayımlanıb']].forEach(([key, label]) => { const chip = makeElement('button', `chip${calendarFilter === key ? ' is-selected' : ''}`, label); chip.type = 'button'; chip.setAttribute('aria-pressed', String(calendarFilter === key)); chip.addEventListener('click', () => { calendarFilter = key; renderCalendar(); }); filters.append(chip); });
     if (state.calendar.length) container.append(filters);
     const items = state.calendar.filter(item => calendarFilter === 'all' || item.status === calendarFilter).slice().sort((a, b) => String(a.scheduledAt).localeCompare(String(b.scheduledAt)));
     if (!items.length) { const empty = makeElement('div', 'metric-empty'); empty.append(makeElement('b', '', state.calendar.length ? 'Bu statusda paylaşım yoxdur' : 'Plan boşdur'), makeElement('p', '', 'İlk paylaşımını planlaşdır.')); container.append(empty); return; }
@@ -814,18 +880,39 @@
     const ix={date:index(['date','published_at','publish_date','created_time','timestamp']),platform:index(['platform','network','social_network']),title:index(['title','caption','post','post_title','post_name']),views:index(['views','view_count','video_views','plays','impressions']),likes:index(['likes','like_count']),interactions:index(['interactions','total_interactions','engagements','total_engagements']),er:index(['er','engagement_rate','engagement_rate_percent']),comments:index(['comments','comment_count']),shares:index(['shares','share_count']),saves:index(['saves','saved','save_count'])};
     for(const key of ['date','platform','views'])if(ix[key]<0)throw new Error(`CSV-də “${key}” sütunu tapılmadı. Gözlənən sütunlar: date, platform, post, views və likes və ya interactions.`);
     if(ix.likes<0&&ix.interactions<0)throw new Error('CSV-də “likes” və ya “interactions” sütunu olmalıdır. Ümumi qarşılıqlı əlaqə göstəricisi olan CSV dəstəklənir.');
-    const out=[]; for(let r=1;r<rows.length;r++){const cells=rows[r];const n=key=>{if(ix[key]<0)return 0;const raw=String(cells[ix[key]]??'').replace(/[\s,%]/g,'');const v=Number(raw);return Number.isFinite(v)&&v>=0?v:0;};const date=String(cells[ix.date]||'').trim();if(!date)continue; const parsedDate=new Date(date);if(Number.isNaN(parsedDate.getTime()))continue;
-      const item={publishedAt:parsedDate.toISOString(),platform:String(cells[ix.platform]||'Other').trim().slice(0,40)||'Other',title:ix.title>=0?String(cells[ix.title]||'').trim().slice(0,300):'',views:n('views'),likes:n('likes'),comments:n('comments'),shares:n('shares'),saves:n('saves')};
-      if(ix.interactions>=0)item.interactions=n('interactions');
-      if(ix.er>=0)item.sourceEngagementRate=n('er');
-      out.push(item); }
-    if(!out.length)throw new Error('Oxuna bilən məlumat sətri tapılmadı. Tarix və rəqəm sütunlarını yoxla.'); return out;
+    if (quoted) throw new Error('CSV faylında bağlanmamış dırnaq var.');
+    const items = [];
+    let rejected = 0;
+    for (const cells of rows.slice(1)) {
+      const date = String(cells[ix.date] || '').trim();
+      const parsedDate = new Date(date);
+      const plainDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
+      if (!Number.isFinite(parsedDate.getTime()) || (plainDate && parsedDate.toISOString().slice(0, 10) !== date)) {
+        rejected++;
+        continue;
+      }
+      const item = { publishedAt: parsedDate.toISOString(), platform: String(cells[ix.platform] || 'Other').trim().slice(0, 40) || 'Other', title: String(cells[ix.title] || '').trim().slice(0, 300) };
+      let valid = true;
+      for (const key of ['views', 'likes', 'comments', 'shares', 'saves', 'interactions', 'er']) {
+        const raw = String(cells[ix[key]] ?? '').trim();
+        if (!raw) continue;
+        const cleaned = raw.replace(/\s/g, '');
+        const number = (key === 'er' ? cleaned.replace(/%$/, '') : cleaned).replace(/^(\d{1,3})(,\d{3})+(\.\d+)?$/, match => match.replace(/,/g, ''));
+        const value = Number(number);
+        if (!number || !Number.isFinite(value) || value < 0 || value > 1e12) { valid = false; break; }
+        item[key === 'er' ? 'sourceEngagementRate' : key] = value;
+      }
+      if (!valid || item.views === undefined || (item.likes === undefined && item.interactions === undefined)) { rejected++; continue; }
+      items.push(item);
+    }
+    if (!items.length) throw new Error('Oxuna bilən məlumat sətri tapılmadı. Tarix və rəqəm sütunlarını yoxla.');
+    return { items, rejected };
   }
   async function importMetrics(file) {
-    const status=$('#import-status'); if(!file)return; if(file.size>2*1024*1024){status.textContent='Fayl 2 MB-dan böyükdür. CSV-ni kiçilt və yenidən yüklə.';return;}
+    const status=$('#import-status'); if(!file)return; status.removeAttribute('data-no-translate'); if(file.size>2*1024*1024){status.textContent='Fayl 2 MB-dan böyükdür. CSV-ni kiçilt və yenidən yüklə.';return;}
     if(!/\.csv$/i.test(file.name)&&file.type!=='text/csv'){status.textContent='Yalnız .csv faylı qəbul edilir.';return;}
     status.textContent='CSV oxunur…';
-    try { const entries=parseCsv(await file.text()); const result=await api('/api/metrics/import',{method:'POST',body:JSON.stringify({items:entries})}); status.textContent=`İdxal tamamlandı: ${result.imported} paylaşım. ${result.rejected||0} sətir ötürüldü.`; const data=await api('/api/metrics');state.metrics=data.items||[];renderOverview();renderReport();toast('Statistika import edildi.'); }
+    try { const parsed = parseCsv(await file.text()); const result=await api('/api/metrics/import',{method:'POST',body:JSON.stringify({items:parsed.items})}); status.setAttribute('data-no-translate', ''); status.textContent=L(`İdxal tamamlandı: ${result.imported} paylaşım. ${parsed.rejected + result.rejected} sətir ötürüldü.`, `Import complete: ${result.imported} posts. ${parsed.rejected + result.rejected} rows skipped.`, `Импорт завершён. Публикаций: ${result.imported}. Пропущено строк: ${parsed.rejected + result.rejected}.`); const data=await api('/api/metrics');state.metrics=data.items||[];renderOverview();renderReport();toast('Statistika import edildi.'); }
     catch(error){status.textContent=error.message||'CSV import edilə bilmədi.';}
   }
   function getPeriodMetrics() { const days=state.reportPeriod==='week'?7:state.reportPeriod==='month'?30:365; const cutoff=Date.now()-days*86400000; return state.metrics.filter(m=>new Date(m.publishedAt||m.date).getTime()>=cutoff); }
@@ -833,12 +920,17 @@
   function renderReport() {
     const items=getPeriodMetrics(), posts=items.length, views=items.reduce((s,m)=>s+(Number(m.views)||0),0), interactions=items.reduce((s,m)=>s+engagement(m),0), rate=views?interactions/views*100:null;
     $('#report-posts').textContent=formatNumber(posts);$('#report-views').textContent=formatNumber(views);$('#report-rate').textContent=rate===null?'—':formatPercent(rate);
-    const sorted=[...items].sort((a,b)=>(b.views?engagement(b)/b.views:0)-(a.views?engagement(a)/a.views:0)); const best=sorted[0];$('#report-best').textContent=best?(best.title||best.platform||'Adsız post').slice(0,28):'—';
+    let best; let bestRate = -Infinity;
+    for (const item of items) {
+      const itemRate = item.views ? engagement(item) / item.views : 0;
+      if (itemRate > bestRate) { best = item; bestRate = itemRate; }
+    }
+    $('#report-best').textContent=best?(best.title||best.platform||'Adsız post').slice(0,28):'—';
     const body=$('#report-rows');body.replaceChildren();items.slice().sort((a,b)=>new Date(b.publishedAt)-new Date(a.publishedAt)).slice(0,80).forEach(m=>{const tr=document.createElement('tr');[safeDate(m.publishedAt),m.platform,m.title||'Adsız post',formatNumber(m.views),formatNumber(engagement(m)),m.views?formatPercent(engagement(m)/m.views*100):'—'].forEach(v=>tr.append(makeElement('td','',v)));body.append(tr);});
     if(!items.length){const tr=document.createElement('tr'),td=makeElement('td','','Seçilmiş dövr üçün məlumat tapılmadı. Daha uzun dövr seç və ya CSV import et.');td.colSpan=6;tr.append(td);body.append(tr);}
     const chart=$('#report-chart');chart.replaceChildren(); const insights=$('#report-insights');insights.replaceChildren();
     if(!items.length){chart.append(makeElement('div','metric-empty','Seçilmiş dövr üçün məlumat yoxdur.'));insights.append(makeElement('p','','Hesabat yaratmaq üçün seçilmiş dövrdə post statistikası lazımdır.'));return;}
-    const buckets=new Map(); items.forEach(m=>{const d=new Date(m.publishedAt);const key=state.reportPeriod==='week'?d.toLocaleDateString('az-AZ',{weekday:'short'}):state.reportPeriod==='month'?`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;const item=buckets.get(key)||{views:0,interactions:0,count:0};item.views+=m.views||0;item.interactions+=engagement(m);item.count++;buckets.set(key,item);});
+    const buckets=new Map(); items.forEach(m=>{const d=new Date(m.publishedAt);const key=state.reportPeriod==='week'?weekdayFormat.format(d):state.reportPeriod==='month'?`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;const item=buckets.get(key)||{views:0,interactions:0,count:0};item.views+=m.views||0;item.interactions+=engagement(m);item.count++;buckets.set(key,item);});
     const pairs=[...buckets.entries()].sort((a,b)=>a[0].localeCompare(b[0]));const max=Math.max(1,...pairs.map(([,v])=>v.views));const bars=makeElement('div','bar-chart');pairs.slice(-16).forEach(([key,val])=>{const col=makeElement('div','bar-chart-col'),bar=makeElement('div','bar-chart-bar');bar.style.height=`${Math.max(4,val.views/max*100)}%`;bar.title=`${key}: ${formatNumber(val.views)} baxış`;col.append(bar,makeElement('small','',key));bars.append(col);});chart.append(bars,makeElement('div','chart-footnote','Sütunlar seçilmiş dövrdəki real baxış sayını göstərir; intervaldakı postlar cəmlənir.'));
     const addInsight=(title,copy)=>{const el=makeElement('div','insight-card');el.append(makeElement('b','',title),dataElement('p','',copy));insights.append(el);};
     const sampleNote = posts<10 ? L('Nəticələr kiçik nümunə səbəbindən qeyri-sabit ola bilər.','Results may be unstable because the sample is small.','Из-за маленькой выборки результаты могут быть нестабильными.') : posts<30 ? L('Trend müşahidəsi mümkündür, lakin proqnoz üçün tarixçə artırılmalıdır.','Trends are visible, but more history is needed for forecasts.','Тренды видны, но для прогнозов нужна более длинная история.') : L('Daha geniş tarixçə ilə dövrlər və formatlar arasında müqayisə aparmaq mümkündür.','With this history you can compare periods and formats.','С такой историей можно сравнивать периоды и форматы.');
@@ -1182,8 +1274,9 @@
   $('#campaign-form')?.addEventListener('submit', generateCampaign); $('#campaign-save')?.addEventListener('click', saveCampaignPlan); $('#campaign-list')?.addEventListener('click', campaignAction);
   $('#campaign-copy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(JSON.stringify(state.currentCampaignPlan?.plan || {}, null, 2)); toast('Kampaniya planı kopyalandı.'); } catch { toast('Kopyalama mümkün olmadı.'); } });
   $('#brand-kit-form')?.addEventListener('submit', saveBrandKit); $('#team-create-form')?.addEventListener('submit', createTeam); $('#team-manager')?.addEventListener('submit', teamAction); $('#team-manager')?.addEventListener('click', teamAction); $('#team-manager')?.addEventListener('change', teamAction); $('#export-account-data')?.addEventListener('click', exportAccountData); $('#account-password-form')?.addEventListener('submit', changeAccountPassword); $('#account-delete-form')?.addEventListener('submit', deleteAccount);
-  $('#forgot-password-toggle')?.addEventListener('click', () => { authForm.classList.add('hidden'); $('#forgot-password-form').classList.remove('hidden'); $('#forgot-password-toggle').classList.add('hidden'); clearAlert(); });
-  $('#forgot-password-cancel')?.addEventListener('click', () => { $('#forgot-password-form').classList.add('hidden'); authForm.classList.remove('hidden'); $('#forgot-password-toggle').classList.remove('hidden'); clearAlert(); });
+  $('#forgot-password-toggle')?.addEventListener('click', () => { authForm.classList.add('hidden'); $('#forgot-password-form').classList.remove('hidden'); $('#forgot-password-toggle').classList.add('hidden'); clearAlert(); $('#forgot-password-email').focus(); });
+  $('#forgot-password-cancel')?.addEventListener('click', () => { $('#forgot-password-form').classList.add('hidden'); authForm.classList.remove('hidden'); $('#forgot-password-toggle').classList.remove('hidden'); clearAlert(); $('#auth-username').focus(); });
+  $('#recovery-email-form').addEventListener('submit', requestRecoveryEmail);
   $('#forgot-password-form')?.addEventListener('submit', requestPasswordReset); $('#reset-password-form')?.addEventListener('submit', submitPasswordReset);
   $('#mobile-menu').addEventListener('click',()=>setMobileNav(!$('#sidebar').classList.contains('mobile-open')));$('#sidebar-backdrop')?.addEventListener('click',()=>setMobileNav(false));document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#sidebar').classList.contains('mobile-open')){setMobileNav(false);$('#mobile-menu').focus();}});$('.notice-close').addEventListener('click',()=>$('.workspace-notice').classList.add('hidden'));
   $('#metrics-file').addEventListener('change',event=>{void importMetrics(event.target.files[0]);event.target.value='';});$('#report-periods').addEventListener('click',event=>{const button=event.target.closest('[data-period]');if(button)selectedPeriodButton(button);});$('#download-report').addEventListener('click',downloadReport);$('#print-report').addEventListener('click',()=>window.print());$('#trend-form').addEventListener('submit',event=>{event.preventDefault();void loadTrends();});$('#tailor-trends').addEventListener('click',tailorTrends);$('#analyze-video').addEventListener('click',()=>void analyzeVideo());$('#video-file').addEventListener('change',event=>{const file=event.target.files?.[0];$('#video-file-status').textContent=file?`${file.name} · ${(file.size/1024/1024).toFixed(1)} MB`:'Video seçilməyib.';});$('#scrape-form').addEventListener('submit',runPublicScrape);$('#scrape-platform').addEventListener('change',updateScrapePlatformCopy);$('#export-scrape-json').addEventListener('click',downloadScrapeJson);$('#export-scrape-csv').addEventListener('click',downloadScrapeCsv);$('#scrape-to-reports').addEventListener('click',()=>showView('reports'));
@@ -1200,9 +1293,15 @@
     });
     const url=new URL(window.location.href), referral=url.searchParams.get('ref');
     const checkoutStatus=url.searchParams.get('checkout'), checkoutSession=url.searchParams.get('session_id'), resetToken=url.searchParams.get('reset');
+    state.recoveryEmailToken = url.searchParams.get('verifyRecovery') || '';
+    if (state.recoveryEmailToken) {
+      url.searchParams.delete('verifyRecovery');
+      history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
     if(resetToken){url.searchParams.delete('reset');history.replaceState({},'',`${url.pathname}${url.search}${url.hash}`);state.resetToken=resetToken;}
     if(referral){try{const seen=sessionStorage.getItem(`signal-ref-${referral}`);if(!seen){await api('/api/referrals/click',{method:'POST',body:JSON.stringify({code:referral})});sessionStorage.setItem(`signal-ref-${referral}`,'1');}}catch{} }
     if(!state.resetToken){try{const result=await api('/api/me');state.user=result.user;setHeaderForUser();}catch{state.user=null;setHeaderForUser();}}
+    if (state.recoveryEmailToken && !state.user) { openAuth('login'); $('#auth-description').textContent = 'Bərpa e-poçtunu təsdiqləmək üçün hesabına daxil ol.'; }
     if(state.resetToken){state.user=null;setHeaderForUser();openAuth('login');authForm.classList.add('hidden');$('#forgot-password-toggle')?.classList.add('hidden');$('#reset-password-form').classList.remove('hidden');$('#auth-title').textContent='Yeni şifrə təyin et.';$('#auth-description').textContent='Yeni şifrəni iki dəfə daxil et.';}
     $('#char-count').textContent = `${$('#content-text').value.length} / 1200`;
     if(state.user){showWorkspace();

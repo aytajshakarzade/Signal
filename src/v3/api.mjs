@@ -243,7 +243,6 @@ export function createV3(ctx) {
         const item = { id: randomUUID(), userId: c.userId, workspaceId: c.workspaceId, ...(c.clientId ? { clientId: c.clientId } : {}), socialConnectionId: c.id, source: `oauth:${c.platform}`, createdAt: now(), ...row };
         d.metrics.push(item); index.set(row.externalId, item); imported++;
       }
-      if (d.metrics.length > 150000) d.metrics = d.metrics.slice(-150000);
       Object.assign(job, { status: 'done', progress: 100, fetched: rows.length, inRange: filtered.length, imported, updated, finishedAt: now(), error: undefined, message: undefined });
       Object.assign(c, { lastSyncAt: now(), lastSyncStatus: 'ok', lastError: '' });
       // Account-level snapshot (followers etc.) for follower growth. Optional:

@@ -400,6 +400,13 @@
         <div class="field"><label for="account-confirm-password">Yeni şifrənin təsdiqi</label><input id="account-confirm-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required/></div>
         <button class="btn btn-primary" type="submit">Şifrəni yenilə <span aria-hidden="true">↗</span></button><span id="account-password-status" class="quiet-note" role="status"></span>
       </form>
+      <form id="recovery-email-form" class="account-security-form">
+        <div class="account-form-title"><div><h4>Bərpa e-poçtu</h4><p id="recovery-email-current"></p></div></div>
+        <div class="field"><label for="recovery-email">E-poçt ünvanı</label><input id="recovery-email" type="email" autocomplete="email" maxlength="254" required/></div>
+        <div class="field"><label for="recovery-current-password">Cari şifrə</label><input id="recovery-current-password" type="password" autocomplete="current-password" maxlength="128" required/></div>
+        <button class="btn btn-outline" type="submit">Təsdiq keçidi göndər</button>
+        <p class="quiet-note" id="recovery-email-status" role="status"></p>
+      </form>
       <form id="account-delete-form" class="account-security-form danger-zone">
         <div class="account-form-title"><span class="account-form-icon danger-icon" aria-hidden="true">!</span><div><h4>Hesabı sil</h4><p>Bu əməliyyat geri qaytarılmır.</p></div></div>
         <p class="quiet-note">Hesabına bağlı lokal kontent, təqvim, kampaniya və profil məlumatları silinəcək.</p>

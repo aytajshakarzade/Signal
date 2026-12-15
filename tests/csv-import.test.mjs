@@ -36,7 +36,7 @@ test('CSV import accepts the provided Date/Platform/Post/Views/Interactions/ER f
     '2026-10-22,Instagram,"El futbolista Leo Messi, Premio Princesa de Asturias de los Deportes 2026, ya está en Asturias", "32,239,600", "2,039,046",6.32%',
     '2026-10-21,Instagram,"Le pedí a ChatGPT que me enseñara una apertura de ajedrez", "39,441,439", "2,272,592",5.76%'
   ].join('\n');
-  const rows = parseCsv(input);
+  const { items: rows } = parseCsv(input);
   assert.equal(rows.length, 2);
   assert.equal(rows[0].publishedAt.slice(0, 10), '2026-10-22');
   assert.equal(rows[0].title.startsWith('El futbolista Leo Messi'), true);
@@ -48,10 +48,26 @@ test('CSV import accepts the provided Date/Platform/Post/Views/Interactions/ER f
 });
 
 test('CSV import retains compatibility with likes/comments/shares format', () => {
-  const rows = parseCsv('date,platform,title,views,likes,comments,shares,saves\n2026-10-22,Instagram,Sample post,10000,500,20,10,4');
+  const { items: rows } = parseCsv('date,platform,title,views,likes,comments,shares,saves\n2026-10-22,Instagram,Sample post,10000,500,20,10,4');
   assert.equal(rows.length, 1);
   assert.equal(rows[0].likes, 500);
   assert.equal(rows[0].comments, 20);
   assert.equal(rows[0].shares, 10);
   assert.equal(rows[0].interactions, undefined);
+});
+
+test('CSV import preserves blank interaction totals and counts invalid rows', () => {
+  const { items, rejected } = parseCsv([
+    'Date,Platform,Post,Views,Likes,Comments,Interactions,ER',
+    '2026-10-22,Instagram,Valid,1000,40,10,,',
+    '2026-10-22,Instagram,Explicit zero,1000,40,10,0,0',
+    '2026-02-31,Instagram,Invalid date,1000,40,10,50,5',
+    '2026-10-22,Instagram,Invalid count,1000,forty,10,50,5'
+  ].join('\n'));
+  assert.equal(rejected, 2);
+  assert.equal(items.length, 2);
+  assert.equal(items[0].interactions, undefined);
+  assert.equal(items[0].sourceEngagementRate, undefined);
+  assert.equal(items[0].likes + items[0].comments, 50);
+  assert.equal(items[1].interactions, 0);
 });

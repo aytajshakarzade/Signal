@@ -19,6 +19,7 @@ import { runMigrations } from './v4/migrations.mjs';
 import { createAiRouter } from './ai/providers.mjs';
 import { accountTypeFor } from './v3/permissions.mjs';
 import { PROVIDERS, PROVIDER_ORDER } from './v3/providers.mjs';
+import { engagementRateOf } from './v3/analytics.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -149,9 +150,13 @@ function blankDb() { return ensureV3Collections({ users: [], sessions: [], conte
 function readDb() {
   try {
     const parsed = JSON.parse(readFileSync(DATA_FILE, 'utf8'));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid JSON database');
+    for (const key of Object.keys(blankDb())) {
+      if (Object.hasOwn(parsed, key) && !Array.isArray(parsed[key])) throw new Error(`Invalid database collection: ${key}`);
+    }
     return { users: Array.isArray(parsed.users) ? parsed.users : [], sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [], content: Array.isArray(parsed.content) ? parsed.content : [], metrics: Array.isArray(parsed.metrics) ? parsed.metrics : [], businessProfiles: Array.isArray(parsed.businessProfiles) ? parsed.businessProfiles : [], referralClicks: Array.isArray(parsed.referralClicks) ? parsed.referralClicks : [], referralEvents: Array.isArray(parsed.referralEvents) ? parsed.referralEvents : [], aiUsage: Array.isArray(parsed.aiUsage) ? parsed.aiUsage : [], calendar: Array.isArray(parsed.calendar) ? parsed.calendar : [], competitors: Array.isArray(parsed.competitors) ? parsed.competitors : [], campaigns: Array.isArray(parsed.campaigns) ? parsed.campaigns : [], brandKits: Array.isArray(parsed.brandKits) ? parsed.brandKits : [], teams: Array.isArray(parsed.teams) ? parsed.teams : [], teamMembers: Array.isArray(parsed.teamMembers) ? parsed.teamMembers : [], ...Object.fromEntries(V3_COLLECTIONS.map(key => [key, Array.isArray(parsed[key]) ? parsed[key] : []])) };
   } catch (error) {
-    if (error.code !== 'ENOENT') console.error('Database file could not be read:', error.message);
+    if (error.code !== 'ENOENT') throw new Error('Could not read the existing JSON database', { cause: error });
     return blankDb();
   }
 }
@@ -229,13 +234,12 @@ function sessionHash(token) {
   return process.env.SESSION_SECRET ? createHmac('sha256', process.env.SESSION_SECRET).update(token).digest('hex') : tokenHash(token);
 }
 function tokenHash(token) { return createHash('sha256').update(token).digest('hex'); }
-function safeUser(user) { const realEmail = user.email && !String(user.email).endsWith('.username.signal-studio.invalid') && !String(user.email).endsWith('@username.signal-studio.invalid') ? user.email : ''; return { tourProgress: user.tourProgress ?? null, id: user.id, name: user.name, username: user.username || '', email: realEmail, emailVerified: Boolean(realEmail && user.verified && user.emailOwnershipVerified !== false), profileType: user.profileType || 'creator', accountType: accountTypeFor(user.profileType || 'creator'), referralCode: user.referralCode || '', rewardPoints: Number(user.rewardPoints) || 0, plan: ['free','go','pro'].includes(user.plan) ? user.plan : 'free', createdAt: user.createdAt }; }
+function safeUser(user) { const realEmail = user.email && !String(user.email).endsWith('.username.signal-studio.invalid') && !String(user.email).endsWith('@username.signal-studio.invalid') ? user.email : ''; return { tourProgress: user.tourProgress ?? null, id: user.id, name: user.name, username: user.username || '', email: realEmail, recoveryEmail: user.recoveryEmail || '', emailVerified: Boolean(realEmail && user.verified && user.emailOwnershipVerified !== false), profileType: user.profileType || 'creator', accountType: accountTypeFor(user.profileType || 'creator'), referralCode: user.referralCode || '', rewardPoints: Number(user.rewardPoints) || 0, plan: ['free','go','pro'].includes(user.plan) ? user.plan : 'free', createdAt: user.createdAt }; }
 function clientIpHash(req) { const ip = String(req.socket.remoteAddress || 'unknown').replace(/^::ffff:/, ''); return createHash('sha256').update(ip).digest('hex'); }
 function createReferralCode() { return randomBytes(5).toString('hex').toUpperCase(); }
 function round(value, digits = 2) { const n = Number(value); return Number.isFinite(n) ? Number(n.toFixed(digits)) : 0; }
 function median(values) { if (!values.length) return 0; const a = [...values].sort((x,y)=>x-y), m = Math.floor(a.length/2); return a.length % 2 ? a[m] : (a[m-1]+a[m])/2; }
 function csvSafeNumber(v) { if (v === null || v === undefined || v === '') return 0; const n = Number(String(v).replace(/[,%\s]/g, '')); return Number.isFinite(n) && n >= 0 ? n : 0; }
-function metricRate(item) { const views = Number(item.views) || 0; return views ? ((Number(item.likes)||0)+(Number(item.comments)||0)+(Number(item.shares)||0)+(Number(item.saves)||0))/views*100 : 0; }
 function plainXml(value = '') {
   return String(value).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ')
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
@@ -587,32 +591,36 @@ async function ensureSupabaseAuthUser(user, password) {
   return { configured: true, id: remoteUser.id };
 }
 
-async function sendPasswordResetEmail(user, rawToken) {
+function sendPasswordResetEmail(user, rawToken) {
   const resetUrl = `${BASE_URL}/?reset=${encodeURIComponent(rawToken)}`;
   const firstName = escapeHtml(user.name.split(/\s+/)[0] || 'istifadəçi');
   const subject = 'Şifrəni yenilə — Signal Studio';
   const html = `<!doctype html><html><body style="margin:0;background:#0b100c;color:#edf2e8;font-family:Arial,sans-serif;padding:36px 12px"><div style="max-width:560px;margin:auto;background:#121913;border:1px solid #303d2e;border-radius:18px;padding:32px"><div style="font-size:13px;font-weight:bold;letter-spacing:1px;color:#ceff70">↗ SIGNAL / STUDIO</div><h1 style="font-size:27px;margin:24px 0 10px">Salam, ${firstName}.</h1><p style="color:#b0bdac;line-height:1.7">Signal Studio hesabının şifrəsini yeniləmək üçün aşağıdakı keçiddən istifadə et.</p><p style="margin:28px 0"><a href="${resetUrl}" style="background:#ceff70;color:#11170c;text-decoration:none;font-weight:bold;border-radius:10px;padding:13px 18px;display:inline-block">Şifrəni yenilə ↗</a></p><p style="font-size:12px;line-height:1.7;color:#97a491">Link 1 saat ərzində etibarlıdır və yalnız bir dəfə istifadə edilə bilər. Bu sorğunu sən etməmisənsə, məktubu nəzərə alma.</p><p style="font-size:11px;color:#788673;word-break:break-word">${resetUrl}</p></div></body></html>`;
   const text = `Salam ${user.name}. Signal Studio şifrəsini yenilə: ${resetUrl}\n\nLink 1 saat ərzində etibarlıdır.`;
+  return sendAccountEmail(user.email, { subject, html, text, devLink: resetUrl });
+}
+
+async function sendAccountEmail(to, { subject, html, text, devLink }) {
   if (GMAIL_USER && GMAIL_APP_PASSWORD) {
     try {
       const nodemailer = await import('nodemailer');
       const transporter = nodemailer.default.createTransport({ service: 'gmail', auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD }, connectionTimeout: 12000, greetingTimeout: 12000, socketTimeout: 15000 });
-      const info = await transporter.sendMail({ from: { name: 'Signal Studio', address: GMAIL_USER }, to: user.email, subject, text, html });
+      const info = await transporter.sendMail({ from: { name: 'Signal Studio', address: GMAIL_USER }, to, subject, text, html });
       return { ok: true, id: info.messageId || 'gmail-smtp' };
     } catch (error) {
       console.error('Password reset Gmail delivery failed:', String(error?.code || 'smtp_error'), String(error?.message || '').slice(0, 180));
       if (!RESEND_API_KEY) {
-        if (NODE_ENV === 'development' && !EMAIL_FROM && !RESEND_API_KEY) { console.warn(`[DEV PASSWORD RESET] ${user.email}: ${resetUrl}`); return { ok: true, dev: true }; }
+        if (NODE_ENV === 'development' && !EMAIL_FROM && !RESEND_API_KEY) { console.warn(`[DEV ACCOUNT EMAIL] ${to}: ${devLink}`); return { ok: true, dev: true }; }
         return { ok: false, code: 'password_reset_delivery_failed', message: 'Şifrə bərpa məktubu göndərilə bilmədi. E-poçt ayarlarını yoxla.' };
       }
     }
   }
   if (!RESEND_API_KEY || !EMAIL_FROM) {
-    if (NODE_ENV === 'development' && !RESEND_API_KEY && !GMAIL_USER && !GMAIL_APP_PASSWORD) { console.warn(`[DEV PASSWORD RESET] ${user.email}: ${resetUrl}`); return { ok: true, dev: true }; }
+    if (NODE_ENV === 'development' && !RESEND_API_KEY && !GMAIL_USER && !GMAIL_APP_PASSWORD) { console.warn(`[DEV ACCOUNT EMAIL] ${to}: ${devLink}`); return { ok: true, dev: true }; }
     return { ok: false, code: 'email_not_configured', message: 'Şifrə bərpa məktubu üçün e-poçt xidməti qurulmayıb.' };
   }
   try {
-    const response = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: EMAIL_FROM, to: [user.email], subject, html, text }), signal: AbortSignal.timeout(12000) });
+    const response = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, html, text }), signal: AbortSignal.timeout(12000) });
     const detail = await response.json().catch(() => ({}));
     if (!response.ok) { console.error('Password reset Resend error:', response.status, String(detail.message || detail.error || '').slice(0, 180)); return { ok: false, code: 'password_reset_delivery_failed', message: 'Şifrə bərpa məktubu göndərilə bilmədi. E-poçt göndəricisini və provayderi yoxla.' }; }
     return { ok: true, id: detail.id || 'resend' };
@@ -1283,17 +1291,26 @@ async function handleApi(req, res, url) {
     const user = requireUser(req, res); if (!user) return;
     const input = await bodyJson(req, 2 * 1024 * 1024);
     if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 2500) return json(res, 400, { ok: false, code: 'invalid_metrics', message: 'CSV 1–2500 post aralığında olmalıdır.' });
-    const existingKeys = new Set(db.metrics.filter(m=>m.userId===user.id).map(m=>`${m.publishedAt}|${m.platform}|${m.title}|${m.views}|${m.interactions ?? m.likes}`));
-    let imported=0, rejected=0; const created=[]; const workspaceStamp=v3.stamp(req, user);
+    const workspaceStamp = v3.stamp(req, user);
+    const workspace = db.workspaces.find(ws => ws.id === workspaceStamp.workspaceId);
+    const sameScope = item => (item.clientId || '') === (workspaceStamp.clientId || '')
+      && (item.workspaceId ? item.workspaceId === workspaceStamp.workspaceId : !workspace || workspace.personal);
+    const metricKey = item => JSON.stringify([item.publishedAt, item.platform, item.title, item.views,
+      item.interactions ?? item.likes]);
+    const existingKeys = new Set(db.metrics.filter(m => m.userId === user.id && sameScope(m)).map(metricKey));
+    let imported = 0, rejected = 0;
+    const created = [];
     for (const row of input.items) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) { rejected++; continue; }
       const date = new Date(row.publishedAt || row.date || ''); const platform=normalizeText(row.platform,40)||'Other';
-      const nums = ['views','likes','comments','shares','saves','interactions'].map(k=>Number(row[k]||0));
-      if (Number.isNaN(date.getTime()) || date.getFullYear()<2000 || date.getFullYear()>new Date().getFullYear()+1 || nums.some(n=>!Number.isFinite(n)||n<0||n>1e12)) { rejected++; continue; }
-      const present=k=>row[k]!==undefined&&row[k]!==null&&row[k]!=='';const item={id:randomUUID(),userId:user.id,...workspaceStamp,publishedAt:date.toISOString(),platform,title:normalizeText(row.title,300),views:nums[0],likes:nums[1],comments:nums[2],shares:nums[3],saves:nums[4],metricAvailability:{views:present('views'),likes:present('likes'),comments:present('comments'),shares:present('shares'),saves:present('saves')},...(row.interactions!==undefined&&row.interactions!==null&&row.interactions!==''?{interactions:nums[5]}:{}),...(row.sourceEngagementRate!==undefined&&row.sourceEngagementRate!==null&&row.sourceEngagementRate!==''?{sourceEngagementRate:Number(row.sourceEngagementRate)}:{}),source:normalizeText(row.source,30)||'csv',createdAt:new Date().toISOString()};
-      const key=`${item.publishedAt}|${item.platform}|${item.title}|${item.views}|${item.interactions ?? item.likes}`; if(existingKeys.has(key)){rejected++;continue;} existingKeys.add(key);created.push(item);imported++;
+      const nums = ['views','likes','comments','shares','saves','interactions'].map(k => Number(row[k] ?? 0));
+      const sourceRate = row.sourceEngagementRate === undefined || row.sourceEngagementRate === null || row.sourceEngagementRate === '' ? undefined : Number(row.sourceEngagementRate);
+      if (Number.isNaN(date.getTime()) || date.getFullYear()<2000 || date.getFullYear()>new Date().getFullYear()+1 || nums.some(n=>!Number.isFinite(n)||n<0||n>1e12) || (sourceRate !== undefined && (!Number.isFinite(sourceRate) || sourceRate < 0 || sourceRate > 1e12))) { rejected++; continue; }
+      const present=k=>row[k]!==undefined&&row[k]!==null&&row[k]!=='';const item={id:randomUUID(),userId:user.id,...workspaceStamp,publishedAt:date.toISOString(),platform,title:normalizeText(row.title,300),views:nums[0],likes:nums[1],comments:nums[2],shares:nums[3],saves:nums[4],metricAvailability:{views:present('views'),likes:present('likes'),comments:present('comments'),shares:present('shares'),saves:present('saves')},...(row.interactions!==undefined&&row.interactions!==null&&row.interactions!==''?{interactions:nums[5]}:{}),...(sourceRate === undefined ? {} : { sourceEngagementRate: sourceRate }),source:normalizeText(row.source,30)||'csv',createdAt:new Date().toISOString()};
+      const key = metricKey(item); if(existingKeys.has(key)){rejected++;continue;} existingKeys.add(key);created.push(item);imported++;
     }
     if (!imported) return json(res, 400, { ok: false, code: 'no_valid_metrics', message: 'Etibarlı və yeni metrik sətri tapılmadı. Tarix və rəqəm sütunlarını yoxla.', rejected });
-    db.metrics.push(...created); if(db.metrics.length>150000) db.metrics=db.metrics.slice(-150000); persist();
+    db.metrics.push(...created); persist();
     return json(res, 201, { ok: true, imported, rejected, count: db.metrics.filter(m=>m.userId===user.id).length });
   }
 
@@ -1370,11 +1387,13 @@ async function handleApi(req, res, url) {
     const input = await bodyJson(req, 4 * 1024);
     const email = normalizeText(input.email, 254).toLowerCase();
     if (!validateEmail(email)) return json(res, 400, { ok: false, code: 'invalid_email', message: 'Düzgün e-poçt ünvanı daxil et.' });
-    const user = db.users.find(u => (u.email || '').toLowerCase() === email && u.verified && u.emailOwnershipVerified !== false && !String(u.email || '').endsWith('@username.signal-studio.invalid'));
+    const user = db.users.find(u => u.verified && (u.recoveryEmail
+      ? u.recoveryEmail === email
+      : (u.email || '').toLowerCase() === email && u.emailOwnershipVerified !== false && !email.endsWith('@username.signal-studio.invalid')));
     if (user) {
       const raw = randomBytes(32).toString('base64url');
       user.resetTokenHash = tokenHash(raw); user.resetExpiresAt = Date.now() + 60 * 60 * 1000; persist();
-      const delivery = await sendPasswordResetEmail(user, raw);
+      const delivery = await sendPasswordResetEmail({ ...user, email }, raw);
       if (!delivery.ok) return json(res, 503, { ok: false, code: delivery.code, message: delivery.message });
     }
     return json(res, 200, { ok: true, code: 'if_applicable', message: 'Əgər bu e-poçtla təsdiqlənmiş hesab varsa, şifrə yeniləmə keçidi göndərildi.' });
@@ -1388,7 +1407,12 @@ async function handleApi(req, res, url) {
     if (password.length < 8 || password.length > 128) return json(res, 400, { ok: false, code: 'invalid_password', message: 'Yeni şifrə 8–128 simvol aralığında olmalıdır.' });
     const user = db.users.find(u => u.resetTokenHash === tokenHash(raw) && Number(u.resetExpiresAt) > Date.now());
     if (!user) return json(res, 400, { ok: false, code: 'reset_token_expired', message: 'Keçidin vaxtı bitib və ya artıq istifadə olunub. Yeni bərpa sorğusu göndər.' });
-    const hashed = await passwordDigest(password); user.passwordSalt = hashed.salt; user.passwordHash = hashed.hash; user.resetTokenHash = ''; user.resetExpiresAt = 0;
+    const hashed = await passwordDigest(password);
+    if (user.resetTokenHash !== tokenHash(raw) || user.resetExpiresAt <= Date.now()) {
+      return json(res, 400, { ok: false, code: 'reset_token_expired', message: 'Keçidin vaxtı bitib və ya artıq istifadə olunub. Yeni bərpa sorğusu göndər.' });
+    }
+    user.passwordSalt = hashed.salt; user.passwordHash = hashed.hash; user.resetTokenHash = ''; user.resetExpiresAt = 0;
+    delete user.pendingRecoveryEmail;
     db.sessions = db.sessions.filter(session => session.userId !== user.id); persist();
     if (SUPABASE_AUTH_CONFIGURED && user.supabaseAuthUserId) {
       try { await supabaseAdminRequest(`/auth/v1/admin/users/${encodeURIComponent(user.supabaseAuthUserId)}`, { method: 'PUT', body: { password } }); }
@@ -1588,11 +1612,11 @@ async function handleApi(req, res, url) {
     const id = decodeURIComponent(path.split('/')[3] || ''); const competitor = db.competitors.find(x => x.id === id && x.userId === user.id);
     if (!competitor) return json(res, 404, { ok: false, code: 'not_found', message: 'Rəqib qeydi tapılmadı.' });
     const ownMetrics = db.metrics.filter(x => x.userId === user.id && x.platform.toLowerCase() === competitor.platform.toLowerCase());
-    const ownViews = ownMetrics.reduce((n,x) => n + (Number(x.views) || 0), 0); const ownEngagement = ownMetrics.reduce((n,x) => n + metricRate(x), 0);
-    const summary = { competitor: { name: competitor.name, followers: competitor.followers, posts: competitor.posts, engagementRate: competitor.engagementRate, notes: competitor.notes }, ownAccount: { postsTracked: ownMetrics.length, averageEngagementRate: ownMetrics.length ? round(ownEngagement / ownMetrics.length, 2) : null, totalViews: ownViews }, limitations: 'Rəqib göstəriciləri istifadəçinin özü tərəfindən daxil edilib; profil avtomatik skan edilməyib.' };
+    const ownViews = ownMetrics.reduce((n,x) => n + (Number(x.views) || 0), 0); const ownRates = ownMetrics.map(engagementRateOf).filter(rate => rate !== null);
+    const summary = { competitor: { name: competitor.name, followers: competitor.followers, posts: competitor.posts, engagementRate: competitor.engagementRate, notes: competitor.notes }, ownAccount: { postsTracked: ownMetrics.length, averageEngagementRate: ownRates.length ? round(ownRates.reduce((sum, rate) => sum + rate, 0) / ownRates.length, 2) : null, totalViews: ownViews }, limitations: 'Rəqib göstəriciləri istifadəçinin özü tərəfindən daxil edilib; profil avtomatik skan edilməyib.' };
     let insights = [
       competitor.engagementRate == null ? 'Rəqibin qarşılıqlı əlaqə faizi daxil edilməyib; müqayisə üçün son 10–20 paylaşımın açıq göstəricilərini əlavə et.' : `Rəqib üçün daxil edilən engagement rate: ${competitor.engagementRate}%.`,
-      ownMetrics.length ? `Sənin ${competitor.platform} tarixçəndə ${ownMetrics.length} paylaşım var; orta ER təxminən ${summary.ownAccount.averageEngagementRate}%-dir.` : `${competitor.platform} üzrə şəxsi statistik məlumatın yoxdur; CSV hesabatı yüklədikdən sonra müqayisə aparıla bilər.`,
+      ownMetrics.length ? `Sənin ${competitor.platform} tarixçəndə ${ownMetrics.length} paylaşım var; ${ownRates.length ? `orta ER təxminən ${summary.ownAccount.averageEngagementRate}%-dir.` : 'ER üçün kifayət qədər göstərici yoxdur.'}` : `${competitor.platform} üzrə şəxsi statistik məlumatın yoxdur; CSV hesabatı yüklədikdən sonra müqayisə aparıla bilər.`,
       'Növbəti addım: rəqibin ən güclü 3 mövzusunu qeydə al və öz auditoriyanın ehtiyacına uyğun fərqli kontent bucağı yarat.'
     ];
     let engine = 'heuristic';
@@ -1693,6 +1717,58 @@ async function handleApi(req, res, url) {
     return json(res, 200, { ok: true, data: payload });
   }
 
+  if (req.method === 'POST' && path === '/api/account/recovery-email') {
+    const user = requireUser(req, res); if (!user) return;
+    if (user.ownerAccount) return json(res, 403, { ok: false, message: 'Sahib hesabı server konfiqurasiyasından idarə olunur.' });
+    if (rateLimited(req, 'recovery-email', 5, 15 * 60 * 1000)) return json(res, 429, { ok: false, message: 'Çox sayda sorğu göndərildi. Bir az sonra yenidən cəhd et.' });
+    const input = await bodyJson(req, 4 * 1024);
+    const email = normalizeText(input.email, 254).toLowerCase();
+    const password = typeof input.currentPassword === 'string' ? input.currentPassword : '';
+    if (!validateEmail(email) || email.endsWith('@username.signal-studio.invalid')) {
+      return json(res, 400, { ok: false, message: 'Düzgün e-poçt ünvanı daxil et.' });
+    }
+    const passwordHash = user.passwordHash;
+    if (!password || password.length > 128 || !await passwordMatches(password, user) || user.passwordHash !== passwordHash) {
+      return json(res, 400, { ok: false, message: 'Cari şifrə düzgün deyil.' });
+    }
+    const token = randomBytes(32).toString('base64url');
+    const pending = { email, tokenHash: tokenHash(token), expiresAt: Date.now() + 60 * 60 * 1000 };
+    user.pendingRecoveryEmail = pending;
+    persist();
+    const link = `${BASE_URL}/?verifyRecovery=${encodeURIComponent(token)}`;
+    const delivery = await sendAccountEmail(email, {
+      subject: 'Bərpa e-poçtunu təsdiqlə — Signal Studio',
+      html: `<p>Signal Studio üçün bərpa e-poçtunu təsdiqlə. Keçid 1 saat etibarlıdır.</p><p><a href="${escapeHtml(link)}">E-poçtu təsdiqlə</a></p>`,
+      text: `Signal Studio üçün bərpa e-poçtunu təsdiqlə. Keçid 1 saat etibarlıdır.
+${link}`,
+      devLink: link
+    });
+    if (!delivery.ok) {
+      if (user.pendingRecoveryEmail === pending) { delete user.pendingRecoveryEmail; persist(); }
+      return json(res, 503, { ok: false, message: 'Bərpa e-poçtu üçün təsdiq məktubu göndərilə bilmədi.' });
+    }
+    return json(res, 200, { ok: true, message: 'Təsdiq keçidini e-poçtuna göndərdik.' });
+  }
+
+  if (req.method === 'POST' && path === '/api/account/recovery-email/confirm') {
+    const user = requireUser(req, res); if (!user) return;
+    const input = await bodyJson(req, 4 * 1024);
+    const token = typeof input.token === 'string' ? input.token : '';
+    const pending = user.pendingRecoveryEmail;
+    if (!pending || pending.expiresAt <= Date.now() || token.length !== 43 || pending.tokenHash !== tokenHash(token)) {
+      return json(res, 400, { ok: false, message: 'Təsdiq keçidi yanlışdır və ya vaxtı bitib.' });
+    }
+    const inUse = db.users.some(account => account.id !== user.id && (
+      account.recoveryEmail === pending.email || (account.verified && account.emailOwnershipVerified !== false && account.email?.toLowerCase() === pending.email)
+    ));
+    if (inUse) return json(res, 409, { ok: false, message: 'Bu e-poçt başqa hesab üçün istifadə olunur.' });
+    user.recoveryEmail = pending.email;
+    delete user.pendingRecoveryEmail;
+    user.resetTokenHash = ''; user.resetExpiresAt = 0;
+    persist();
+    return json(res, 200, { ok: true, recoveryEmail: user.recoveryEmail, message: 'Bərpa e-poçtu təsdiqləndi.' });
+  }
+
   if (req.method === 'POST' && path === '/api/account/password') {
     const user = requireUser(req, res); if (!user) return;
     if(user.ownerAccount===true)return json(res,403,{ok:false,message:'Admin şifrəsi yalnız server konfiqurasiyasında dəyişdirilir.'});
@@ -1702,6 +1778,8 @@ async function handleApi(req, res, url) {
     if (!await passwordMatches(currentPassword, user)) return json(res, 400, { ok: false, code: 'current_password_invalid', message: 'Cari şifrə düzgün deyil.' });
     if (newPassword.length < 8 || newPassword.length > 128) return json(res, 400, { ok: false, code: 'invalid_password', message: 'Yeni şifrə 8–128 simvol aralığında olmalıdır.' });
     const hashed = await passwordDigest(newPassword); user.passwordSalt = hashed.salt; user.passwordHash = hashed.hash;
+    delete user.pendingRecoveryEmail;
+    user.resetTokenHash = ''; user.resetExpiresAt = 0;
     const currentCookie = readCookies(req)[SESSION_COOKIE]; const currentHash = currentCookie ? sessionHash(currentCookie) : '';
     db.sessions = db.sessions.filter(session => session.userId !== user.id || session.tokenHash === currentHash);
     if (SUPABASE_AUTH_CONFIGURED && user.supabaseAuthUserId) {
@@ -1775,8 +1853,16 @@ let assetBytes = 0;
 const MAX_ASSET_CACHE = 24 * 1024 * 1024;
 function getAsset(target, extension) {
   if (assetCache.has(target)) return assetCache.get(target);
-  const raw = readFileSync(target);
-  const item = { raw, etag: 'W/"' + createHash('sha256').update(raw).digest('base64url') + '"' };
+  let raw = readFileSync(target);
+  if (extension === '.html' && NODE_ENV === 'production') {
+    const html = raw.toString('utf8').replace(/(\/assets\/[\w.-]+\.(js|css))\?v=[\w.-]+/g, (_, assetPath, type) => {
+      const asset = getAsset(join(PUBLIC_DIR, assetPath), `.${type}`);
+      return `${assetPath}?v=${asset.hash}`;
+    });
+    raw = Buffer.from(html);
+  }
+  const hash = createHash('sha256').update(raw).digest('base64url');
+  const item = { raw, hash, etag: `W/"${hash}"` };
   if (raw.length > 1024 && raw.length < 4 * 1024 * 1024 && ['.html','.js','.css','.svg','.json'].includes(extension)) {
     item.br = brotliCompressSync(raw, { params: { [zc.BROTLI_PARAM_QUALITY]: 4 } });
     item.gzip = gzipSync(raw, { level: 5 });
@@ -1808,9 +1894,9 @@ function staticFile(req, res, url) {
   }
   try {
     const extension = extname(target);
-    const { raw, br, gzip, etag } = getAsset(target, extension);
+    const { raw, br, gzip, etag, hash } = getAsset(target, extension);
     const type = mimeTypes[extension] || 'application/octet-stream';
-    const cachePolicy = ['.js','.css'].includes(extension) && url.searchParams.get('v') === '20261206-v51' && NODE_ENV === 'production' ? 'public, max-age=31536000, immutable' : 'no-cache, must-revalidate';
+    const cachePolicy = ['.js','.css'].includes(extension) && url.searchParams.get('v') === hash && NODE_ENV === 'production' ? 'public, max-age=31536000, immutable' : 'no-cache, must-revalidate';
     const headers = { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY', 'Permissions-Policy': 'camera=(), microphone=(self), geolocation=()', 'Cache-Control': cachePolicy, 'ETag': etag, 'Vary': 'Accept-Encoding' };
     if (req.headers['if-none-match']?.split(',').some(x => x.trim() === etag || x.trim() === '*')) { res.writeHead(304, headers); return res.end(); }
     let data = raw;
