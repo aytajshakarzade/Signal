@@ -244,8 +244,8 @@ export function createV3(ctx) {
         const item = { id: randomUUID(), userId: c.userId, workspaceId: c.workspaceId, ...(c.clientId ? { clientId: c.clientId } : {}), socialConnectionId: c.id, source: `oauth:${c.platform}`, createdAt: now(), ...row };
         d.metrics.push(item); index.set(row.externalId, item); imported++;
       }
-      Object.assign(job, { status: 'done', progress: 100, fetched: rows.length, inRange: filtered.length, imported, updated, finishedAt: now(), error: undefined, message: undefined });
-      Object.assign(c, { lastSyncAt: now(), lastSyncStatus: 'ok', lastError: '' });
+      Object.assign(job, { progress: 95, fetched: rows.length, inRange: filtered.length, imported, updated });
+      delete job.snapshotError;
       // Account-level snapshot (followers etc.) for follower growth. Optional:
       // a platform that does not return a value stores null, never 0.
       if (provider.fetchAccountInsights) {
@@ -258,6 +258,8 @@ export function createV3(ctx) {
         } catch (error) { job.snapshotError = error.code || 'snapshot_failed'; }
       }
       for (const hook of hooks.afterSync) { try { await hook({ job, connection: c, imported, updated }); } catch (error) { console.error('afterSync hook failed:', error?.code || error?.message || error); } }
+      Object.assign(job, { status: 'done', progress: 100, finishedAt: now(), error: undefined, message: undefined });
+      Object.assign(c, { lastSyncAt: now(), lastSyncStatus: 'ok', lastError: '' });
     } catch (error) {
       Object.assign(job, { status: 'failed', error: error.code || 'sync_failed', message: error.status ? error.message : 'Sinxronizasiya tamamlanmadı.', finishedAt: now() });
       Object.assign(c, { lastSyncStatus: 'failed', lastError: error.code || 'sync_failed' });
