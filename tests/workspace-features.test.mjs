@@ -34,10 +34,10 @@ function waitForMatch(regex) {
     poll();
   });
 }
-async function call(path, { method = 'GET', body, cookie } = {}) {
+async function call(path, { method = 'GET', body, cookie, headers = {} } = {}) {
   const response = await fetch(`${origin}${path}`, {
     method,
-    headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(cookie ? { cookie } : {}) },
+    headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(cookie ? { cookie } : {}), ...headers },
     ...(body === undefined ? {} : { body: JSON.stringify(body) })
   });
   const payload = await response.json().catch(() => ({}));
@@ -146,4 +146,44 @@ test('Signal Studio 2.0 workspace APIs, password recovery, ownership and account
   assert.equal(deleted.response.status, 200);
   const meAfterDelete = await call('/api/me', { cookie: deleteCookie });
   assert.equal(meAfterDelete.response.status, 401);
+});
+
+test('username-only accounts can verify a recovery email and reset their password', async () => {
+  const credentials = { name: 'Recovery Tester', username: 'recovery_tester', password: 'InitialPass123' };
+  const email = 'recovery-fixture@example.test';
+  const register = await call('/api/auth/register', { method: 'POST', body: credentials });
+  const cookie = register.response.headers.get('set-cookie')?.split(';')[0];
+  const request = await call('/api/account/recovery-email', { method: 'POST', cookie, body: { email, currentPassword: credentials.password } });
+  assert.equal(request.response.status, 200);
+  assert.equal((await call('/api/me', { cookie })).payload.user.recoveryEmail, '');
+  const token = await waitForMatch(/recovery-fixture@example\.test: https?:[^\n]*verifyRecovery=([\w-]+)/);
+  const anon = await call('/api/account/recovery-email/confirm', { method: 'POST', body: { token } });
+  assert.equal(anon.response.status, 401);
+  const verified = await call('/api/account/recovery-email/confirm', { method: 'POST', cookie, body: { token } });
+  assert.equal(verified.payload.recoveryEmail, email);
+  const replay = await call('/api/account/recovery-email/confirm', { method: 'POST', cookie, body: { token } });
+  assert.equal(replay.response.status, 400);
+  const forgot = await call('/api/auth/forgot-password', { method: 'POST', body: { email } });
+  assert.equal(forgot.response.status, 200);
+  const reset = await waitForMatch(/recovery-fixture@example\.test: https?:[^\n]*[?]reset=([\w-]+)/);
+  const password = 'RecoveredPass123';
+  assert.equal((await call('/api/auth/reset-password', { method: 'POST', body: { token: reset, password } })).response.status, 200);
+  assert.equal((await call('/api/auth/login', { method: 'POST', body: { username: credentials.username, password } })).response.status, 200);
+});
+
+test('imports distinguish agency clients and use total interactions in competitor reports', async () => {
+  const register = await call('/api/auth/register', { method: 'POST', body: { name: 'Agency Fixture', username: 'agency_metrics', password: 'InitialPass123', profileType: 'agency' } });
+  const cookie = register.response.headers.get('set-cookie')?.split(';')[0];
+  const row = { publishedAt: new Date().toISOString(), title: 'Shared creative', platform: 'Instagram', views: 1000, interactions: 75 };
+  for (const name of ['Client One', 'Client Two']) {
+    const client = await call('/api/v3/clients', { method: 'POST', cookie, body: { name } });
+    assert.equal(client.response.status, 201);
+    const options = { method: 'POST', cookie, headers: { 'x-client-id': client.payload.item.id }, body: { items: [row] } };
+    assert.equal((await call('/api/metrics/import', options)).payload.imported, 1);
+    assert.equal((await call('/api/metrics/import', options)).payload.code, 'no_valid_metrics');
+  }
+  const competitor = await call('/api/competitors', { method: 'POST', cookie, body: { name: 'Competitor', platform: 'Instagram' } });
+  const result = await call(`/api/competitors/${competitor.payload.item.id}/analyze`, { method: 'POST', cookie, body: {} });
+  assert.equal(result.payload.summary.ownAccount.postsTracked, 2);
+  assert.equal(result.payload.summary.ownAccount.averageEngagementRate, 7.5);
 });

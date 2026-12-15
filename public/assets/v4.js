@@ -281,7 +281,7 @@
   window.addEventListener('signal:calendar-rendered', () => { void decorateCalendar(); });
 
   // -------------------------------------------------------- smart analytics
-  const an = { period: 'week', platform: '' };
+  const an = { period: 'week', platform: '', availablePlatforms: [] };
   function trendChart(series, platform) {
     const W = 560, H = 140, P = 24; const n = series.length; if (!n) return null;
     const maxPosts = Math.max(1, ...series.map(s => s.posts)); const ers = series.map(s => s.medianEngagementRate).filter(v => v !== null); const maxEr = Math.max(1, ...ers);
@@ -301,11 +301,12 @@
     let d; try { d = await App.api(`/api/v3/analytics/smart?period=${an.period}${an.platform ? `&platform=${encodeURIComponent(an.platform)}` : ''}`); } catch (e) { put(root, h('section', { class: 'workspace-card' }, errorBox(e, renderAnalytics))); return; }
     const seg = h('div', { class: 'segmented', role: 'group', 'aria-label': t('Dövr') }, [['week', 'Həftə'], ['month', 'Ay']].map(([k, l]) => h('button', { type: 'button', class: an.period === k ? 'is-selected' : '', 'aria-pressed': String(an.period === k), onclick: () => { an.period = k; void renderAnalytics(); } }, t(l))));
     const platforms = Object.keys(d.byPlatform);
-    const pf = platforms.length > 1 || an.platform ? h('select', { 'aria-label': t('Platforma'), onchange: e => { an.platform = e.target.value; void renderAnalytics(); } }, h('option', { value: '' }, t('Bütün platformalar')), ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'LinkedIn'].filter(p => platforms.includes(p) || p === an.platform).map(p => h('option', { value: p, selected: p === an.platform }, p))) : null;
+    if (!an.platform) an.availablePlatforms = platforms;
+    const pf = an.availablePlatforms.length > 1 || an.platform ? h('select', { 'aria-label': t('Platforma'), onchange: e => { an.platform = e.target.value; void renderAnalytics(); } }, h('option', { value: '' }, t('Bütün platformalar')), [...new Set([...an.availablePlatforms, ...(an.platform ? [an.platform] : [])])].map(p => h('option', { value: p, selected: p === an.platform }, p))) : null;
     const explainOut = h('div', { class: 'v4-explain', 'aria-live': 'polite' });
     const explain = h('button', { type: 'button', class: 'btn btn-outline btn-small' }, t('Mimo ilə izah et'));
-    explain.addEventListener('click', async () => { explain.disabled = true; put(explainOut, skeleton(3)); try { const r = await App.api('/api/v3/analytics/explain', { method: 'POST', body: JSON.stringify({ period: an.period, language: lang() }) }); const box = h('div', { class: 'assistant-rich', 'data-no-translate': '' }); box.innerHTML = App.renderMarkdownLite(r.explanation); put(explainOut, h('span', { class: 'mini-label' }, `Mimo${r.cached ? ` · ${t('yaddaşdan')}` : ''}`), box); } catch (e) { put(explainOut, errorBox(e)); } finally { explain.disabled = false; } });
-    if (!platforms.length) { put(root, h('section', { class: 'workspace-card' }, h('div', { class: 'card-heading' }, h('h2', {}, t('Performans')), seg), stateBox('empty', 'Analiz üçün data yoxdur', 'Profilini analiz et və ya CSV yüklə.', ['Profil analizi', () => App.showView('connections')]))); return; }
+    explain.addEventListener('click', async () => { explain.disabled = true; put(explainOut, skeleton(3)); try { const r = await App.api('/api/v3/analytics/explain', { method: 'POST', body: JSON.stringify({ period: an.period, language: lang(), platform: an.platform }) }); const box = h('div', { class: 'assistant-rich', 'data-no-translate': '' }); box.innerHTML = App.renderMarkdownLite(r.explanation); put(explainOut, h('span', { class: 'mini-label' }, `Mimo${r.cached ? ` · ${t('yaddaşdan')}` : ''}`), box); } catch (e) { put(explainOut, errorBox(e)); } finally { explain.disabled = false; } });
+    if (!platforms.length) { put(root, h('section', { class: 'workspace-card' }, h('div', { class: 'card-heading' }, h('h2', {}, t('Performans')), seg, pf), stateBox('empty', 'Analiz üçün data yoxdur', 'Profilini analiz et və ya CSV yüklə.', ['Profil analizi', () => App.showView('connections')]))); return; }
     const cards = d.comparison.platforms.map(r => h('article', { class: 'v4-cmp' }, h('b', {}, r.platform),
       h('div', { class: 'v4-cmp-row' }, h('span', {}, t('Paylaşım')), h('strong', {}, fmt(r.current.posts)), h('small', { class: r.change.posts >= 0 ? 'is-up' : 'is-down' }, `${r.change.posts >= 0 ? '+' : ''}${r.change.posts}`)),
       h('div', { class: 'v4-cmp-row' }, h('span', {}, 'Median ER'), h('strong', {}, pct(r.current.medianEngagementRate)), h('small', { class: (r.change.medianEngagementRate || 0) >= 0 ? 'is-up' : 'is-down' }, signed(r.change.medianEngagementRate))),

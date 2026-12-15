@@ -199,10 +199,11 @@ export function createV4(ctx, v3) {
     const a = auth(req, res, 'ai.use'); if (!a) return; const { user, ws, member } = a;
     const input = await bodyJson(req, 4 * 1024);
     const period = input.period === 'month' ? 'month' : 'week'; const language = lang(input.language);
-    const items = scopedItems(req, ws, member);
+    const platform = clean(input.platform, 40);
+    const items = scopedItems(req, ws, member).filter(item => !platform || item.platform === platform);
     if (items.length < 3) return fail(res, 409, 'insufficient_data', 'İzah üçün ən azı 3 kontent lazımdır.');
     const comparison = periodComparison(items, { period });
-    const key = hash(`${fingerprint({ items })}:${period}:${language}`);
+    const key = hash(`${fingerprint({ items })}:${period}:${language}:${platform}`);
     const cached = db().aiBriefs.find(b => b.kind === 'analytics_explain' && b.workspaceId === ws.id && b.key === key);
     if (cached) return json(res, 200, { ok: true, explanation: cached.text, cached: true, tokensUsed: 0 });
     if (!aiAvailable(user)) return fail(res, overDailyLimit(user) ? 429 : 503, overDailyLimit(user) ? 'plan_ai_limit' : 'ai_not_configured', overDailyLimit(user) ? 'Gündəlik AI limitin dolub.' : 'AI xidməti hazırda əlçatan deyil.');
