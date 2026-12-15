@@ -868,6 +868,8 @@
     ["Yalnız açıq profil məlumatlarının təhlilinə razıyam.", "I consent to analysis of public profile data only.", "Я согласен на анализ только открытых данных профиля."],
     ["Free: gündə 1 sorğu, 5 nəticəyə qədər. Go/Pro: saatda 3 sorğu, 25 nəticəyə qədər.", "Free allows 1 request per day and up to 5 results. Go and Pro allow 3 requests per hour and up to 25 results.", "Free включает 1 запрос в день и до 5 результатов. Go и Pro включают 3 запроса в час и до 25 результатов."],
     ["İstifadəçi adını və ya profil linkini yaz.", "Enter a username or profile link.", "Введите имя пользователя или ссылку на профиль."],
+    ["Əvvəlcə profilini analiz et və ya data əlavə et.", "Analyze your profile or add data first.", "Сначала проанализируйте профиль или добавьте данные."],
+    ["Əvvəlcə profilini analiz et və ya kontent datası əlavə et.", "Analyze your profile or add content data first.", "Сначала проанализируйте профиль или добавьте данные контента."],
     ["İstifadəçi adı ilə açıq profil datası gətir və ya CSV yüklə.", "Import public profile data by username or upload a CSV.", "Импортируйте открытые данные профиля по имени пользователя или загрузите CSV."],
     ["Dəvət linkini paylaş.", "Share your referral link.", "Поделитесь ссылкой-приглашением."],
     ["Ödəniş konfiqurasiyası tamamlanmayıb.", "Payment setup is incomplete.", "Настройка оплаты ещё не завершена."],
