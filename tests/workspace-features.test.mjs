@@ -181,7 +181,16 @@ test('imports distinguish agency clients and use total interactions in competito
     const options = { method: 'POST', cookie, headers: { 'x-client-id': client.payload.item.id }, body: { items: [row] } };
     assert.equal((await call('/api/metrics/import', options)).payload.imported, 1);
     assert.equal((await call('/api/metrics/import', options)).payload.code, 'no_valid_metrics');
+    const first = await call('/api/v3/metrics/snapshot', { cookie, headers: options.headers });
+    assert.equal(first.response.status, 200);
+    assert.equal(first.payload.count, 1);
+    assert.deepEqual(first.payload.items, []);
+    const exportResult = await call('/api/v3/metrics/snapshot?period=week&platform=Instagram&export=1', { cookie, headers: options.headers });
+    assert.equal(exportResult.payload.items.length, 1);
+    assert.equal(exportResult.payload.items[0].interactions, 75);
   }
+  const forbidden = await call('/api/v3/metrics/snapshot', { cookie, headers: { 'x-client-id': 'unknown-client' } });
+  assert.equal(forbidden.response.status, 403);
   const competitor = await call('/api/competitors', { method: 'POST', cookie, body: { name: 'Competitor', platform: 'Instagram' } });
   const result = await call(`/api/competitors/${competitor.payload.item.id}/analyze`, { method: 'POST', cookie, body: {} });
   assert.equal(result.payload.summary.ownAccount.postsTracked, 2);

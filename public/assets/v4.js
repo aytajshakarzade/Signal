@@ -30,12 +30,15 @@
 
   // ------------------------------------------------- Next Best Content
   const next = { rec: null };
+  let nextRequest = 0, briefRequest = 0;
   async function renderNext() {
     const root = $('#v4-next'); if (!root || !App.state.user) return;
+    const request = ++nextRequest;
     root.setAttribute('aria-busy', 'true');
     let r;
     try { r = await App.api('/api/v3/recommendations/next'); }
-    catch (e) { put(root, errorBox(e, renderNext)); root.removeAttribute('aria-busy'); return; }
+    catch (e) { if (request === nextRequest) { put(root, errorBox(e, renderNext)); root.removeAttribute('aria-busy'); } return; }
+    if (request !== nextRequest || !App.state.user) return;
     next.rec = r.recommendation;
     const head = (extra) => h('div', { class: 'card-heading v4-next-head' }, h('div', {}, h('span', { class: 'v4-kicker' }, h('span', { class: 'v4-spark', 'aria-hidden': 'true' }, '✦'), t('Mimo tövsiyəsi')), h('h2', { id: 'v4-next-title' }, t('Növbəti kontentin'))), extra || null);
     if (r.dataStatus !== 'ok' && !r.recommendation) {
@@ -132,7 +135,9 @@
   async function renderBrief() {
     const root = $('#v4-brief'); if (!root || !App.state.user) return;
     if (!root.children.length) put(root, skeleton(3));
-    let b; try { b = await App.api('/api/v3/brief'); } catch (e) { put(root, errorBox(e, renderBrief)); return; }
+    const request = ++briefRequest;
+    let b; try { b = await App.api('/api/v3/brief'); } catch (e) { if (request === briefRequest) put(root, errorBox(e, renderBrief)); return; }
+    if (request !== briefRequest || !App.state.user) return;
     const meta = $('#v4-brief-meta'); if (meta) meta.textContent = `${t(LEVEL[b.sufficiency.level])}`;
     put(root, h('ul', { class: 'v4-brief-list' }, b.items.slice(0, 6).map(x => {
       const act = briefAction(x);
@@ -192,7 +197,7 @@
       await new Promise(r => setTimeout(r, i < 5 ? 1500 : 3000));
       try {
         const { job } = await App.api(`/api/v3/sync-jobs/${encodeURIComponent(id)}`);
-        if (job.status === 'done') { App.toast(`${label}: ${job.fetched} ${t('kontent sinxronlaşdı')}. ${t('Mimo ilkin analizi hazırladı.')}`); window.dispatchEvent(new CustomEvent('signal:workspace')); void V3.renderConnections?.(); void loadNotifications(); return; }
+        if (job.status === 'done') { App.toast(`${label}: ${job.fetched} ${t('kontent sinxronlaşdı')}. ${t('Mimo ilkin analizi hazırladı.')}`); window.dispatchEvent(new CustomEvent('signal:scope')); void V3.renderConnections?.(); void loadNotifications(); return; }
         if (job.status === 'failed') { App.toast(`${label}: ${t('sinxronizasiya alınmadı')}`); void V3.renderConnections?.(); return; }
       } catch { return; }
     }
@@ -281,7 +286,7 @@
   window.addEventListener('signal:calendar-rendered', () => { void decorateCalendar(); });
 
   // -------------------------------------------------------- smart analytics
-  const an = { period: 'week', platform: '', availablePlatforms: [] };
+  let analyticsRequest = 0;
   function trendChart(series, platform) {
     const W = 560, H = 140, P = 24; const n = series.length; if (!n) return null;
     const maxPosts = Math.max(1, ...series.map(s => s.posts)); const ers = series.map(s => s.medianEngagementRate).filter(v => v !== null); const maxEr = Math.max(1, ...ers);
@@ -298,14 +303,20 @@
   async function renderAnalytics() {
     const root = $('#v4-analytics'); if (!root || !App.state.user) return;
     put(root, h('section', { class: 'workspace-card' }, skeleton(5)));
-    let d; try { d = await App.api(`/api/v3/analytics/smart?period=${an.period}${an.platform ? `&platform=${encodeURIComponent(an.platform)}` : ''}`); } catch (e) { put(root, h('section', { class: 'workspace-card' }, errorBox(e, renderAnalytics))); return; }
-    const seg = h('div', { class: 'segmented', role: 'group', 'aria-label': t('Dövr') }, [['week', 'Həftə'], ['month', 'Ay']].map(([k, l]) => h('button', { type: 'button', class: an.period === k ? 'is-selected' : '', 'aria-pressed': String(an.period === k), onclick: () => { an.period = k; void renderAnalytics(); } }, t(l))));
+    const request = ++analyticsRequest;
+    const { reportPeriod: period, reportPlatform: platform, reportFrom: from, reportTo: to } = App.state;
+    const query = new URLSearchParams({ period, platform, from, to });
+    let d;
+    try { d = await App.api(`/api/v3/analytics/smart?${query}`); }
+    catch (e) { if (request === analyticsRequest) put(root, h('section', { class: 'workspace-card' }, errorBox(e, renderAnalytics))); return; }
+    if (request !== analyticsRequest || !App.state.user) return;
+    const seg = h('div', { class: 'segmented', role: 'group', 'aria-label': t('Dövr') }, [['week', 'Həftə'], ['month', 'Ay'], ['year', 'İllik · 365 gün']].map(([key, label]) => h('button', { type: 'button', class: period === key && !from && !to ? 'is-selected' : '', 'aria-pressed': String(period === key && !from && !to), onclick: () => App.setReportFilters({ period: key, from: '', to: '' }) }, t(label))));
     const platforms = Object.keys(d.byPlatform);
-    if (!an.platform) an.availablePlatforms = platforms;
-    const pf = an.availablePlatforms.length > 1 || an.platform ? h('select', { 'aria-label': t('Platforma'), onchange: e => { an.platform = e.target.value; void renderAnalytics(); } }, h('option', { value: '' }, t('Bütün platformalar')), [...new Set([...an.availablePlatforms, ...(an.platform ? [an.platform] : [])])].map(p => h('option', { value: p, selected: p === an.platform }, p))) : null;
+    const available = d.availablePlatforms || platforms;
+    const pf = available.length || platform ? h('select', { 'aria-label': t('Platforma'), onchange: event => App.setReportFilters({ platform: event.target.value }) }, h('option', { value: '' }, t('Bütün platformalar')), [...new Set([...available, ...(platform ? [platform] : [])])].map(p => h('option', { value: p, selected: p === platform }, p))) : null;
     const explainOut = h('div', { class: 'v4-explain', 'aria-live': 'polite' });
     const explain = h('button', { type: 'button', class: 'btn btn-outline btn-small' }, t('Mimo ilə izah et'));
-    explain.addEventListener('click', async () => { explain.disabled = true; put(explainOut, skeleton(3)); try { const r = await App.api('/api/v3/analytics/explain', { method: 'POST', body: JSON.stringify({ period: an.period, language: lang(), platform: an.platform }) }); const box = h('div', { class: 'assistant-rich', 'data-no-translate': '' }); box.innerHTML = App.renderMarkdownLite(r.explanation); put(explainOut, h('span', { class: 'mini-label' }, `Mimo${r.cached ? ` · ${t('yaddaşdan')}` : ''}`), box); } catch (e) { put(explainOut, errorBox(e)); } finally { explain.disabled = false; } });
+    explain.addEventListener('click', async () => { explain.disabled = true; put(explainOut, skeleton(3)); try { const r = await App.api('/api/v3/analytics/explain', { method: 'POST', body: JSON.stringify({ period, language: lang(), platform, from, to }) }); const box = h('div', { class: 'assistant-rich', 'data-no-translate': '' }); box.innerHTML = App.renderMarkdownLite(r.explanation); put(explainOut, h('span', { class: 'mini-label' }, `Mimo${r.cached ? ` · ${t('yaddaşdan')}` : ''}`), box); } catch (e) { put(explainOut, errorBox(e)); } finally { explain.disabled = false; } });
     if (!platforms.length) { put(root, h('section', { class: 'workspace-card' }, h('div', { class: 'card-heading' }, h('h2', {}, t('Performans')), seg, pf), stateBox('empty', 'Analiz üçün data yoxdur', 'Profilini analiz et və ya CSV yüklə.', ['Profil analizi', () => App.showView('connections')]))); return; }
     const cards = d.comparison.platforms.map(r => h('article', { class: 'v4-cmp' }, h('b', {}, r.platform),
       h('div', { class: 'v4-cmp-row' }, h('span', {}, t('Paylaşım')), h('strong', {}, fmt(r.current.posts)), h('small', { class: r.change.posts >= 0 ? 'is-up' : 'is-down' }, `${r.change.posts >= 0 ? '+' : ''}${r.change.posts}`)),
@@ -330,16 +341,15 @@
   const ACCOUNT_TYPES = [['individual', 'Kontent yaradıcısı', 'Şəxsi brend, bloq'], ['business', 'Biznes', 'Öz brendin üçün'], ['agency', 'Agentlik', 'Müştəri hesabları']];
   const GOALS = [['engagement', 'Engagement'], ['awareness', 'Tanınma'], ['leads', 'Müraciətlər'], ['sales', 'Satış'], ['community', 'İcma']];
   async function maybeOnboard() {
-    if (!App.state.user || document.querySelector('.v4-onboarding') || sessionStorage.getItem('v4OnboardingSeen')) return;
-    let r; try { r = await App.api('/api/v3/onboarding/profile'); } catch { return; }
-    if (r.completed) return;
-    if (document.body.classList.contains('tour-is-open')) { const obs = new MutationObserver(() => { if (!document.body.classList.contains('tour-is-open')) { obs.disconnect(); setTimeout(maybeOnboard, 400); } }); obs.observe(document.body, { attributes: true, attributeFilter: ['class'] }); return; }
-    sessionStorage.setItem('v4OnboardingSeen', '1');
-    const data = { accountType: V3.boot?.workspace?.accountType || 'individual', sector: '', audience: '', goal: 'engagement', voice: '', platforms: [] };
+    if (!App.state.user || document.querySelector('.v4-onboarding') || document.body.classList.contains('tour-is-open')) return;
+    let r; try { r = await App.api('/api/v3/onboarding/profile'); } catch (error) { App.toast(friendly(error).text); return; }
+    if (!App.state.user || document.querySelector('.v4-onboarding')) return;
+    const profile = r.profile || {};
+    const data = { accountType: profile.accountType || V3.boot?.workspace?.accountType || 'individual', sector: profile.sector || '', audience: profile.audience || '', goal: profile.goal || 'engagement', voice: profile.voice || '', platforms: profile.platforms || [] };
     const dlg = h('dialog', { class: 'v3-dialog v4-onboarding', 'aria-labelledby': 'onb-title' });
     let step = 1;
     const save = async (extra) => { try { await App.api('/api/v3/onboarding/profile', { method: 'PUT', body: JSON.stringify({ ...data, ...extra }) }); await V3.loadBoot?.(); return true; } catch (e) { App.toast(friendly(e).text); return false; } };
-    const skip = h('button', { type: 'button', class: 'text-button', onclick: async () => { if (await save({ skip: true })) dlg.close(); } }, t('Keç'));
+    const skip = h('button', { type: 'button', class: 'text-button', onclick: () => dlg.close() }, t('Keç'));
     function render() {
       const progress = h('div', { class: 'v4-onb-progress', 'aria-label': `${step} / 2` }, h('i', { class: step >= 1 ? 'is-on' : '' }), h('i', { class: step >= 2 ? 'is-on' : '' }));
       let content;
@@ -392,15 +402,20 @@
 
   // ------------------------------------------------------------- lifecycle
   function applyRole() { $('#admin-menu-item')?.classList.toggle('hidden', !V3.boot?.superAdmin); }
-  window.addEventListener('signal:workspace', async () => { await V3.loadBoot?.(); applyRole(); void renderNext(); void renderBrief(); void loadNotifications(); setTimeout(maybeOnboard, 1500);
+  $('#edit-onboarding')?.addEventListener('click', () => void maybeOnboard());
+  window.addEventListener('signal:workspace', () => { applyRole(); void loadNotifications();
     clearInterval(notif.timer); notif.timer = setInterval(() => { if (document.visibilityState === 'visible') void loadNotifications(); }, 60000); });
   window.addEventListener('signal:view', ({ detail }) => {
     if (detail.name === 'overview') { void renderNext(); void renderBrief(); }
     if (detail.name === 'reports') void renderAnalytics();
     if (detail.name === 'admin') { if (V3.boot?.superAdmin) void renderAdmin(); else App.showView('overview'); }
   });
-  window.addEventListener('signal:scope', () => { void renderNext(); void renderBrief(); if ($('#view-reports')?.classList.contains('is-active')) void renderAnalytics(); });
+  window.addEventListener('signal:scope', event => {
+    if (!event.detail?.overviewAlreadyLoaded && $('#view-overview')?.classList.contains('is-active')) { void renderNext(); void renderBrief(); }
+    if ($('#view-reports')?.classList.contains('is-active')) void renderAnalytics();
+  });
   window.addEventListener('signal:calendar-changed', () => { if ($('#view-overview')?.classList.contains('is-active')) void renderBrief(); });
-  window.addEventListener('signal:logout', () => { clearInterval(notif.timer); next.rec = null; sessionStorage.removeItem('v4OnboardingSeen'); });
+  window.addEventListener('signal:report-filters', () => { if ($('#view-reports')?.classList.contains('is-active')) void renderAnalytics(); });
+  window.addEventListener('signal:logout', () => { ++analyticsRequest; ++nextRequest; ++briefRequest; clearInterval(notif.timer); next.rec = null; });
   window.SignalV4 = { renderNext, renderBrief, renderAnalytics, openPublish, openSyncHistory, watchSyncJob, toStudio, nextSlot };
 })();

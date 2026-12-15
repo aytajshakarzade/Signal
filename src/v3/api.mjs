@@ -8,6 +8,7 @@ import { ROLES, ASSIGNABLE_ROLES, ROLE_RANK, permissionsFor, roleCan, accountTyp
 import { loadTokenKey, tokenKeySource, encryptSecret, decryptSecret, pkcePair, sha256, randomToken } from './crypto.mjs';
 import { PROVIDERS, PROVIDER_ORDER } from './providers.mjs';
 import { computeContentAnalytics, selectItems, forecastPerformance, metricValue, engagementRateOf, classifyCategory, captionOf } from './analytics.mjs';
+import { metricSnapshot, reportBounds, reportPeriod } from './report-snapshot.mjs';
 import { parseReferenceUrl, referenceActorPlan } from './references.mjs';
 import { createSyncEngine } from '../v4/sync-engine.mjs';
 import { V4_COLLECTIONS } from '../v4/migrations.mjs';
@@ -903,10 +904,13 @@ export function createV3(ctx) {
   });
 
   // Usage, activity, reports --------------------------------------------------
-  function inRange(iso, from, to) { const t = Date.parse(iso || ''); if (from && t < Date.parse(from)) return false; if (to && t > Date.parse(to) + 86399999) return false; return true; }
+  function inRange(iso, from, to) { const t = Date.parse(iso || ''); if ((from || to) && !Number.isFinite(t)) return false; if (from && t < Date.parse(from)) return false; if (to && t > Date.parse(to) + (/^\d{4}-\d{2}-\d{2}$/.test(to) ? 86399999 : 0)) return false; return true; }
   route('GET', '/api/v3/usage', async (req, res, p, url) => {
     const a = auth(req, res); if (!a) return; const { user, ws, member } = a;
-    const from = normalizeText(url.searchParams.get('from') || '', 10), to = normalizeText(url.searchParams.get('to') || '', 10);
+    const fromDate = normalizeText(url.searchParams.get('from') || '', 10), toDate = normalizeText(url.searchParams.get('to') || '', 10);
+    const bounds = url.searchParams.has('period') ? reportBounds(reportPeriod(url.searchParams.get('period')), Date.now(), fromDate, toDate) : null;
+    const from = bounds ? new Date(bounds.from).toISOString() : fromDate;
+    const to = bounds ? new Date(bounds.to).toISOString() : toDate;
     const seeAll = can(member, 'credits.view');
     const entries = db().aiUsageLog.filter(e => (e.workspaceId === ws.id || (ws.personal && !e.workspaceId && e.userId === ws.ownerId)) && (seeAll || e.userId === user.id) && inRange(e.createdAt, from, to));
     const by = (fn) => { const out = {}; for (const e of entries) { const k = fn(e) || '—'; out[k] ||= { credits: 0, requests: 0, failed: 0, inputTokens: 0, outputTokens: 0 }; out[k].credits += e.credits; out[k].requests += e.status === 'succeeded' ? 1 : 0; out[k].failed += e.status === 'failed' ? 1 : 0; out[k].inputTokens += e.inputTokens; out[k].outputTokens += e.outputTokens; } return out; };
@@ -920,10 +924,27 @@ export function createV3(ctx) {
     const items = db().auditLogs.filter(l => l.workspaceId === ws.id && (!memberId || l.userId === memberId)).slice(-200).reverse().map(l => ({ ...l, userName: names[l.userId] || '—' }));
     return json(res, 200, { ok: true, items });
   });
+  route('GET', '/api/v3/metrics/snapshot', async (req, res, p, url) => {
+    const a = auth(req, res, 'reports.view'); if (!a) return;
+    const { ws, member } = a;
+    const requestedClient = normalizeText(req.headers['x-client-id'] || '', 80);
+    if (requestedClient && !clientAllowed(ws, member, requestedClient)) return fail(res, 403, 'client_forbidden', 'Bu müştəriyə çıxışın yoxdur.');
+    const records = workspaceItems(ws, member).filter(item => !requestedClient || item.clientId === requestedClient);
+    const period = url.searchParams.has('period') ? reportPeriod(url.searchParams.get('period')) : '';
+    const platform = normalizeText(url.searchParams.get('platform') || '', 40);
+    const fromDate = url.searchParams.get('from'), toDate = url.searchParams.get('to');
+    const page = Number(url.searchParams.get('page') || 1);
+    const exportRows = Boolean(period) && url.searchParams.get('export') === '1';
+    return json(res, 200, { ok: true, ...metricSnapshot(records, { period, platform, fromDate, toDate, page, withRows: Boolean(period), exportRows }) });
+  });
+
   route('GET', '/api/v3/reports/overview', async (req, res, p, url) => {
     const a = auth(req, res, 'reports.view'); if (!a) return; const { user, ws, member } = a; const d = db();
     const q = k => normalizeText(url.searchParams.get(k) || '', 120);
-    const from = q('from'), to = q('to'), clientId = q('clientId'), platform = q('platform'), memberId = q('memberId'), campaignId = q('campaignId'), category = q('category');
+    const bounds = url.searchParams.has('period') ? reportBounds(reportPeriod(q('period')), Date.now(), q('from'), q('to')) : null;
+    const from = bounds ? new Date(bounds.from).toISOString() : q('from');
+    const to = bounds ? new Date(bounds.to).toISOString() : q('to');
+    const clientId = q('clientId') || normalizeText(req.headers['x-client-id'] || '', 80), platform = q('platform'), memberId = q('memberId'), campaignId = q('campaignId'), category = q('category');
     if (clientId && !clientAllowed(ws, member, clientId)) return fail(res, 403, 'client_forbidden', 'Bu müştəriyə çıxışın yoxdur.');
     const team = isTeamAccountType(ws.accountType);
     const onlyOwn = !team || !can(member, 'members.view');

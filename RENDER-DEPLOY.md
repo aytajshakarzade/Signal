@@ -43,3 +43,11 @@
 - **Planlayıcı** server prosesinin içində işləyir; Render servisi yuxuya getmirsə (ödənişli instance) periodik sinxronizasiya davam edir.
 - Deploy-dan sonra: `/api/health` → `version: "4.0.0"`, `databaseDriver: "sqlite"`.
 - Çox-instance və ya yüksək yük lazım olarsa: Postgres adapteri (supabase/migrations sxemi hazırdır, Node adapteri yazılmayıb) + ayrıca worker.
+
+## Buraxılış yoxlaması
+
+1. GitHub PR-da `npm test` nəticəsini yoxla.
+2. Canlı Turso bazasından nüsxə yarat və ayrıca bazada bərpa sınağı apar. `PRAGMA integrity_check` nəticəsi `ok` olmalı, istifadəçi, kontent, statistika və təqvim qeydləri gözlənilən sayla uyğun gəlməlidir.
+3. Mövcud Render xidmətində **Health Check Path** dəyərinin `/api/health/ready` olduğunu yoxla. Git-dəki Blueprint yeni xidmət üçündür. Canlı xidmətdə Turso ünvanını, `TOKEN_ENCRYPTION_KEY` və `SESSION_SECRET` dəyərlərini saxla.
+4. Yeni commit Render-də **Live** olduqdan sonra `/api/health/ready` ünvanından HTTP 200 cavabını, paneldə son qeydləri və dəyişmiş funksiyanı yoxla.
+5. Yayımdan əvvəl və sonra eyni cihaz və şəbəkə ilə DevTools Network panelində ilkin və təkrar açılışı ölç. İlk ölçü üçün keşsiz yeni brauzer profili, təkrar ölçü üçün həmin profildə aktiv keş istifadə et. Ana sənədin TTFB dəyərini, yüklənən faylların sayını və İcmala girişdə `/api/v3/bootstrap` sorğusunun sayını qeyd et. İlk açılışdan əvvəl server boşdayanma rejimindən çıxıbsa, həmin ölçünü ayrıca saxla.

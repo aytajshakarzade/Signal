@@ -44,9 +44,10 @@ const pctChange = (a, b) => (a === null || b === null || !b ? null : r2(((a - b)
 
 // Current period vs the one before it, per platform. Metrics are never summed
 // across platforms because their definitions differ.
-export function periodComparison(items, { period = 'week', at = Date.now() } = {}) {
-  const span = period === 'month' ? 30 * DAY : 7 * DAY;
-  const curFrom = at - span, prevFrom = at - 2 * span;
+export function periodComparison(items, { period = 'week', at = Date.now(), from } = {}) {
+  const defaultSpan = (period === 'year' ? 365 : period === 'month' ? 30 : 7) * DAY;
+  const curFrom = Number.isFinite(from) ? from : at - defaultSpan;
+  const prevFrom = curFrom - Math.max(0, at - curFrom);
   const byPlatform = {};
   for (const i of items) { const t = ts(i.publishedAt); if (t === null || t < prevFrom || t > at) continue; (byPlatform[i.platform || 'Other'] ||= { current: [], previous: [] })[t >= curFrom ? 'current' : 'previous'].push(i); }
   const platforms = Object.keys(byPlatform).sort();
