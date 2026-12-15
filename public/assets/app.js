@@ -212,11 +212,12 @@
     const titleMap = { overview: 'İcmal', lab: 'Kontent Laboratoriyası', studio: 'Kontent Studio', calendar: 'Kontent planı', trends: 'Aktual mövzular', connections: 'Profil analizi', reports: 'Hesabatlar', library: 'Qaralamalar', campaigns: 'Kampaniyalar', brand: 'Brend kitabçası', competitors: 'Rəqiblər', workspace: 'Komanda və müştərilər', team: 'Komanda', rewards: 'Dəvətlər', billing: 'Plan və ödəniş', settings: 'Tənzimləmələr', assistant: 'Mimo', admin: 'Admin panel' };
     $$('.workspace-page').forEach(page => page.classList.toggle('is-active', page.id === `view-${name}`));
     $$('.side-link').forEach(link => { const on = link.dataset.view === name; link.classList.toggle('is-active', on); if (on) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); });
-    $('#breadcrumb-label').textContent = titleMap[name] || titleMap.overview; $('#workspace-title').textContent = titleMap[name] || titleMap.overview;
-    document.title = `${titleMap[name] || titleMap.overview} · Signal Studio`;
+    const title = titleMap[name] || titleMap.overview;
+    $('#breadcrumb-label').textContent = title; $('#workspace-title').textContent = title;
+    document.title = `${window.SignalI18n?.t(title) || title} · Signal Studio`;
     setMobileNav(false);
     const plan = String(state.user?.plan || 'free').toLowerCase();
-    if (labTab === 'video' && ['go', 'pro'].includes(plan)) {
+    if (!firstTour.active && labTab === 'video' && ['go', 'pro'].includes(plan)) {
       setTimeout(() => $('#video-file')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
     }
     if (name === 'reports') renderReport();
@@ -241,7 +242,7 @@
       { view: 'overview', target: null, title: 'Xoş gəldin! ✨', body: 'Gəl iş məkanını birlikdə tanıyaq. Bu qısa tur səni əsas səhifələrdən keçirəcək; istənilən vaxt keçə və ya əvvəlki addıma qayıda bilərsən.' },
       { view: 'overview', target: '#view-overview .overview-welcome', title: '1. İcmal paneli', body: 'Burada əsas göstəricilərini, saxladığın ideyaları və tez-tez istifadə olunan alətləri görəcəksən. Real məlumatların əlavə edilməyənə qədər rəqəmlər nümunə kimi göstərilmir.' },
       { view: 'predictor', target: '#view-lab .lab-header', title: '2. Kontent Laboratoriyası', body: 'Mətn, ssenari və video bir yerdədir. Analiz et, öz datanla proqnozlaşdır və bir kliklə təkmilləşdir. Bal viral olma zəmanəti deyil.' },
-      { view: 'video', target: '#view-video .video-upload-panel', fallbackView: 'billing', fallbackTarget: '#view-billing .billing-plan-grid', paid: true, title: '3. Video təhlili', body: 'Videonu əlavə edərək ilk kadrları, yazıları və dəstəklənən audio məlumatlarını yoxla. Bu imkan hesab planından asılı ola bilər.' },
+      { view: 'video', target: '#video-plan-gate:not(.hidden), #video-lab-content:not(.hidden) .video-upload-panel', title: '3. Video təhlili', body: 'Videonun ilk kadrlarını, ekrandakı yazıları və mövcud səs mətnini təhlil et. Video təhlili Go və Pro planlarında açıqdır.' },
       { view: 'trends', target: '#view-trends #trend-form', title: '4. Aktual mövzular', body: 'Mövzu, sahə və region seçərək aktual siqnalları araşdır. Mənbədən gələn faktiki nəticələrlə süni intellekt tövsiyələri bir-birindən ayrılır.' },
       { view: 'connections', target: '#public-data-panel', title: '5. Platforma məlumatları', body: 'Platformanı seç, istifadəçi adını yaz, açıq paylaşımları analiz et və nəticələrini hesabatlarda istifadə et. Bəzi mənbələr əlavə hesab və xərc tələb edə bilər.' },
       { view: "studio", target: "#view-studio .studio-hero", title: "Kontent Studio", body: "Mövzu və auditoriyanı seç, caption və ssenari hazırla. Nəticəni redaktə edə və saxlaya bilərsən." },
@@ -250,7 +251,7 @@
       { view: "campaigns", target: "#view-campaigns .workspace-card h2", title: "Kampaniyalar", body: "Məqsəd və brief əsasında kontent kampaniyasını planlaşdır." },
       { view: 'reports', target: '#v3-reports', title: '6. Hesabatlar', body: 'Həftəlik, aylıq və illik dövrləri seç. Öz statistikalarını CSV faylı ilə yüklə, qrafikləri və nəticələri nəzərdən keçir.' },
       { view: 'library', target: '#view-library .library-toolbar', title: '7. Məzmun kitabxanası', body: 'Təhlil etdiyin və sonradan istifadə etmək istədiyin ideyaları saxla, axtar və yenidən işə qaytar.' },
-      { view: 'team', target: '#view-team .team-page-grid', fallbackView: 'billing', fallbackTarget: '#view-billing .billing-plan-grid', paid: true, title: '8. Komanda və biznes', body: 'Şirkət, agentlik və yaradıcı profilləri ilə əməkdaşlıq məkanı qur. Bu bölmənin bəzi imkanları Pro planı tələb edir.' },
+      { view: 'team', target: '#team-plan-gate:not(.hidden), #team-plan-content:not(.hidden) .team-manager-card', title: '8. Komanda və biznes', body: 'Şirkət, agentlik və yaradıcı profilləri ilə əməkdaşlıq məkanı qur. Komanda bölməsi Pro planında açıqdır.' },
       { view: 'rewards', target: '#view-rewards .reward-total', title: '9. Dəvətlər və mükafatlar', body: 'Şəxsi dəvət keçidini paylaş, təsdiqlənmiş dəvətlərini izlə və qaydalara uyğun xallar topla.' },
       { view: 'settings', target: '#view-settings .settings-profile-grid', title: '10. Hesab tənzimləmələri', body: 'Hesab məlumatlarına və bağlantıların vəziyyətinə bax. Məxfi giriş açarları iş məkanında göstərilmir.' },
       { view: 'billing', target: '#view-billing .billing-plan-grid', title: '11. Plan və ödəniş', body: 'Pulsuz, Go və Pro planlarının fərqini müqayisə et. Ödənişi yalnız Stripe-ın təhlükəsiz səhifəsində test rejimindən başlayaraq yoxla.' },
@@ -265,7 +266,7 @@
     const owner = state.user;
     owner.tourProgress = progress;
     tourWrite = tourWrite.then(() => {
-      if (state.user === owner) return api('/api/me/tour', { method: 'PUT', body: JSON.stringify({progress}) });
+      if (state.user?.id === owner.id) return api('/api/me/tour', { method: 'PUT', body: JSON.stringify({progress}) });
     }).catch(() => {});
     try { localStorage.setItem(tourStorageKey(), String(progress)); } catch {}
   }
@@ -278,6 +279,7 @@
   function makeTourShell() {
     if (firstTour.shell) return firstTour.shell;
     const shell = document.createElement('div'); shell.id = 'signal-first-tour'; shell.className = 'signal-tour hidden';
+    shell.setAttribute('data-no-translate', ''); // Tour copy is rendered directly from its source on every language change.
     shell.innerHTML = `<div class="tour-spotlight" id="tour-spotlight" aria-hidden="true"></div><section class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body" tabindex="-1"><div class="tour-card-top"><span class="tour-mascot" aria-hidden="true">✳</span><span id="tour-counter" class="tour-counter" aria-live="polite"></span><button type="button" class="tour-close" id="tour-skip" aria-label="Turu keç">×</button></div><h2 id="tour-title"></h2><p id="tour-body"></p><div class="tour-progress" role="progressbar" aria-label="Tour progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="tour-progress-fill"></i></div><div class="tour-actions"><button type="button" class="tour-skip-link" id="tour-skip-link">Turu keç</button><div><button type="button" class="btn btn-outline btn-small" id="tour-back">Geri</button><button type="button" class="btn btn-primary btn-small" id="tour-next">Növbəti ↗</button></div></div></section></div>`;
     document.body.append(shell); firstTour.shell = shell; firstTour.spotlight = $('#tour-spotlight');
     $('#tour-next').addEventListener('click', () => { if (firstTour.index >= firstTour.steps.length - 1) endFirstLoginTour(); else renderFirstTourStep(firstTour.index + 1); });
@@ -339,8 +341,12 @@
     $('#tour-back').textContent = tourT('Geri'); $('#tour-skip-link').textContent = tourT('Turu keç');
     $('#tour-next').textContent = tourT(firstTour.index === firstTour.steps.length - 1 ? 'Tamamla ✓' : 'Növbəti ↗');
     $('#tour-skip').setAttribute('aria-label', tourT('Turu keç'));
+    const moveFocus = firstTour.index === 0 && document.activeElement === $('#tour-back');
     $('#tour-back').disabled = firstTour.index === 0;
-    firstTour.shell.querySelector('.tour-progress').setAttribute('aria-valuenow', String(Math.round((firstTour.index+1)/firstTour.steps.length*100)));
+    if (moveFocus) $('#tour-next').focus({ preventScroll: true });
+    const progress = firstTour.shell.querySelector('.tour-progress');
+    progress.setAttribute('aria-label', tourT('Turun gedişi'));
+    progress.setAttribute('aria-valuenow', String(Math.round((firstTour.index+1)/firstTour.steps.length*100)));
     firstTour.shell.querySelector('.tour-card').scrollTop = 0;
   }
   function renderFirstTourStep(index) {
@@ -350,19 +356,15 @@
     const step = firstTour.steps[firstTour.index];
     if (firstTour.target) firstTour.target.classList.remove('tour-highlighted');
     clearTimeout(firstTour.stepTimer);
-    const hasPlan = (step.view === 'team' ? ['pro'] : ['go','pro']).includes(String(state.user?.plan || 'free').toLowerCase());
-    const useFallback = step.paid && !hasPlan;
-    const view = useFallback ? step.fallbackView : step.view;
-    const selector = useFallback ? step.fallbackTarget : step.target;
-    showView(view);
+    showView(step.view);
     firstTour.target = null;
     updateFirstTourCopy();
     positionTourSpotlight();
-    if (!selector) return;
+    if (!step.target) return;
     const expected = firstTour.index;
     firstTour.stepTimer = setTimeout(() => {
       if (!firstTour.active || firstTour.index !== expected) return;
-      const target = document.querySelector(selector);
+      const target = document.querySelector(step.target);
       if (target && target.getClientRects().length) {
         firstTour.target = target;
         target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
@@ -380,7 +382,10 @@
     showView('overview');
     if (firstTour.previousFocus?.isConnected && firstTour.previousFocus.getClientRects().length) firstTour.previousFocus.focus({preventScroll:true}); else $('.side-link.is-active')?.focus({preventScroll:true});
   }
-  window.addEventListener('signal-language-change', () => { if (firstTour.active) { updateFirstTourCopy(); positionTourSpotlight(); } });
+  window.addEventListener('signal-language-change', () => {
+    if (document.body.classList.contains('in-workspace')) document.title = `${$('#workspace-title').textContent} · Signal Studio`;
+    if (firstTour.active) { updateFirstTourCopy(); positionTourSpotlight(); }
+  });
   $('#restart-tour')?.addEventListener('click', () => { saveTour(0); beginFirstLoginTour(); });
   window.addEventListener('signal:logout', () => { clearTimeout(firstTour.timer); firstTour.timer = null; endFirstLoginTour(false); });
 

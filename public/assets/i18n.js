@@ -260,20 +260,20 @@
     ["Gəl iş məkanını birlikdə tanıyaq. Bu qısa tur səni əsas səhifələrdən keçirəcək; istənilən vaxt keçə və ya əvvəlki addıma qayıda bilərsən.", "Let's explore your workspace together. This quick tour covers the main pages; you can skip it or go back at any time.", "Давай вместе изучим рабочее пространство. Этот тур познакомит с основными разделами; его можно пропустить или вернуться назад."],
     ["1. İcmal paneli", "1. Overview dashboard", "1. Панель обзора"],
     ["Burada əsas göstəricilərini, saxladığın ideyaları və tez-tez istifadə olunan alətləri görəcəksən. Real məlumatların əlavə edilməyənə qədər rəqəmlər nümunə kimi göstərilmir.", "See your key metrics, saved ideas, and common tools here. No sample metrics are shown until you add real data.", "Здесь собраны ключевые показатели, сохранённые идеи и основные инструменты. Примерные показатели не отображаются, пока ты не добавишь реальные данные."],
-    ["2. Mətn təhlili", "2. Text analysis", "2. Анализ текста"],
-    ["Paylaşım mətnini, platformanı və məqsədi seç. Sistem mətnin başlanğıcını, aydınlığını və çağırışını qiymətləndirir; bu bal viral olma zəmanəti deyil.", "Choose your post text, platform, and goal. The system reviews the opening, clarity, and call to action; this score does not guarantee virality.", "Выбери текст публикации, платформу и цель. Система оценит начало, ясность и призыв к действию; эта оценка не гарантирует вирусный охват."],
+    ["2. Kontent Laboratoriyası", "2. Content Lab", "2. Контент-лаборатория"],
+    ["Mətn, ssenari və video bir yerdədir. Analiz et, öz datanla proqnozlaşdır və bir kliklə təkmilləşdir. Bal viral olma zəmanəti deyil.", "Work with text, scripts, and video in one place. Analyze your content, forecast results using your own data, and improve it in one click. A score does not guarantee viral reach.", "Работай с текстами, сценариями и видео в одном месте. Анализируй контент, прогнозируй результаты по своим данным и улучшай его в один клик. Балл не гарантирует вирусный охват."],
     ["3. Video təhlili", "3. Video analysis", "3. Анализ видео"],
-    ["Videonu əlavə edərək ilk kadrları, yazıları və dəstəklənən audio məlumatlarını yoxla. Bu imkan hesab planından asılı ola bilər.", "Upload a video to review its opening frames, on-screen text, and supported audio information. Availability depends on your plan.", "Загрузи видео, чтобы проверить первые кадры, текст на экране и поддерживаемые аудиоданные. Доступность зависит от тарифа."],
-    ["4. Trend araşdırması", "4. Trend research", "4. Исследование трендов"],
+    ["Videonun ilk kadrlarını, ekrandakı yazıları və mövcud səs mətnini təhlil et. Video təhlili Go və Pro planlarında açıqdır.", "Review your video's opening frames, on-screen text, and available transcript. Video analysis is available on Go and Pro.", "Проверь первые кадры видео, текст на экране и доступную расшифровку речи. Анализ видео доступен на тарифах Go и Pro."],
+    ["4. Aktual mövzular", "4. Trending topics", "4. Актуальные темы"],
     ["Mövzu, sahə və region seçərək aktual siqnalları araşdır. Mənbədən gələn faktiki nəticələrlə süni intellekt tövsiyələri bir-birindən ayrılır.", "Choose a topic, industry, and region to explore current signals. Source results are kept distinct from AI suggestions.", "Выбери тему, отрасль и регион, чтобы изучить актуальные сигналы. Данные источников отделяются от рекомендаций ИИ."],
     ["5. Platforma məlumatları", "5. Platform data", "5. Данные платформ"],
-    ["Dəstəklənən platformalarda açıq paylaşımları axtar, uyğun məlumatları gətir və nəticələrini hesabatlarda istifadə et. Bəzi mənbələr əlavə hesab və xərc tələb edə bilər.", "Search public posts on supported platforms, import relevant data, and use it in reports. Some sources may require an additional account or incur costs.", "Ищи открытые публикации на поддерживаемых платформах, загружай данные и используй их в отчётах. Для некоторых источников может понадобиться отдельный аккаунт или оплата."],
+    ["Platformanı seç, istifadəçi adını yaz, açıq paylaşımları analiz et və nəticələrini hesabatlarda istifadə et. Bəzi mənbələr əlavə hesab və xərc tələb edə bilər.", "Choose a platform, enter a username, analyze public posts, and use the results in reports. Some sources may require an additional account or incur costs.", "Выбери платформу, введи имя пользователя, проанализируй открытые публикации и используй результаты в отчётах. Для некоторых источников может понадобиться отдельный аккаунт или оплата."],
     ["6. Hesabatlar", "6. Reports", "6. Отчёты"],
     ["Həftəlik, aylıq və illik dövrləri seç. Öz statistikalarını CSV faylı ilə yüklə, qrafikləri və nəticələri nəzərdən keçir.", "Choose weekly, monthly, or yearly periods. Upload your metrics in a CSV file and review charts and findings.", "Выбирай недельный, месячный или годовой период. Загружай статистику в CSV и изучай графики и выводы."],
     ["7. Məzmun kitabxanası", "7. Content library", "7. Библиотека контента"],
     ["Təhlil etdiyin və sonradan istifadə etmək istədiyin ideyaları saxla, axtar və yenidən işə qaytar.", "Save ideas you have analyzed, search them later, and bring them back into your workflow.", "Сохраняй проанализированные идеи, находи их позже и возвращай в рабочий процесс."],
     ["8. Komanda və biznes", "8. Team and business", "8. Команда и бизнес"],
-    ["Şirkət, agentlik və yaradıcı profilləri ilə əməkdaşlıq məkanı qur. Bu bölmənin bəzi imkanları Pro planı tələb edir.", "Create a collaboration space for companies, agencies, and creators. Some features in this section require the Pro plan.", "Создай пространство для компаний, агентств и авторов. Для некоторых функций этого раздела нужен тариф Pro."],
+    ["Şirkət, agentlik və yaradıcı profilləri ilə əməkdaşlıq məkanı qur. Komanda bölməsi Pro planında açıqdır.", "Create a collaboration space for companies, agencies, and creators. The team section is available on Pro.", "Создай пространство для компаний, агентств и авторов. Раздел команды доступен на тарифе Pro."],
     ["9. Dəvətlər və mükafatlar", "9. Referrals and rewards", "9. Приглашения и награды"],
     ["Şəxsi dəvət keçidini paylaş, təsdiqlənmiş dəvətlərini izlə və qaydalara uyğun xallar topla.", "Share your referral link, track verified invitations, and collect points according to the rules.", "Делись реферальной ссылкой, отслеживай подтверждённые приглашения и получай баллы по правилам."],
     ["10. Hesab tənzimləmələri", "10. Account settings", "10. Настройки аккаунта"],
@@ -287,6 +287,8 @@
     ["Növbəti ↗", "Next ↗", "Далее ↗"],
     ["Geri", "Back", "Назад"],
     ["Turu keç", "Skip tour", "Пропустить тур"],
+    ["Turun gedişi", "Tour progress", "Ход тура"],
+    ["Proqnoz", "Forecast", "Прогноз"],
     ["Tamamla ✓", "Finish ✓", "Завершить ✓"],
     ["Təhlillər", "Analytics", "Аналитика"],
     ["Saxlanmış ideyalar", "Saved ideas", "Сохранённые идеи"],
@@ -917,7 +919,7 @@
     if (root.nodeType === Node.ELEMENT_NODE && root.matches?.('[placeholder],[title],[aria-label],[alt]')) elements.push(root);
     if (root.querySelectorAll) elements.push(...root.querySelectorAll('[placeholder],[title],[aria-label],[alt]'));
     for (const element of elements) {
-      if (element.matches(protectedAttributeSelector)) continue;
+      if (element.closest(protectedAttributeSelector)) continue;
       for (const attr of attrs) {
         const value = element.getAttribute(attr);
         if (!value) continue;
