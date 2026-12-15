@@ -72,6 +72,32 @@ test('new dynamic content added after language selection is translated and can b
   assert.equal(dynamic.nodeValue, 'Platformada');
 });
 
+test('tour descriptions and the Forecast tab have complete English and Russian translations', () => {
+  const { api } = createI18nHarness();
+  const original = [
+    'Mətn, ssenari və video bir yerdədir. Analiz et, öz datanla proqnozlaşdır və bir kliklə təkmilləşdir. Bal viral olma zəmanəti deyil.',
+    'Platformanı seç, istifadəçi adını yaz, açıq paylaşımları analiz et və nəticələrini hesabatlarda istifadə et. Bəzi mənbələr əlavə hesab və xərc tələb edə bilər.',
+    'Proqnoz',
+    'Turun gedişi'
+  ];
+  api.setLanguage('en');
+  assert.deepEqual(original.map(api.t), [
+    'Work with text, scripts, and video in one place. Analyze your content, forecast results using your own data, and improve it in one click. A score does not guarantee viral reach.',
+    'Choose a platform, enter a username, analyze public posts, and use the results in reports. Some sources may require an additional account or incur costs.',
+    'Forecast',
+    'Tour progress'
+  ]);
+  api.setLanguage('ru');
+  assert.deepEqual(original.map(api.t), [
+    'Работай с текстами, сценариями и видео в одном месте. Анализируй контент, прогнозируй результаты по своим данным и улучшай его в один клик. Балл не гарантирует вирусный охват.',
+    'Выбери платформу, введи имя пользователя, проанализируй открытые публикации и используй результаты в отчётах. Для некоторых источников может понадобиться отдельный аккаунт или оплата.',
+    'Прогноз',
+    'Ход тура'
+  ]);
+  api.setLanguage('az');
+  assert.deepEqual(original.map(api.t), original);
+});
+
 test('product capability copy is localized for Azerbaijani, English, and Russian', () => {
   const { api } = createI18nHarness();
   assert.equal(api.t('YAYIMDAN ƏVVƏL YOXLAMA'), 'YAYIMDAN ƏVVƏL YOXLAMA');
