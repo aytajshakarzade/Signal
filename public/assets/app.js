@@ -332,7 +332,10 @@
     const below = visible ? oy+h-Math.min(oy+h,rect.bottom) : 0;
     const above = visible ? Math.max(oy,rect.top)-oy : 0;
     let top = !visible ? oy+(h-cardH)/2 : below >= cardH+gap*2 ? rect.bottom+gap : above >= cardH+gap*2 ? rect.top-cardH-gap : above > below ? oy+gap : oy+h-cardH-gap;
-    top = Math.max(oy+8, Math.min(oy+h-cardH-8,top)); card.style.top = `${top}px`;
+    // Keep touch controls stationary while the target and viewport are scrolling.
+    if (w <= 480) top = oy + h - cardH - 8;
+    top = Math.max(oy + 8, Math.min(oy + h - cardH - 8, top));
+    card.style.top = `${top}px`;
     if (!visible) { firstTour.spotlight.classList.add('is-intro'); return; }
     const pad=7, left=Math.max(ox+4,rect.left-pad), right=Math.min(ox+w-4,rect.right+pad), y=Math.max(oy+4,rect.top-pad), bottom=Math.min(oy+h-4,rect.bottom+pad);
     firstTour.spotlight.classList.remove('is-intro');
