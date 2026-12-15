@@ -143,21 +143,23 @@
   }
 
   // ----------------------------------------------------------------- reports
-  const rep = { tab: 'overview', filters: { from: '', to: '', platform: '', clientId: '', memberId: '', campaignId: '', category: '' } };
+  const rep = { tab: 'overview', filters: { memberId: '', campaignId: '', category: '' } };
+  let reportRequest = 0;
   async function renderReports() {
     const root = $('#v3-reports'); if (!root || !App.state.user) return;
+    const request = ++reportRequest;
     put(root, skeleton(6));
-    const qs = new URLSearchParams(Object.entries(rep.filters).filter(([, v]) => v)).toString();
+    const { reportPeriod: period, reportPlatform: platform, reportFrom: from, reportTo: to } = App.state;
+    const qs = new URLSearchParams(Object.entries({ ...rep.filters, period, from, to, platform }).filter(([, v]) => v)).toString();
     let data, usage;
-    try { [data, usage] = await Promise.all([App.api(`/api/v3/reports/overview?${qs}`), App.api(`/api/v3/usage?from=${rep.filters.from}&to=${rep.filters.to}`).catch(() => null)]); }
-    catch (e) { put(root, errorBox(e, renderReports)); return; }
+    try { [data, usage] = await Promise.all([App.api(`/api/v3/reports/overview?${qs}`), App.api(`/api/v3/usage?${new URLSearchParams({ from, to, period })}`).catch(() => null)]); }
+    catch (e) { if (request === reportRequest) put(root, errorBox(e, renderReports)); return; }
+    if (request !== reportRequest || !App.state.user) return;
     const team = data.team;
     const f = rep.filters;
-    const input = (id, type, key, lbl) => { const el = h('input', { id, type, value: f[key] }); el.addEventListener('change', () => { f[key] = el.value; void renderReports(); }); return h('div', { class: 'field' }, h('label', { for: id }, t(lbl)), el); };
+    const input = (id, key, lbl, value) => { const el = h('input', { id, type: 'date', value }); el.addEventListener('change', () => App.setReportFilters({ [key]: el.value })); return h('div', { class: 'field' }, h('label', { for: id }, t(lbl)), el); };
     const select = (id, key, lbl, options) => { const el = h('select', { id }, h('option', { value: '' }, t('Hamısı')), options.map(([v, l]) => h('option', { value: v, selected: f[key] === v }, l))); el.addEventListener('change', () => { f[key] = el.value; void renderReports(); }); return h('div', { class: 'field' }, h('label', { for: id }, t(lbl)), el); };
-    const platforms = ['Instagram', 'TikTok', 'YouTube', 'Facebook', 'LinkedIn'].map(p => [p, p]);
-    const filterBar = h('div', { class: 'report-filters' }, input('rf-from', 'date', 'from', 'Başlanğıc'), input('rf-to', 'date', 'to', 'Son'), select('rf-platform', 'platform', 'Platforma', platforms), select('rf-category', 'category', 'Kontent kateqoriyası', Object.keys(LABELS.category).map(k => [k, label('category', k)])),
-      team ? select('rf-client', 'clientId', 'Müştəri', (data.clients || []).map(c => [c.id, c.name])) : null,
+    const filterBar = h('div', { class: 'report-filters' }, input('rf-from', 'from', 'Başlanğıc', from), input('rf-to', 'to', 'Son', to), select('rf-category', 'category', 'Kontent kateqoriyası', Object.keys(LABELS.category).map(k => [k, label('category', k)])),
       team && data.members ? select('rf-member', 'memberId', 'Əməkdaş', data.members.map(m => [m.userId, m.name])) : null,
       team ? select('rf-campaign', 'campaignId', 'Kampaniya', (data.campaigns || []).map(c => [c.id, c.title])) : null);
     const kpi = (k, v, note) => h('article', { class: 'kpi-card' }, h('span', {}, t(k)), h('strong', {}, v), note ? h('small', {}, t(note)) : null);
@@ -268,6 +270,7 @@
     if (detail.name === 'trends' && !$('#v3-references')?.hidden) void renderReferences();
   });
   window.addEventListener('signal:scope', () => { refs.data = null; if ($('#view-reports')?.classList.contains('is-active')) void renderReports(); });
-  window.addEventListener('signal:logout', () => { refs.data = null; refs.compare = null; refs.selected.clear(); });
+  window.addEventListener('signal:report-filters', () => { if ($('#view-reports')?.classList.contains('is-active')) void renderReports(); });
+  window.addEventListener('signal:logout', () => { ++reportRequest; refs.data = null; refs.compare = null; refs.selected.clear(); });
   Object.assign(V3, { renderReports, renderReferences, renderWorkspace, showTrendsTab });
 })();

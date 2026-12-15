@@ -2,7 +2,7 @@
   'use strict';
   const $ = (selector, base = document) => base.querySelector(selector);
   const $$ = (selector, base = document) => [...base.querySelectorAll(selector)];
-  const state = { user: null, authMode: 'register', platform: 'Instagram', lastAnalysis: null, lastVideoAnalysis: null, ideas: [], metrics: [], businessProfile: null, rewards: null, reportPeriod: 'week', trends: [], config: {}, scrapeItems: [], scrapeTarget: '', scrapePlatform: '', chatHistory: [], billing: null, calendar: [], competitors: [], campaigns: [], teams: [], brandKit: null, currentStudio: null, currentCampaignPlan: null, resetToken: '', busy: false };
+  const state = { user: null, authMode: 'register', platform: 'Instagram', lastAnalysis: null, lastVideoAnalysis: null, ideas: [], metricOverview: null, reportSnapshot: null, reportPlatform: '', reportFrom: '', reportTo: '', businessProfile: null, rewards: null, reportPeriod: 'week', trends: [], config: {}, scrapeItems: [], scrapeTarget: '', scrapePlatform: '', chatHistory: [], billing: null, calendar: [], competitors: [], campaigns: [], teams: [], brandKit: null, currentStudio: null, currentCampaignPlan: null, resetToken: '', busy: false };
   const authModal = $('#auth-modal');
   const authAlert = $('#auth-alert');
   const authForm = $('#auth-form');
@@ -164,7 +164,6 @@
   const numberFormat = new Intl.NumberFormat('az-AZ', { maximumFractionDigits: 1 });
   const percentFormat = new Intl.NumberFormat('az-AZ', { maximumFractionDigits: 2 });
   const dateFormat = new Intl.DateTimeFormat('az-AZ');
-  const weekdayFormat = new Intl.DateTimeFormat('az-AZ', { weekday: 'short' });
   function formatNumber(value) { return numberFormat.format(Number(value) || 0); }
   function formatPercent(value) { return Number.isFinite(Number(value)) ? `${percentFormat.format(Number(value))}%` : '—'; }
   function safeDate(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date); }
@@ -172,18 +171,50 @@
     $$('[data-auth="register"]').forEach(button => { if (!button.dataset.label) button.dataset.label = button.textContent.trim(); button.textContent = state.user ? 'İş məkanım ↗' : button.dataset.label; });
     $$('[data-auth="login"]').forEach(button => { button.textContent = state.user ? 'Hesabım' : 'Daxil ol'; });
   }
-  function showWorkspace() {
+  let workspaceModules;
+  function loadWorkspaceModules() {
+    if (workspaceModules) return workspaceModules;
+    const domReady = document.readyState === 'loading'
+      ? new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true })) : Promise.resolve();
+    workspaceModules = domReady.then(async () => {
+      await Promise.all($$('meta[data-workspace-script], meta[data-workspace-style]').map(asset => {
+        if (asset.dataset.loaded) return Promise.resolve();
+        const script = asset.dataset.workspaceScript;
+        const node = document.createElement(script ? 'script' : 'link');
+        if (script) node.src = script;
+        else { node.rel = 'stylesheet'; node.href = asset.dataset.workspaceStyle; }
+        return new Promise((resolve, reject) => {
+          node.onload = () => { asset.dataset.loaded = 'true'; resolve(); };
+          node.onerror = () => { node.remove(); reject(new Error('Workspace asset failed to load')); };
+          document.head.append(node);
+        });
+      }));
+    }).catch(error => { workspaceModules = null; throw error; });
+    return workspaceModules;
+  }
+  async function showWorkspace() {
     if (!state.user) return openAuth('login');
+    const account = state.user.id;
     document.body.classList.add('in-workspace'); $('#landing-view').classList.add('hidden'); $('#site-header').classList.add('hidden'); $('#site-footer').classList.add('hidden'); $('#workspace-view').classList.remove('hidden');
     $('#sidebar-user-name').textContent = state.user.name; $('#sidebar-user-email').textContent = state.user.username ? `@${state.user.username}` : state.user.email;
     $('#user-avatar').textContent = firstInitial(state.user.name); if ($('#sidebar-avatar')) $('#sidebar-avatar').textContent = firstInitial(state.user.name); if ($('#overview-greeting')) $('#overview-greeting').textContent = `Salam, ${String(state.user.name || '').trim().split(/\s+/)[0] || 'yaradıcı'}!`; $('#sidebar-profile-type').textContent = profileLabels[state.user.profileType] || 'İstifadəçi';
     $('#profile-name').value = state.user.name || ''; $('#profile-email').value = state.user.username ? `@${state.user.username}` : (state.user.email || ''); $('#profile-status').value = 'Aktiv'; $('#profile-type-read').value = profileLabels[state.user.profileType] || 'Məzmun müəllifi';
     syncBuddyUI();
     updateBillingIdentity();
+    const workspace = $('#workspace-view');
+    workspace.inert = true;
+    try {
+      await loadWorkspaceModules();
+      if (state.user?.id !== account) return;
+      await window.SignalV3?.loadBoot();
+    } catch {
+      toast(L('İş məkanının bütün alətləri yüklənmədi. Səhifəni yenilə.', 'Some workspace tools could not load. Refresh the page.', 'Не все инструменты загрузились. Обновите страницу.'));
+    } finally { workspace.inert = false; }
+    if (state.user?.id !== account) return;
     showView('overview'); renderRecoveryEmail();
-    if (state.recoveryEmailToken) void confirmRecoveryEmail();
-    void loadWorkspaceData(); window.scrollTo({ top: 0, behavior: 'smooth' }); scheduleFirstLoginTour();
     window.dispatchEvent(new CustomEvent('signal:workspace', { detail: { user: state.user } }));
+    if (state.recoveryEmailToken) void confirmRecoveryEmail();
+    void loadWorkspaceData(); window.scrollTo({ top: 0, behavior: 'instant' });
   }
   function showLanding() {
     document.body.classList.remove('in-workspace'); $('#workspace-view').classList.add('hidden'); $('#landing-view').classList.remove('hidden'); $('#site-header').classList.remove('hidden'); $('#site-footer').classList.remove('hidden'); $('#sidebar').classList.remove('mobile-open'); setHeaderForUser(); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -226,7 +257,7 @@
     if (!firstTour.active && labTab === 'video' && ['go', 'pro'].includes(plan)) {
       setTimeout(() => $('#video-file')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
     }
-    if (name === 'reports') renderReport();
+    if (name === 'reports' && $('#report-periodic').open) void loadReport();
     if (name === 'connections') void loadApifyStatus();
     if (name === 'team' && plan === 'pro') {
       void api('/api/business-profile').then(result => { state.businessProfile = result.profile || null; if (state.businessProfile) fillBusinessProfile(state.businessProfile); }).catch(error => { $('#business-profile-status').textContent = error.message; });
@@ -243,7 +274,7 @@
   }
 
   const firstTour = {
-    active: false, index: 0, timer: null, target: null, shell: null, spotlight: null, previousFocus: null, stepTimer: null, frame: null, inertNodes: [],
+    active: false, index: 0, target: null, shell: null, spotlight: null, previousFocus: null, stepTimer: null, frame: null, inertNodes: [],
     steps: [
       { view: 'overview', target: null, title: 'Xoş gəldin! ✨', body: 'Gəl iş məkanını birlikdə tanıyaq. Bu qısa tur səni əsas səhifələrdən keçirəcək; istənilən vaxt keçə və ya əvvəlki addıma qayıda bilərsən.' },
       { view: 'overview', target: '#view-overview .overview-welcome', title: '1. İcmal paneli', body: 'Burada əsas göstəricilərini, saxladığın ideyaları və tez-tez istifadə olunan alətləri görəcəksən. Real məlumatların əlavə edilməyənə qədər rəqəmlər nümunə kimi göstərilmir.' },
@@ -276,12 +307,6 @@
     }).catch(() => {});
     try { localStorage.setItem(tourStorageKey(), String(progress)); } catch {}
   }
-  function scheduleFirstLoginTour() {
-    if (!state.user || firstTour.active || firstTour.timer) return;
-    if (state.user.tourProgress === 'done') return;
-    try { if (state.user.tourProgress == null && localStorage.getItem(tourStorageKey()) === 'done') return; } catch { /* use in-memory tour */ }
-    firstTour.timer = setTimeout(() => { firstTour.timer = null; if (state.user) beginFirstLoginTour(); }, 950);
-  }
   function makeTourShell() {
     if (firstTour.shell) return firstTour.shell;
     const shell = document.createElement('div'); shell.id = 'signal-first-tour'; shell.className = 'signal-tour hidden';
@@ -309,7 +334,6 @@
   }
   function beginFirstLoginTour() {
     if (!state.user || firstTour.active || document.querySelector('dialog[open]')) return;
-    clearTimeout(firstTour.timer); firstTour.timer = null;
     makeTourShell(); syncBuddyUI(); firstTour.previousFocus = document.activeElement; firstTour.active = true;
     firstTour.shell.classList.remove('hidden'); document.body.classList.add('tour-is-open');
     firstTour.inertNodes = [...document.body.children].filter(el => el !== firstTour.shell && !el.inert && !['SCRIPT','STYLE','LINK'].includes(el.tagName));
@@ -396,7 +420,7 @@
     if (firstTour.active) { updateFirstTourCopy(); positionTourSpotlight(); }
   });
   $('#restart-tour')?.addEventListener('click', () => { saveTour(0); beginFirstLoginTour(); });
-  window.addEventListener('signal:logout', () => { clearTimeout(firstTour.timer); firstTour.timer = null; endFirstLoginTour(false); });
+  window.addEventListener('signal:logout', () => endFirstLoginTour(false));
 
   let authOpener;
   function openAuth(mode = 'register') {
@@ -444,9 +468,9 @@
         const profileType = $('#auth-profile-type')?.value || 'creator';
         const referralCode = sessionStorage.getItem('signalReferralCode') || new URL(location.href).searchParams.get('ref') || '';
         const result = await api('/api/auth/register', { method: 'POST', body: JSON.stringify({ name, username, password, profileType, referralCode }) });
-        state.user = result.user; closeAuth(); setHeaderForUser(); showWorkspace(); toast(`Xoş gəldin, ${result.user.name.split(/\s+/)[0]}!`);
+        state.user = result.user; closeAuth(); setHeaderForUser(); await showWorkspace(); toast(`Xoş gəldin, ${result.user.name.split(/\s+/)[0]}!`);
       } else {
-        const result = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }); state.user = result.user; closeAuth(); setHeaderForUser(); showWorkspace(); toast(`Xoş gəldin, ${result.user.name.split(/\s+/)[0]}!`);
+        const result = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }); state.user = result.user; closeAuth(); setHeaderForUser(); await showWorkspace(); toast(`Xoş gəldin, ${result.user.name.split(/\s+/)[0]}!`);
       }
     } catch (error) {
       setAlert(error.message || 'Xəta baş verdi.');
@@ -515,7 +539,7 @@
     const button = $('#account-delete-form button[type="submit"]'); button.disabled = true;
     try {
       const result = await api('/api/account', { method: 'DELETE', body: JSON.stringify({ confirmUsername: confirmation }) });
-      status.textContent = result.message || 'Hesab silindi.'; state.user = null; state.ideas = []; state.metrics = []; setHeaderForUser(); showLanding(); toast('Hesab və məlumatları silindi.');
+      status.textContent = result.message || 'Hesab silindi.'; state.user = null; state.ideas = []; state.metricOverview = null; state.reportSnapshot = null; state.reportPlatform = ''; state.reportFrom = ''; state.reportTo = ''; setHeaderForUser(); showLanding(); toast('Hesab və məlumatları silindi.');
     } catch (error) { status.textContent = error.message || 'Hesabı silmək mümkün olmadı.'; }
     finally { button.disabled = false; }
   }
@@ -572,12 +596,7 @@
         state.ideas = result.items || [];
         renderIdeas();
       }),
-      api('/api/metrics').then(result => {
-        if (!isCurrent()) return;
-        state.metrics = result.items || [];
-        renderOverview();
-        if ($('#view-reports').classList.contains('is-active')) renderReport();
-      }),
+      loadDashboardMetrics(),
       api('/api/config').then(result => {
         if (!isCurrent()) return;
         state.config = result;
@@ -586,22 +605,86 @@
       })
     ]);
   }
-  function renderOverview() {
-    const metrics = state.metrics || []; $('#kpi-posts').textContent = formatNumber(metrics.length); $('#kpi-count').textContent = formatNumber(state.ideas.length);
-    const totalViews = metrics.reduce((sum, m) => sum + (m.views || 0), 0);
-    const totalInteractions = metrics.reduce((sum, m) => sum + engagement(m), 0);
-    $('#kpi-engagement').textContent = totalViews ? formatPercent(totalInteractions / totalViews * 100) : '—';
-    const groups = new Map(); metrics.forEach(m => { const current = groups.get(m.platform) || { views: 0, interactions: 0 }; current.views += m.views || 0; current.interactions += engagement(m); groups.set(m.platform, current); });
-    let top = null; groups.forEach((v, k) => { const rate = v.views ? v.interactions / v.views : 0; if (!top || rate > top.rate) top = { name: k, rate }; });
-    $('#kpi-platform').textContent = top ? top.name : '—';
-    const empty = $('#overview-empty'), breakdown = $('#overview-platforms');
-    empty.classList.toggle('hidden', metrics.length > 0); breakdown.replaceChildren();
-    if (metrics.length) {
-      [...groups.entries()].sort((a,b) => (b[1].views ? b[1].interactions/b[1].views : 0) - (a[1].views ? a[1].interactions/a[1].views : 0)).forEach(([platform, value]) => {
-        const row = makeElement('div', 'platform-stat-row'), label = makeElement('span','', platform), rate = value.views ? value.interactions / value.views * 100 : 0, bar = makeElement('div','progress'), fill = document.createElement('i'); fill.style.width = `${Math.max(1,Math.min(100,rate*10))}%`; bar.append(fill); row.append(label, bar, makeElement('b','',formatPercent(rate))); breakdown.append(row);
-      });
+  let overviewRequest = 0, reportRequest = 0;
+  const reportQuery = () => new URLSearchParams({ period: state.reportPeriod, platform: state.reportPlatform, from: state.reportFrom, to: state.reportTo });
+  async function loadDashboardMetrics() {
+    if (!state.user) return;
+    const request = ++overviewRequest;
+    const account = state.user.id;
+    state.metricOverview = null;
+    renderOverview();
+    try {
+      const result = await api('/api/v3/metrics/snapshot');
+      if (request !== overviewRequest || state.user?.id !== account) return;
+      state.metricOverview = result;
+      renderOverview();
+      loadSettingsIntegrations();
+    } catch (error) {
+      if (request === overviewRequest && state.user?.id === account) $('#overview-platforms').textContent = error.message;
     }
-    // The 2.x data notice duplicated the KPI row; it is no longer shown.
+  }
+  function renderOverview() {
+    const data = state.metricOverview;
+    $('#kpi-posts').textContent = data ? formatNumber(data.count) : '—';
+    $('#kpi-count').textContent = formatNumber(state.ideas.length);
+    $('#kpi-engagement').textContent = data?.views ? formatPercent(data.interactions / data.views * 100) : '—';
+    const platformRate = entry => entry.views ? entry.interactions / entry.views : 0;
+    const groups = [...(data?.platforms || [])].sort((a,b) => platformRate(b) - platformRate(a));
+    $('#kpi-platform').textContent = groups[0]?.platform || '—';
+    $('#overview-empty').classList.toggle('hidden', !data || data.count > 0);
+    const breakdown = $('#overview-platforms');
+    breakdown.replaceChildren();
+    for (const group of groups) {
+      const rate = platformRate(group) * 100;
+      const row = makeElement('div', 'platform-stat-row');
+      const bar = makeElement('div', 'progress'), fill = document.createElement('i');
+      fill.style.width = `${Math.max(1, Math.min(100, rate * 10))}%`;
+      bar.append(fill);
+      row.append(dataElement('span', '', group.platform), bar, makeElement('b', '', group.views ? formatPercent(rate) : '—'));
+      breakdown.append(row);
+    }
+  }
+  function setReportFilters({ period = state.reportPeriod, platform = state.reportPlatform, from = state.reportFrom, to = state.reportTo } = {}) {
+    if (!['week', 'month', 'year'].includes(period)) return;
+    if (from && to && from > to) {
+      toast(L('Başlanğıc tarixi son tarixdən əvvəl olmalıdır.', 'The start date must be before the end date.', 'Дата начала должна быть раньше даты окончания.'));
+      window.dispatchEvent(new CustomEvent('signal:report-filters'));
+      return;
+    }
+    if (period === state.reportPeriod && platform === state.reportPlatform && from === state.reportFrom && to === state.reportTo) return;
+    state.reportPeriod = period;
+    state.reportPlatform = platform;
+    state.reportFrom = from;
+    state.reportTo = to;
+    $$('#report-periods [data-period]').forEach(el => el.classList.toggle('is-selected', el.dataset.period === period && !from && !to));
+    window.dispatchEvent(new CustomEvent('signal:report-filters'));
+  }
+  function refreshReports() {
+    ++reportRequest;
+    state.reportSnapshot = null;
+    if ($('#view-reports').classList.contains('is-active')) {
+      renderReport();
+      if ($('#report-periodic').open) void loadReport();
+    }
+  }
+  window.addEventListener('signal:report-filters', refreshReports);
+  window.addEventListener('signal:scope', () => { void loadDashboardMetrics(); refreshReports(); });
+  async function loadReport(page = 1) {
+    if (!state.user) return;
+    const request = ++reportRequest;
+    const account = state.user.id;
+    const query = reportQuery();
+    query.set('page', String(page));
+    $('#report-page-status').textContent = L('Yüklənir…', 'Loading…', 'Загрузка…');
+    for (const id of ['report-prev', 'report-next']) $(`#${id}`).disabled = true;
+    try {
+      const data = await api(`/api/v3/metrics/snapshot?${query}`);
+      if (request !== reportRequest || state.user?.id !== account) return;
+      state.reportSnapshot = data;
+      renderReport();
+    } catch (error) {
+      if (request === reportRequest && state.user?.id === account) $('#report-page-status').textContent = error.message;
+    }
   }
   function renderIdeas() {
     const recent = $('#recent-ideas'); if (!recent) return; recent.replaceChildren(); $('#kpi-count').textContent = String(state.ideas.length);
@@ -869,7 +952,7 @@
       const metrics=$('#workspace-metrics'); metrics.replaceChildren(); const pairs=[['Diqqətçəkən giriş',result.hook],['Oxunaqlılıq',result.readability],['Çağırış / əlaqə',result.engagement]];
       pairs.forEach(([label,value])=>{if(!Number.isFinite(Number(value)))return; const row=makeElement('div','bar-row'); row.append(makeElement('span','',label)); const bar=makeElement('div','progress'),fill=document.createElement('i');fill.style.width=`${Math.max(0,Math.min(100,Number(value)))}%`;bar.append(fill);row.append(bar,makeElement('b','',`${Math.round(Number(value))}`));metrics.append(row);});
       const rec=$('#workspace-recommendations'); (result.recommendations||[]).forEach((message,i)=>{const item=makeElement('div','recommendation-item');item.append(makeElement('span','recommendation-index',String(i+1).padStart(2,'0')),makeElement('p','',message));rec.append(item);});
-      $('#workspace-disclaimer').textContent=result.disclaimer||'Bu nəticə gələcək baxış və viral olma zəmanəti deyil. Hesab tarixçəsi yoxdursa, yalnız məzmun quruluşunu qiymətləndirir.'; $('#save-analysis-idea').disabled=false; window.dispatchEvent(new CustomEvent('signal:analysis',{detail:{kind:'text',result,request}})); toast(result.engine==='groq'?'Süni intellekt və məlumat təhlili tamamlandı.':'Qayda əsaslı ilkin təhlil tamamlandı.');
+      $('#workspace-disclaimer').textContent=result.disclaimer||'Bu nəticə gələcək baxış və viral olma zəmanəti deyil. Hesab tarixçəsi yoxdursa, yalnız məzmun quruluşunu qiymətləndirir.'; $('#save-analysis-idea').disabled=false; $('#plan-analysis').disabled=false; window.dispatchEvent(new CustomEvent('signal:analysis',{detail:{kind:'text',result,request}})); toast(result.engine==='groq'?'Süni intellekt və məlumat təhlili tamamlandı.':'Qayda əsaslı ilkin təhlil tamamlandı.');
     } catch(error) { $('#workspace-result-title').textContent='Analizi tamamlamaq olmadı'; $('#workspace-result-copy').textContent=error.message; toast(error.message); }
     finally { button.disabled=false; button.textContent='Kontenti analiz et ↗'; }
   }
@@ -915,36 +998,84 @@
     const status=$('#import-status'); if(!file)return; status.removeAttribute('data-no-translate'); if(file.size>2*1024*1024){status.textContent='Fayl 2 MB-dan böyükdür. CSV-ni kiçilt və yenidən yüklə.';return;}
     if(!/\.csv$/i.test(file.name)&&file.type!=='text/csv'){status.textContent='Yalnız .csv faylı qəbul edilir.';return;}
     status.textContent='CSV oxunur…';
-    try { const parsed = parseCsv(await file.text()); const result=await api('/api/metrics/import',{method:'POST',body:JSON.stringify({items:parsed.items})}); status.setAttribute('data-no-translate', ''); status.textContent=L(`İdxal tamamlandı: ${result.imported} paylaşım. ${parsed.rejected + result.rejected} sətir ötürüldü.`, `Import complete: ${result.imported} posts. ${parsed.rejected + result.rejected} rows skipped.`, `Импорт завершён. Публикаций: ${result.imported}. Пропущено строк: ${parsed.rejected + result.rejected}.`); const data=await api('/api/metrics');state.metrics=data.items||[];renderOverview();renderReport();toast('Statistika import edildi.'); }
+    try { const parsed = parseCsv(await file.text()); const result=await api('/api/metrics/import',{method:'POST',body:JSON.stringify({items:parsed.items})}); status.setAttribute('data-no-translate', ''); status.textContent=L(`İdxal tamamlandı: ${result.imported} paylaşım. ${parsed.rejected + result.rejected} sətir ötürüldü.`, `Import complete: ${result.imported} posts. ${parsed.rejected + result.rejected} rows skipped.`, `Импорт завершён. Публикаций: ${result.imported}. Пропущено строк: ${parsed.rejected + result.rejected}.`); window.dispatchEvent(new CustomEvent('signal:scope')); toast('Statistika import edildi.'); }
     catch(error){status.textContent=error.message||'CSV import edilə bilmədi.';}
   }
-  function getPeriodMetrics() { const days=state.reportPeriod==='week'?7:state.reportPeriod==='month'?30:365; const cutoff=Date.now()-days*86400000; return state.metrics.filter(m=>new Date(m.publishedAt||m.date).getTime()>=cutoff); }
-  function engagement(m){if(m?.interactions!==null&&m?.interactions!==undefined&&m?.interactions!==''){const total=Number(m.interactions);if(Number.isFinite(total)&&total>=0)return total;}return (Number(m.likes)||0)+(Number(m.comments)||0)+(Number(m.shares)||0)+(Number(m.saves)||0);}
   function renderReport() {
-    const items=getPeriodMetrics(), posts=items.length, views=items.reduce((s,m)=>s+(Number(m.views)||0),0), interactions=items.reduce((s,m)=>s+engagement(m),0), rate=views?interactions/views*100:null;
-    $('#report-posts').textContent=formatNumber(posts);$('#report-views').textContent=formatNumber(views);$('#report-rate').textContent=rate===null?'—':formatPercent(rate);
-    let best; let bestRate = -Infinity;
-    for (const item of items) {
-      const itemRate = item.views ? engagement(item) / item.views : 0;
-      if (itemRate > bestRate) { best = item; bestRate = itemRate; }
+    const data = state.reportSnapshot;
+    const best = data?.best;
+    $('#report-posts').textContent = data ? formatNumber(data.count) : '—';
+    $('#report-views').textContent = data ? formatNumber(data.views) : '—';
+    $('#report-rate').textContent = data?.views ? formatPercent(data.interactions / data.views * 100) : '—';
+    $('#report-best').textContent = best ? (best.title || best.platform || '—').slice(0, 28) : '—';
+    const list = $('#report-rows'), chart = $('#report-chart'), insights = $('#report-insights');
+    list.replaceChildren();
+    chart.replaceChildren();
+    insights.replaceChildren();
+    const pages = data ? Math.max(1, Math.ceil(data.count / data.pageSize)) : 1;
+    $('#report-prev').disabled = !data || data.page <= 1;
+    $('#report-next').disabled = !data || data.page >= pages;
+    $('#report-page-status').textContent = data ? `${data.page} / ${pages}` : '';
+    if (!data?.items.length) {
+      const row = makeElement('tr');
+      const cell = makeElement('td', '', data ? 'Seçilmiş dövr üçün məlumat yoxdur.' : '');
+      cell.colSpan = 6; row.append(cell); list.append(row);
+      return;
     }
-    $('#report-best').textContent=best?(best.title||best.platform||'Adsız post').slice(0,28):'—';
-    const body=$('#report-rows');body.replaceChildren();items.slice().sort((a,b)=>new Date(b.publishedAt)-new Date(a.publishedAt)).slice(0,80).forEach(m=>{const tr=document.createElement('tr');[safeDate(m.publishedAt),m.platform,m.title||'Adsız post',formatNumber(m.views),formatNumber(engagement(m)),m.views?formatPercent(engagement(m)/m.views*100):'—'].forEach(v=>tr.append(makeElement('td','',v)));body.append(tr);});
-    if(!items.length){const tr=document.createElement('tr'),td=makeElement('td','','Seçilmiş dövr üçün məlumat tapılmadı. Daha uzun dövr seç və ya CSV import et.');td.colSpan=6;tr.append(td);body.append(tr);}
-    const chart=$('#report-chart');chart.replaceChildren(); const insights=$('#report-insights');insights.replaceChildren();
-    if(!items.length){chart.append(makeElement('div','metric-empty','Seçilmiş dövr üçün məlumat yoxdur.'));insights.append(makeElement('p','','Hesabat yaratmaq üçün seçilmiş dövrdə post statistikası lazımdır.'));return;}
-    const buckets=new Map(); items.forEach(m=>{const d=new Date(m.publishedAt);const key=state.reportPeriod==='week'?weekdayFormat.format(d):state.reportPeriod==='month'?`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}`:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;const item=buckets.get(key)||{views:0,interactions:0,count:0};item.views+=m.views||0;item.interactions+=engagement(m);item.count++;buckets.set(key,item);});
-    const pairs=[...buckets.entries()].sort((a,b)=>a[0].localeCompare(b[0]));const max=Math.max(1,...pairs.map(([,v])=>v.views));const bars=makeElement('div','bar-chart');pairs.slice(-16).forEach(([key,val])=>{const col=makeElement('div','bar-chart-col'),bar=makeElement('div','bar-chart-bar');bar.style.height=`${Math.max(4,val.views/max*100)}%`;bar.title=`${key}: ${formatNumber(val.views)} baxış`;col.append(bar,makeElement('small','',key));bars.append(col);});chart.append(bars,makeElement('div','chart-footnote','Sütunlar seçilmiş dövrdəki real baxış sayını göstərir; intervaldakı postlar cəmlənir.'));
-    const addInsight=(title,copy)=>{const el=makeElement('div','insight-card');el.append(makeElement('b','',title),dataElement('p','',copy));insights.append(el);};
-    const sampleNote = posts<10 ? L('Nəticələr kiçik nümunə səbəbindən qeyri-sabit ola bilər.','Results may be unstable because the sample is small.','Из-за маленькой выборки результаты могут быть нестабильными.') : posts<30 ? L('Trend müşahidəsi mümkündür, lakin proqnoz üçün tarixçə artırılmalıdır.','Trends are visible, but more history is needed for forecasts.','Тренды видны, но для прогнозов нужна более длинная история.') : L('Daha geniş tarixçə ilə dövrlər və formatlar arasında müqayisə aparmaq mümkündür.','With this history you can compare periods and formats.','С такой историей можно сравнивать периоды и форматы.');
-    addInsight('Nümunə ölçüsü',`${L(`${posts} post analizə daxil edildi.`,`${posts} posts analyzed.`,`Проанализировано публикаций: ${posts}.`)} ${sampleNote}`);
-    addInsight('Engagement',rate===null?L('Baxış sayı olmadığından engagement rate hesablamaq mümkün olmadı.','Engagement rate could not be calculated because there are no view counts.','Невозможно рассчитать engagement rate: нет данных о просмотрах.'):L(`Seçilmiş dövr üzrə ümumi engagement rate ${formatPercent(rate)} təşkil edir.`,`Overall engagement rate for the selected period: ${formatPercent(rate)}.`,`Общий engagement rate за выбранный период: ${formatPercent(rate)}.`));
-    if(best){const er=best.views?formatPercent(engagement(best)/best.views*100):'—';const name=best.title||L('Adsız post','Untitled post','Публикация без названия');addInsight('Ən yüksək nisbi engagement',L(`“${name}” postu ${er} engagement rate göstərib (${best.platform}, ${safeDate(best.publishedAt)}).`,`“${name}” reached a ${er} engagement rate (${best.platform}, ${safeDate(best.publishedAt)}).`,`«${name}» — engagement rate ${er} (${best.platform}, ${safeDate(best.publishedAt)}).`));}
-    if(posts>=2){const byPlatform=new Map();items.forEach(m=>{const p=byPlatform.get(m.platform)||{views:0,interactions:0,count:0};p.views+=m.views||0;p.interactions+=engagement(m);p.count++;byPlatform.set(m.platform,p);});const sortedP=[...byPlatform.entries()].filter(([,p])=>p.views>0).sort((a,b)=>b[1].interactions/b[1].views-a[1].interactions/a[1].views);if(sortedP.length>1){const er=formatPercent(sortedP[0][1].interactions/sortedP[0][1].views*100);addInsight('Platforma müqayisəsi',L(`${sortedP[0][0]} bu datada daha yüksək engagement rate göstərib (${er}). Müxtəlif auditoriya ölçülərini və kontent növlərini nəzərə al.`,`${sortedP[0][0]} shows the higher engagement rate in this data (${er}). Keep different audience sizes and content types in mind.`,`${sortedP[0][0]} показывает более высокий engagement rate в этих данных (${er}). Учитывай разный размер аудитории и типы контента.`));}}
+    for (const item of data.items) {
+      const row = makeElement('tr');
+      const rate = item.views ? formatPercent(item.interactions / item.views * 100) : '—';
+      row.append(makeElement('td', '', safeDate(item.publishedAt)), dataElement('td', '', item.platform), dataElement('td', '', item.title || '—'),
+        makeElement('td', '', formatNumber(item.views)), makeElement('td', '', formatNumber(item.interactions)), makeElement('td', '', rate));
+      list.append(row);
+    }
+    const buckets = data.buckets.slice(-16);
+    const max = Math.max(1, ...buckets.map(item => item.views));
+    const bars = makeElement('div', 'bar-chart');
+    for (const item of buckets) {
+      const column = makeElement('div', 'bar-chart-col'), bar = makeElement('div', 'bar-chart-bar');
+      bar.style.height = `${item.views / max * 100}%`;
+      bar.title = `${item.key} (UTC) · ${formatNumber(item.views)}`;
+      const label = state.reportPeriod === 'year' ? item.key : item.key.slice(5);
+      column.append(bar, makeElement('small', '', label));
+      bars.append(column);
+    }
+    chart.append(bars, dataElement('p', 'chart-footnote', L('Tarixlər UTC ilə göstərilir.', 'Dates are shown in UTC.', 'Даты указаны в UTC.')));
+    const er = data.views ? formatPercent(data.interactions / data.views * 100) : '—';
+    insights.append(dataElement('p', '', L(
+      `${data.count} paylaşım · Ümumi qarşılıqlı əlaqə faizi ${er}`,
+      `${data.count} posts · Overall engagement rate ${er}`,
+      `Публикаций: ${data.count} · Общая вовлечённость ${er}`)));
+    if (data.count < 10) insights.append(dataElement('p', 'quiet-note', L('Nəticələr kiçik nümunə səbəbindən qeyri-sabit ola bilər.', 'Results may vary with a small sample.', 'Результат может быть нестабильным при малой выборке.')));
   }
-  function selectedPeriodButton(button){$$('#report-periods [data-period]').forEach(el=>el.classList.toggle('is-selected',el===button));state.reportPeriod=button.dataset.period;renderReport();}
-  function csvEscape(value){const str=String(value??'');return /[",\r\n]/.test(str)?`"${str.replace(/"/g,'""')}"`:str;}
-  function downloadReport(){const rows=getPeriodMetrics();if(!rows.length)return toast('İxrac üçün real məlumat yoxdur.');const headers=['date','platform','title','views','likes','comments','shares','saves','interactions','engagement_rate'];const lines=[headers.join(',')];rows.forEach(m=>lines.push([m.publishedAt,m.platform,m.title,m.views,m.likes,m.comments,m.shares,m.saves,engagement(m),m.views?engagement(m)/m.views*100:0].map(csvEscape).join(',')));const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`signal-studio-${state.reportPeriod}-report.csv`;a.click();URL.revokeObjectURL(a.href);}
+  function selectedPeriodButton(button) { setReportFilters({ period: button.dataset.period, from: '', to: '' }); }
+  function csvEscape(value) { const str = String(value ?? ''); return /[",\r\n]/.test(str) ? `"${str.replace(/"/g,'""')}"` : str; }
+  async function downloadReport() {
+    const button = $('#download-report');
+    const account = state.user?.id;
+    if (!account) return;
+    const query = reportQuery();
+    const period = state.reportPeriod;
+    query.set('export', '1');
+    button.disabled = true;
+    try {
+      const { items } = await api(`/api/v3/metrics/snapshot?${query}`);
+      if (state.user?.id !== account) return;
+      if (!items.length) return toast('İxrac üçün real məlumat yoxdur.');
+      const lines = ['date,platform,title,views,likes,comments,shares,saves,interactions,engagement_rate'];
+      for (const m of items) lines.push([m.publishedAt,m.platform,m.title,m.views,m.likes,m.comments,m.shares,m.saves,m.interactions,m.views?m.interactions/m.views*100:''].map(csvEscape).join(','));
+      const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob); link.download = `signal-studio-${period}-report.csv`; link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } catch (error) { toast(error.message); }
+    finally { button.disabled = false; }
+  }
+  $('#report-periodic').addEventListener('toggle', event => {
+    if (event.currentTarget.open && $('#view-reports').classList.contains('is-active')) void loadReport();
+  });
+  $('#report-prev').addEventListener('click', () => { if (state.reportSnapshot) void loadReport(state.reportSnapshot.page - 1); });
+  $('#report-next').addEventListener('click', () => { if (state.reportSnapshot) void loadReport(state.reportSnapshot.page + 1); });
 
   async function loadTrends() {
     const status=$('#trend-message'),button=$('#refresh-trends');button.disabled=true;button.textContent='Yoxlanılır…';status.textContent='Trend mənbəyinə sorğu göndərilir…';$('#trend-source-status').textContent='Yüklənir';
@@ -1085,7 +1216,7 @@
       status.textContent = `${result.resultCount || 0} kontent alındı · ${result.imported || 0} yeni metrik hesabat bazasına əlavə olundu · ${result.duplicates || 0} təkrar buraxıldı. Mənbə: ${result.sourceLabel || 'Apify'} · ${safeDate(result.fetchedAt)}. ${result.rawDataDisclaimer || ''}`;
       renderScrapeResults(state.scrapeItems); renderScrapeKpis(state.scrapeItems);
       ['export-scrape-json','export-scrape-csv','scrape-to-reports'].forEach(id => { const b = $(`#${id}`); if (b) b.disabled = !state.scrapeItems.length; });
-      try { const metricsResult = await api('/api/metrics'); state.metrics = metricsResult.items || []; renderOverview(); renderReport(); loadSettingsIntegrations(); } catch { /* scrape result is still visible even if metrics refresh fails */ }
+      window.dispatchEvent(new CustomEvent('signal:scope'));
       if (result.sourceKey) { await window.SignalV3?.refreshPublicProfiles?.(result.sourceKey); await showProfileRecommendation(result.sourceKey); }
       toast(`${state.scrapeItems.length} nəticə gətirildi.`);
     } catch (error) { status.textContent = error.message || 'Apify sorğusu alınmadı.'; status.dataset.hasResults = ''; toast(error.message || 'Apify sorğusu alınmadı.'); }
@@ -1123,7 +1254,7 @@
     state.scrapeItems.forEach(item => { const d = item.details || {}; const vals = [item.publishedAt, item.platform, d.author, item.title, d.url, item.views, item.likes, item.comments, item.shares, d.durationSeconds, (d.hashtags || []).join(' '), d.caption, d.transcript]; lines.push(vals.map(csvEscape).join(',')); });
     const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `signal-studio-${state.scrapePlatform}-data.csv`; a.click(); URL.revokeObjectURL(a.href);
   }
-  async function loadSettingsIntegrations(){const list=$('#integration-status-list');if(!list)return;list.replaceChildren();const items=[['Süni intellekt təhlili',state.config.groqConfigured?'Aktiv':'Hazırda əlçatan deyil'],['Video analizi',state.config.groqConfigured?'Süni intellektlə video təhlili':'Video emalı'],['Məzmun mənbələri',state.config.apifyConfigured?'Bağlantı aktivdir':'Bağlantı aktiv deyil'],['Trend axtarışı','Sorğu zamanı yoxlanılır'],['Paylaşım tarixçəsi',`${state.metrics.length} göstərici sətri`]];items.forEach(([title,detail])=>{const row=makeElement('div','integration-row');row.append(makeElement('span','',title),makeElement('small','',detail));list.append(row);});}
+  async function loadSettingsIntegrations(){const list=$('#integration-status-list');if(!list)return;list.replaceChildren();const items=[['Süni intellekt təhlili',state.config.groqConfigured?'Aktiv':'Hazırda əlçatan deyil'],['Video analizi',state.config.groqConfigured?'Süni intellektlə video təhlili':'Video emalı'],['Məzmun mənbələri',state.config.apifyConfigured?'Bağlantı aktivdir':'Bağlantı aktiv deyil'],['Trend axtarışı','Sorğu zamanı yoxlanılır'],['Paylaşım tarixçəsi',`${state.metricOverview?.count ?? '—'} göstərici sətri`]];items.forEach(([title,detail])=>{const row=makeElement('div','integration-row');row.append(makeElement('span','',title),makeElement('small','',detail));list.append(row);});}
 
   const CHAT_LIMITS = { free: 10, go: 100, pro: 400 };
   function updateBillingIdentity() {
@@ -1246,7 +1377,7 @@
     $('#signal-chat-launcher').addEventListener('click', () => { if (window.SignalMimo) window.SignalMimo.toggle(); });
   }
   // Integration surface for Signal Studio 3.0 modules (public/assets/v3.js).
-  window.SignalApp = { api, showView, state, toast, saveIdea, renderStudioResult, reloadCalendar: () => loadCalendar(), sendAssistantMessage, appendChatMessage, makeElement, formatNumber, formatPercent, safeDate, renderMarkdownLite, escapeHtml: escapeHtmlLite, getBuddyProfile, buddyAvatarSvg, profileLabels };
+  window.SignalApp = { api, showView, setReportFilters, state, toast, saveIdea, renderStudioResult, reloadCalendar: () => loadCalendar(), sendAssistantMessage, appendChatMessage, makeElement, formatNumber, formatPercent, safeDate, renderMarkdownLite, escapeHtml: escapeHtmlLite, getBuddyProfile, buddyAvatarSvg, profileLabels };
   mountFloatingAssistant();
   bindBuddySettings();
   syncBuddyUI();
@@ -1266,6 +1397,12 @@
   $$('.side-link').forEach(button=>button.addEventListener('click',()=>{showView(button.dataset.view);const target=button.dataset.scrollTarget;if(target)setTimeout(()=>$(target)?.scrollIntoView({behavior:'smooth',block:'center'}),90);}));$$('[data-view]').forEach(button=>button.addEventListener('click',()=>{if(!button.classList.contains('side-link')){showView(button.dataset.view);const target=button.dataset.scrollTarget;if(target)setTimeout(()=>$(target)?.scrollIntoView({behavior:'smooth',block:'center'}),90);}}));
   $('#workspace-analyzer').addEventListener('submit',runWorkspaceAnalysis);$('#workspace-content-text').addEventListener('input',()=>$('#workspace-char-count').textContent=`${$('#workspace-content-text').value.length} / 6000`);
   $('#save-analysis-idea').addEventListener('click',async()=>{if(!state.lastAnalysis)return;const item=state.lastAnalysis;const title=(item.text||'Yeni məzmun ideyası').split(/[.!?\n]/)[0].slice(0,280)||'Yeni məzmun ideyası';const saved=await saveIdea(title,item.text,item.platform,'Analiz edilmiş kontent');if(saved)$('#save-analysis-idea').disabled=true;});
+  $('#plan-analysis').addEventListener('click', () => {
+    const item = state.lastAnalysis;
+    if (!item || !window.SignalV3?.openPlanDialog) return;
+    const title = (item.text || 'Kontent').split(/[.!?\n]/)[0].slice(0, 120) || 'Kontent';
+    window.SignalV3.openPlanDialog({ title, caption: item.text || '', platform: item.platform || 'Instagram', format: 'Post' });
+  });
   $('#save-video-analysis-idea').addEventListener('click',async()=>{if(!state.lastVideoAnalysis)return;const item=state.lastVideoAnalysis;const title=(item.title||'Video təhlili').slice(0,280);const body=[item.summary||'',...(item.recommendations||[]).map((x,i)=>`${i+1}. ${x}`),item.transcript?`Transkript: ${item.transcript}`:''].filter(Boolean).join('\n');const saved=await saveIdea(title,body,item.platform||'Instagram','Video təhlili');if(saved)$('#save-video-analysis-idea').disabled=true;});
   $('#library-search').addEventListener('input',renderLibrary);$('#new-idea-button').addEventListener('click',async()=>{const title=window.prompt('Yeni məzmun ideyasının adını yaz:');if(title?.trim())await saveIdea(title.trim());});$('#library-rows').addEventListener('click',event=>{const del=event.target.closest('[data-delete-idea]');if(del)return deleteIdea(del.dataset.deleteIdea);const use=event.target.closest('[data-edit-idea]');if(use)useIdea(use.dataset.editIdea);});$('#recent-ideas').addEventListener('click',event=>{const use=event.target.closest('[data-edit-idea]');if(use)useIdea(use.dataset.editIdea);});
   $('#studio-form')?.addEventListener('submit', generateStudioContent);
@@ -1284,7 +1421,7 @@
   $('#mobile-menu').addEventListener('click',()=>setMobileNav(!$('#sidebar').classList.contains('mobile-open')));$('#sidebar-backdrop')?.addEventListener('click',()=>setMobileNav(false));document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#sidebar').classList.contains('mobile-open')){setMobileNav(false);$('#mobile-menu').focus();}});$('.notice-close').addEventListener('click',()=>$('.workspace-notice').classList.add('hidden'));
   $('#metrics-file').addEventListener('change',event=>{void importMetrics(event.target.files[0]);event.target.value='';});$('#report-periods').addEventListener('click',event=>{const button=event.target.closest('[data-period]');if(button)selectedPeriodButton(button);});$('#download-report').addEventListener('click',downloadReport);$('#print-report').addEventListener('click',()=>window.print());$('#trend-form').addEventListener('submit',event=>{event.preventDefault();void loadTrends();});$('#tailor-trends').addEventListener('click',tailorTrends);$('#analyze-video').addEventListener('click',()=>void analyzeVideo());$('#video-file').addEventListener('change',event=>{const file=event.target.files?.[0];$('#video-file-status').textContent=file?`${file.name} · ${(file.size/1024/1024).toFixed(1)} MB`:'Video seçilməyib.';});$('#scrape-form').addEventListener('submit',runPublicScrape);$('#scrape-platform').addEventListener('change',updateScrapePlatformCopy);$('#export-scrape-json').addEventListener('click',downloadScrapeJson);$('#export-scrape-csv').addEventListener('click',downloadScrapeCsv);$('#scrape-to-reports').addEventListener('click',()=>showView('reports'));
   $('#business-profile-form').addEventListener('submit',saveBusinessProfile);$('#refresh-partners').addEventListener('click',()=>void loadPartners());$('#copy-referral').addEventListener('click',async()=>{const text=$('#referral-link').value;try{await navigator.clipboard.writeText(text);toast('Dəvət linki köçürüldü.');}catch{const input=$('#referral-link');input.select();document.execCommand('copy');toast('Dəvət linki seçildi.');}});
-  const logOut=async()=>{try{await api('/api/auth/logout',{method:'POST',body:'{}'});}catch{}state.user=null;state.ideas=[];state.metrics=[];state.lastAnalysis=null;state.mimoConversationId='';state.mimoContextId='';window.dispatchEvent(new CustomEvent('signal:logout'));setHeaderForUser();showLanding();toast('Hesabdan çıxış edildi.');};$('#sign-out')?.addEventListener('click',logOut);
+  const logOut=async()=>{try{await api('/api/auth/logout',{method:'POST',body:'{}'});}catch{}state.user=null;state.ideas=[];state.metricOverview=null;state.reportSnapshot=null;state.lastAnalysis=null;$('#save-analysis-idea').disabled=true;$('#plan-analysis').disabled=true;state.reportPlatform='';state.reportFrom='';state.reportTo='';state.mimoConversationId='';state.mimoContextId='';window.dispatchEvent(new CustomEvent('signal:logout'));setHeaderForUser();showLanding();toast('Hesabdan çıxış edildi.');};$('#sign-out')?.addEventListener('click',logOut);
 
   async function bootstrap(){
     $('#footer-year').textContent=String(new Date().getFullYear()); updateScrapePlatformCopy();
@@ -1307,7 +1444,7 @@
     if (state.recoveryEmailToken && !state.user) { openAuth('login'); $('#auth-description').textContent = 'Bərpa e-poçtunu təsdiqləmək üçün hesabına daxil ol.'; }
     if(state.resetToken){state.user=null;setHeaderForUser();openAuth('login');authForm.classList.add('hidden');$('#forgot-password-toggle')?.classList.add('hidden');$('#reset-password-form').classList.remove('hidden');$('#auth-title').textContent='Yeni şifrə təyin et.';$('#auth-description').textContent='Yeni şifrəni iki dəfə daxil et.';}
     $('#char-count').textContent = `${$('#content-text').value.length} / 1200`;
-    if(state.user){showWorkspace();
+    if(state.user){await showWorkspace();
       if(checkoutStatus==='success' && checkoutSession){try{const billingResult=await api('/api/billing/confirm',{method:'POST',body:JSON.stringify({sessionId:checkoutSession})});state.user={...state.user,...billingResult.user};setHeaderForUser();updateBillingIdentity();showView('billing');const billStatus=$('#billing-status');if(billStatus)billStatus.textContent='Abunəliyin aktivləşdirildi. Xoş gəlmisən!';}catch(error){showView('billing');const billStatus=$('#billing-status');if(billStatus)billStatus.textContent=error.message||'Ödənişi təsdiqləmək mümkün olmadı.';}}
       else if(url.searchParams.get('billing')==='return'){showView('billing');}
       else if(checkoutStatus==='cancel'){showView('billing');const billStatus=$('#billing-status');if(billStatus)billStatus.textContent='Ödəniş tamamlanmadı; cari planın dəyişməyib.';}

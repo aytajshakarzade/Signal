@@ -4,6 +4,7 @@
 // auth/workspace helpers, so tenant isolation and RBAC are identical.
 import { randomUUID, createHash } from 'node:crypto';
 import { computeContentAnalytics } from '../v3/analytics.mjs';
+import { reportBounds, reportPeriod } from '../v3/report-snapshot.mjs';
 import { sanitizeUntrusted } from '../v3/context.mjs';
 import { PROVIDERS, PROVIDER_ORDER } from '../v3/providers.mjs';
 import { dailyBrief, fingerprint, recommendationBasis, templateRecommendation, periodComparison, weeklySeries, postingFrequency, followerGrowth, initialAnalysis, sufficiency, dateRangeOf } from './insights.mjs';
@@ -184,26 +185,36 @@ export function createV4(ctx, v3) {
   // ------------------------------------------------------ smart analytics
   route('GET', '/api/v3/analytics/smart', async (req, res, p, url) => {
     const a = auth(req, res, 'reports.view'); if (!a) return; const { ws, member } = a;
-    const period = url.searchParams.get('period') === 'month' ? 'month' : 'week';
+    const period = reportPeriod(url.searchParams.get('period'));
     const platform = clean(url.searchParams.get('platform'), 40);
-    const items = scopedItems(req, ws, member).filter(i => !platform || i.platform === platform);
-    const analytics = computeContentAnalytics(items);
-    const conns = scopedConnections(ws, member).map(c => c.id);
+    const requestedClient = clean(req.headers['x-client-id'], 80);
+    if (requestedClient && !I.clientAllowed(ws, member, requestedClient)) return fail(res, 403, 'client_forbidden', 'Bu müştəriyə çıxışın yoxdur.');
+    const scoped = scopedItems(req, ws, member);
+    const items = scoped.filter(item => !platform || item.platform === platform);
+    const bounds = reportBounds(period, Date.now(), url.searchParams.get('from'), url.searchParams.get('to'));
+    const currentItems = items.filter(item => { const at = Date.parse(item.publishedAt); return at >= bounds.from && at <= bounds.to; });
+    const analytics = computeContentAnalytics(currentItems);
+    const clientId = scopeFor(req, ws, member).clientId;
+    const conns = scopedConnections(ws, member).filter(c => (!platform || String(c.platform || '').toLowerCase() === platform.toLowerCase()) && (!clientId || c.clientId === clientId)).map(c => c.id);
     const snapshots = db().accountSnapshots.filter(s => conns.includes(s.connectionId));
     const audience = conns.map(id => snapshots.filter(s => s.connectionId === id && s.audience).at(-1)).filter(Boolean).map(s => ({ connectionId: s.connectionId, platform: s.platform, capturedAt: s.capturedAt, audience: s.audience }));
-    return json(res, 200, { ok: true, period, comparison: periodComparison(items, { period }), weekly: weeklySeries(items, { weeks: period === 'month' ? 26 : 12 }), frequency: postingFrequency(items), followers: followerGrowth(snapshots, { days: period === 'month' ? 90 : 30 }), audience,
+    return json(res, 200, { ok: true, period, availablePlatforms: [...new Set(scoped.map(item => item.platform).filter(Boolean))], comparison: periodComparison(items, { period, at: bounds.to, from: bounds.from }), weekly: weeklySeries(currentItems, { weeks: Math.max(1, Math.min(53, Math.ceil((bounds.to - bounds.from) / (7 * 86400000)))), at: bounds.to }), frequency: postingFrequency(currentItems), followers: followerGrowth(snapshots, { days: period === 'month' ? 90 : 30 }), audience,
       byPlatform: Object.fromEntries(Object.entries(analytics.byPlatform).map(([k, v]) => [k, { sampleSize: v.sampleSize, engagementRate: v.engagementRate, medianViews: v.medianViews, formats: v.formats, categories: v.categories, hooks: v.hooks, top: v.top, bottom: v.bottom, availability: v.availability, notes: v.notes, dateRange: v.dateRange }])),
-      sufficiency: sufficiency(items.length), dateRange: dateRangeOf(items), sources: [...new Set(items.map(i => i.source || 'unknown'))], note: 'Metrics are computed per platform and are not summed across platforms.' });
+      sufficiency: sufficiency(currentItems.length), dateRange: dateRangeOf(currentItems), sources: [...new Set(currentItems.map(i => i.source || 'unknown'))], note: 'Metrics are computed per platform and are not summed across platforms.' });
   });
   route('POST', '/api/v3/analytics/explain', async (req, res) => {
     const a = auth(req, res, 'ai.use'); if (!a) return; const { user, ws, member } = a;
     const input = await bodyJson(req, 4 * 1024);
-    const period = input.period === 'month' ? 'month' : 'week'; const language = lang(input.language);
+    const period = reportPeriod(input.period); const language = lang(input.language);
     const platform = clean(input.platform, 40);
-    const items = scopedItems(req, ws, member).filter(item => !platform || item.platform === platform);
+    const requestedClient = clean(req.headers['x-client-id'], 80);
+    if (requestedClient && !I.clientAllowed(ws, member, requestedClient)) return fail(res, 403, 'client_forbidden', 'Bu müştəriyə çıxışın yoxdur.');
+    const selected = scopedItems(req, ws, member).filter(item => !platform || item.platform === platform);
+    const bounds = reportBounds(period, Date.now(), input.from, input.to);
+    const items = selected.filter(item => { const at = Date.parse(item.publishedAt); return at >= bounds.from && at <= bounds.to; });
     if (items.length < 3) return fail(res, 409, 'insufficient_data', 'İzah üçün ən azı 3 kontent lazımdır.');
-    const comparison = periodComparison(items, { period });
-    const key = hash(`${fingerprint({ items })}:${period}:${language}:${platform}`);
+    const comparison = periodComparison(selected, { period, at: bounds.to, from: bounds.from });
+    const key = hash(`${fingerprint({ items: selected })}:${period}:${language}:${platform}:${JSON.stringify(comparison.platforms)}`);
     const cached = db().aiBriefs.find(b => b.kind === 'analytics_explain' && b.workspaceId === ws.id && b.key === key);
     if (cached) return json(res, 200, { ok: true, explanation: cached.text, cached: true, tokensUsed: 0 });
     if (!aiAvailable(user)) return fail(res, overDailyLimit(user) ? 429 : 503, overDailyLimit(user) ? 'plan_ai_limit' : 'ai_not_configured', overDailyLimit(user) ? 'Gündəlik AI limitin dolub.' : 'AI xidməti hazırda əlçatan deyil.');

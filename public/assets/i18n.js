@@ -885,6 +885,10 @@
     ["Bərpa e-poçtu üçün təsdiq məktubu göndərilə bilmədi.", "We couldn't send the recovery email verification message.", "Не удалось отправить письмо для подтверждения почты восстановления."],
     ["CSV faylında bağlanmamış dırnaq var.", "The CSV contains an unclosed quote.", "В CSV есть незакрытая кавычка."]
   );
+  entries.push(["İlk kontentini analiz et","Analyze your first post","Проанализируйте первую публикацию"],
+    ["Əvvəlki səhifə","Previous page","Предыдущая страница"],
+    ["Növbəti səhifə","Next page","Следующая страница"],
+    ["Mimo seçimlərini qur","Set Mimo preferences","Настроить параметры Mimo"]);
   // 3.0 modules register extra phrases in i18n-v3.js (loaded first).
   if (Array.isArray(window.SignalI18nExtra)) entries.push(...window.SignalI18nExtra.filter(row => Array.isArray(row) && row.length === 3));
   const uniqueEntries = [...new Map(entries.map(entry => [entry[0], entry])).values()];

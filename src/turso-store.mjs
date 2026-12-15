@@ -34,12 +34,22 @@ export async function openTursoStore({url,token,blank,transport,importData,maxPe
   const revisionNow=async()=>{const rows=await remote.query('SELECT revision FROM signal_revision WHERE id=1');const v=rows[0]?.[0];if(!Number.isSafeInteger(v)||v<0)throw new Error('Invalid Turso revision');return v;};
   let revision=await revisionNow();
   const data=blank(); const previous=new Map(Object.keys(data).map(k=>[k,[]]));
-  for(const k of Object.keys(data)){
-    let offset=0;
-    for(;;){const rows=await remote.query('SELECT position,payload FROM app_records WHERE collection=? AND position>=? ORDER BY position LIMIT 250',[k,offset]);
-      for(const [position,payload] of rows){if(position!==offset++)throw new Error('Turso record sequence invalid');data[k].push(JSON.parse(payload));previous.get(k).push(payload);}
-      if(rows.length<250)break;
+  async function loadCollection(key) {
+    let offset = 0;
+    for (;;) {
+      const rows = await remote.query('SELECT position,payload FROM app_records WHERE collection=? AND position>=? ORDER BY position LIMIT 250', [key, offset]);
+      for (const [position, payload] of rows) {
+        if (position !== offset++) throw new Error('Turso record sequence invalid');
+        data[key].push(JSON.parse(payload));
+        previous.get(key).push(payload);
+      }
+      if (rows.length < 250) return;
     }
+  }
+  // Bound concurrent reads and keep the revision check around the whole snapshot.
+  const collections = Object.keys(data);
+  for (let start = 0; start < collections.length; start += 4) {
+    await Promise.all(collections.slice(start, start + 4).map(loadCollection));
   }
   if(await revisionNow()!==revision)throw new Error('Database changed during startup; restart required');
   let pending=0,tail=Promise.resolve(),failure=null;

@@ -134,7 +134,7 @@
     if (!b) return;
     if (b.workspaces.length > 1) {
       const sel = h('select', { id: 'v3-workspace-switch', 'aria-label': t('İş məkanı') }, b.workspaces.map(w => h('option', { value: w.id, selected: w.id === b.workspace.id, 'data-no-translate': '' }, `${w.name} · ${t(LABELS.role[w.role] || w.role)}`)));
-      sel.addEventListener('change', async () => { try { await App.api(`/api/v3/workspaces/${encodeURIComponent(sel.value)}/activate`, { method: 'POST', body: '{}' }); V3.clientId = ''; LS.set('signalV3Client', ''); V3.sources = null; await V3.loadBoot(); App.toast('İş məkanı dəyişdirildi.'); App.showView('overview'); } catch (e) { App.toast(friendly(e).text); } });
+      sel.addEventListener('change', async () => { try { await App.api(`/api/v3/workspaces/${encodeURIComponent(sel.value)}/activate`, { method: 'POST', body: '{}' }); V3.clientId = ''; LS.set('signalV3Client', ''); V3.sources = null; await V3.loadBoot(); App.toast('İş məkanı dəyişdirildi.'); App.showView('overview'); window.dispatchEvent(new CustomEvent('signal:scope', { detail: { overviewAlreadyLoaded: true } })); } catch (e) { App.toast(friendly(e).text); } });
       bar.append(h('label', { class: 'mini-label', for: 'v3-workspace-switch' }, t('İş məkanı')), sel);
     }
     if (b.workspace.isTeam && b.clients.length) {
@@ -151,7 +151,7 @@
   moreToggle?.addEventListener('click', () => setMore(!more.classList.contains('is-open')));
   setMore(LS.get('signalV3SideMore') === '1');
 
-  window.addEventListener('signal:workspace', async () => { await V3.loadBoot(); void renderOnboarding(); void renderOverviewWidgets(); handleConnectionReturn(); });
+  window.addEventListener('signal:workspace', () => { void renderOnboarding(); void renderOverviewWidgets(); handleConnectionReturn(); });
   window.addEventListener('signal:logout', () => { V3.boot = null; V3.sources = null; });
   window.addEventListener('signal:view', ({ detail }) => {
     if ($('#side-more-items')?.querySelector(`.side-link[data-view="${detail.name}"]`)) setMore(true);
