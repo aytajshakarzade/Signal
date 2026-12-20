@@ -1,0 +1,39 @@
+name: IndexNow
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/**'
+      - 'src/**'
+      - 'scripts/indexnow.mjs'
+      - '.github/workflows/indexnow.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: github.repository == 'aytajshakarzade/Signal' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check deployed content and notify IndexNow
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BEFORE:scripts/indexnow.mjs" 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/previous" "$BEFORE"
+            node scripts/indexnow.mjs "$RUNNER_TEMP/previous"
+          elif [[ -z "$BEFORE" ]] || git cat-file -e "$BEFORE^{commit}"; then
+            node scripts/indexnow.mjs --initial
+          else
+            exit 1
+          fi
