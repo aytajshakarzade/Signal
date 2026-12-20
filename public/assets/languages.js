@@ -6,6 +6,11 @@
     const saved = localStorage.getItem('signalStudioLanguageV9');
     if (saved === 'en' || saved === 'ru') desired = saved;
   } catch {}
+  const requested = new URLSearchParams(location.search).get('lang');
+  if (requested === 'en' || requested === 'az') {
+    desired = requested;
+    try { localStorage.setItem('signalStudioLanguageV9', desired); } catch {}
+  }
   let loading = false;
   function load() {
     if (loading || desired === 'az') return;

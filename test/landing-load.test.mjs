@@ -25,7 +25,7 @@ test('default language needs no dictionaries and the first switch loads them in 
     head: {append: node => scripts.push(node)}, createElement: () => ({})
   };
   const window = {};
-  runInNewContext(read('assets/languages.js'), {window, document, localStorage:{getItem: () => 'az'}});
+  runInNewContext(read('assets/languages.js'), {window, document, URLSearchParams, location:{search:''}, localStorage:{getItem: () => 'az'}});
   assert.equal(scripts.length, 0);
   button.select({currentTarget:button});
   assert.match(scripts[0].src, /i18n-v3\.js/);

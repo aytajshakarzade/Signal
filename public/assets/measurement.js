@@ -21,7 +21,7 @@
   const title = document.querySelector('meta[property="og:title"]')?.content;
   // Check before the app removes account and billing parameters from history.
   const sensitive = [...new URLSearchParams(location.search).keys()].some(name =>
-    !['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].includes(name));
+    !['lang', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].includes(name));
   const eligible = url && title && !sensitive && ['', '#faq', '#pricing', '#how'].includes(location.hash);
   let loaded = false;
   let enabled = false;
