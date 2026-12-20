@@ -1018,10 +1018,10 @@
     const meta = document.querySelector('meta[name="description"]');
     if (meta) {
       const descriptions = { az: 'Signal Studio — AI ilə kontent yarat, sosial media məzmununu təhlil et və paylaşımlarını planlaşdır.', en: 'Signal Studio — create AI-assisted content, analyze social media, and plan your posts.', ru: 'Signal Studio — создавай контент с ИИ, анализируй соцсети и планируй публикации.' };
-      meta.content = descriptions[lang];
+      meta.content = (lang === 'az' && document.querySelector('meta[property="og:description"]')?.content) || descriptions[lang];
     }
     const titles = { az: 'Signal Studio — AI kontent və sosial media analitikası', en: 'Signal Studio — AI Content & Social Media Analytics', ru: 'Signal Studio — ИИ-контент и аналитика соцсетей' };
-    document.title = titles[lang];
+    document.title = (lang === 'az' && document.querySelector('meta[property="og:title"]')?.content) || titles[lang];
     window.dispatchEvent(new CustomEvent('signal-language-change', { detail: { language: lang } }));
   }
   window.SignalI18n = {

@@ -1,3 +1,4 @@
+import { pages, renderPage } from './seo.mjs';
 import http from 'node:http';
 import { createActivityTracker, adminReport } from './admin-analytics.mjs';
 import { brotliCompressSync, gzipSync, constants as zc } from 'node:zlib';
@@ -1846,14 +1847,16 @@ ${link}`,
   return json(res, 404, { ok: false, code: 'not_found', message: 'API endpoint tapılmadı.' });
 }
 
-const mimeTypes = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8' };
+const mimeTypes = { '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8' };
 // Small bounded cache of immutable public assets; never caches user responses.
 const assetCache = new Map();
 let assetBytes = 0;
 const MAX_ASSET_CACHE = 24 * 1024 * 1024;
-function getAsset(target, extension) {
-  if (assetCache.has(target)) return assetCache.get(target);
+function getAsset(target, extension, page = null) {
+  const key = page === null ? target : target + '\0' + page;
+  if (assetCache.has(key)) return assetCache.get(key);
   let raw = readFileSync(target);
+  if (page !== null) raw = Buffer.from(renderPage(raw.toString('utf8'), page));
   if (extension === '.html' && NODE_ENV === 'production') {
     const html = raw.toString('utf8').replace(/(\/assets\/[\w.-]+\.(js|css))\?v=[\w.-]+/g, (_, assetPath, type) => {
       const asset = getAsset(join(PUBLIC_DIR, assetPath), `.${type}`);
@@ -1868,7 +1871,7 @@ function getAsset(target, extension) {
     item.gzip = gzipSync(raw, { level: 5 });
   }
   const size = raw.length + (item.br?.length || 0) + (item.gzip?.length || 0);
-  if (assetBytes + size <= MAX_ASSET_CACHE) { assetCache.set(target, item); assetBytes += size; }
+  if (assetBytes + size <= MAX_ASSET_CACHE) { assetCache.set(key, item); assetBytes += size; }
   return item;
 }
 function encodingAccepted(header, name) {
@@ -1883,10 +1886,9 @@ function staticFile(req, res, url) {
   }
   // URL paths use forward slashes on every OS. Validate using path.relative
   // so the app works on Windows as well as Linux/macOS.
-  const publicPageRoutes = new Set(['/', '/predictor', '/features', '/how-it-works']);
   // These are real shareable page URLs backed by the same SPA document. The
   // client uses the current path to render the requested public page.
-  const cleanPath = publicPageRoutes.has(pathname) ? 'index.html' : (pathname.replace(/^[/\\]+/, '') || 'index.html');
+  const cleanPath = pages.has(pathname) ? 'index.html' : (pathname.replace(/^[/\\]+/, '') || 'index.html');
   const target = resolve(PUBLIC_DIR, cleanPath);
   const rel = relative(PUBLIC_DIR, target);
   if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
@@ -1894,7 +1896,8 @@ function staticFile(req, res, url) {
   }
   try {
     const extension = extname(target);
-    const { raw, br, gzip, etag, hash } = getAsset(target, extension);
+    const { raw, br, gzip, etag, hash } = getAsset(target, extension,
+      target === resolve(PUBLIC_DIR, 'index.html') ? (pages.has(pathname) ? pathname : '/') : null);
     const type = mimeTypes[extension] || 'application/octet-stream';
     const cachePolicy = ['.js','.css'].includes(extension) && url.searchParams.get('v') === hash && NODE_ENV === 'production' ? 'public, max-age=31536000, immutable' : 'no-cache, must-revalidate';
     const headers = { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY', 'Permissions-Policy': 'camera=(), microphone=(self), geolocation=()', 'Cache-Control': cachePolicy, 'ETag': etag, 'Vary': 'Accept-Encoding' };
