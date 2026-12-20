@@ -1,6 +1,6 @@
 const origin = 'https://signalstudio.social';
 export const pages = new Map([
-  ['/', ['Signal Studio — AI ilə sosial media analizi və kontent planı',
+  ['/', ['Signal Studio — AI kontent və sosial media analitikası',
     'Mimo ilə sosial media hesabını analiz et, uğurlu paylaşımlarını tap və nəticələrə əsasən həftəlik kontent planı hazırla.']],
   ['/features', ['Mimo AI və sosial media analitikası | Signal Studio',
     'Mimo ilə paylaşımlarının nəticələrini müqayisə et, auditoriyanın hansı mövzu və formatlara daha çox reaksiya verdiyini öyrən.']],
