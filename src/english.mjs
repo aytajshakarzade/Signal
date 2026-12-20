@@ -81,7 +81,7 @@ export function englishPage(path) {
     <link rel="stylesheet" href="/assets/measurement.css?v=1">
     <script defer src="/assets/measurement.js?v=1"></script>
     ${path === '/en' ? '' : '<script defer src="/assets/tools.js?v=1"></script>'}</head>
-    <body><header>${brand}<nav><a href="/en#tools">Free tools</a><a href="/?lang=az" lang="az" aria-label="Azərbaycan dili">AZ</a>${studio}</nav></header>
+    <body><header>${brand}<nav><a href="/en/blog">Blog</a><a href="/en#tools">Free tools</a><a href="/?lang=az" lang="az" aria-label="Azərbaycan dili">AZ</a>${studio}</nav></header>
     <main>${path === '/en' ? home() : tool(path)}</main>
     <footer>${brand}<button data-ga-settings>Google Analytics</button>${studio}</footer>
     <aside id="ga-choice" hidden aria-label="Google Analytics"><strong>Google Analytics</strong><p></p><button value="no"></button><button value="yes"></button></aside>
