@@ -1,0 +1,47 @@
+/* Signal Studio 3.1 — design tokens + component layer.
+   styles.css holds the base theme (colors per theme: --surface, --surface2,
+   --line, --text, --muted, --purple, --lime). This file defines the shared
+   scale every component uses, then the components themselves. Components here
+   avoid !important: they win through normal specificity and load order. */
+:root{
+  /* spacing (4/8/12/16/24/32/48) */
+  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;--s-6:32px;--s-7:48px;
+  /* radius */
+  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-xl:20px;--r-pill:999px;
+  /* type */
+  --fs-xs:12px;--fs-sm:13px;--fs-md:14px;--fs-base:15px;--fs-lg:18px;--fs-xl:22px;--fs-2xl:clamp(24px,2.6vw,30px);
+  /* elevation */
+  --shadow-1:0 1px 3px rgba(45,32,65,.05);--shadow-2:0 8px 26px rgba(45,32,65,.07);--shadow-3:0 20px 55px rgba(45,32,65,.12);
+  /* motion */
+  --ease:cubic-bezier(.2,.8,.2,1);--dur-1:.12s;--dur-2:.2s;
+  /* layers */
+  --z-sticky:50;--z-drawer:8000;--z-backdrop:7990;--z-mimo:9000;--z-dialog:9500;--z-toast:9800;
+  /* layout */
+  --side-w:252px;--touch:44px;
+  /* semantic */
+  --v3-gap:var(--s-4);--v3-radius:var(--r-lg);--v3-ok:#2a6f45;--v3-warn:#94481a;--v3-danger:#b42318;
+  --accent-ink:#5f418f;--v3-focus:0 0 0 3px color-mix(in srgb,var(--accent-ink) 70%,transparent);
+}
+:root[data-theme="dark"]{--accent-ink:#c4a4f1;--v3-ok:#9be3b4;--v3-warn:#ffc48f;--v3-danger:#ff9b8f;--shadow-2:0 8px 24px rgba(0,0,0,.35);--shadow-3:0 24px 64px rgba(0,0,0,.55)}
+@media (min-width:761px) and (max-width:1180px){:root{--side-w:224px}}
+@media (prefers-reduced-motion:reduce){:root{--dur-1:0s;--dur-2:0s}}
+.v3-stack{display:grid;gap:var(--v3-gap);min-width:0}
+.v3-stack:empty{display:none}
+.v3-subhead{margin:18px 0 8px;font-size:15px}
+:is(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--accent-ink);outline-offset:2px}
+[hidden]{display:none!important} /* the HTML hidden attribute must always win */
+
+body:not(.in-workspace) #signal-chat-widget{display:none}
+/* Touch targets: 44px minimum on touch devices and narrow screens. */
+@media (pointer:coarse),(max-width:760px){
+  .workspace-view .workspace-language-switch button,.workspace-view .theme-toggle,#mobile-nav-toggle,#mobile-menu,#sidebar-collapse-toggle{min-width:var(--touch);min-height:var(--touch)}
+  .chip,.assistant-prompt,.text-button,.segmented button,.side-more-toggle,.v3-scope select,.btn,.btn-small{min-height:var(--touch)}
+  .text-button{display:inline-flex;align-items:center}
+  .site-header .main-nav a,.site-footer a{display:inline-flex;align-items:center;min-height:var(--touch)}
+  .site-header .theme-toggle,.site-header .btn{min-width:var(--touch);min-height:var(--touch)}
+}
+body:not(.workspace-ready) #signal-chat-widget { display:none }
+:root[data-theme="light"] #landing-view :is(.field-note,.quiet-note,.lp-muted,.lp-kpis small,.lp-price span,.lp-tabs button:not(.is-selected)) { color:#544c60 }
+:root[data-theme="light"] #landing-view .lp-demo-tag { color:#7c3814 }
+:root[data-theme="light"] #landing-view .lp-mimo-avatar { color:#58397e }
+:root[data-theme="light"] #site-footer :is(a,.text-button) { color:#534660 }

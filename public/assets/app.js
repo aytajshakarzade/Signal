@@ -181,7 +181,8 @@
         if (asset.dataset.loaded) return Promise.resolve();
         const script = asset.dataset.workspaceScript;
         const node = document.createElement(script ? 'script' : 'link');
-        if (script) node.src = script;
+        // Download together but execute in document order (V3 before its extensions).
+        if (script) { node.async = false; node.src = script; }
         else { node.rel = 'stylesheet'; node.href = asset.dataset.workspaceStyle; }
         return new Promise((resolve, reject) => {
           node.onload = () => { asset.dataset.loaded = 'true'; resolve(); };
@@ -206,6 +207,7 @@
     try {
       await loadWorkspaceModules();
       if (state.user?.id !== account) return;
+      document.body.classList.add('workspace-ready');
       await window.SignalV3?.loadBoot();
     } catch {
       toast(L('İş məkanının bütün alətləri yüklənmədi. Səhifəni yenilə.', 'Some workspace tools could not load. Refresh the page.', 'Не все инструменты загрузились. Обновите страницу.'));
@@ -1443,7 +1445,7 @@
     }
     if(resetToken){url.searchParams.delete('reset');history.replaceState({},'',`${url.pathname}${url.search}${url.hash}`);state.resetToken=resetToken;}
     if(referral){try{const seen=sessionStorage.getItem(`signal-ref-${referral}`);if(!seen){await api('/api/referrals/click',{method:'POST',body:JSON.stringify({code:referral})});sessionStorage.setItem(`signal-ref-${referral}`,'1');}}catch{} }
-    if(!state.resetToken){try{const result=await api('/api/me');state.user=result.user;setHeaderForUser();}catch{state.user=null;setHeaderForUser();}}
+    if(!state.resetToken){try{const result=await api('/api/me?optional=1');state.user=result.user;setHeaderForUser();}catch{state.user=null;setHeaderForUser();}}
     if (state.recoveryEmailToken && !state.user) { openAuth('login'); $('#auth-description').textContent = 'Bərpa e-poçtunu təsdiqləmək üçün hesabına daxil ol.'; }
     if(state.resetToken){state.user=null;setHeaderForUser();openAuth('login');authForm.classList.add('hidden');$('#forgot-password-toggle')?.classList.add('hidden');$('#reset-password-form').classList.remove('hidden');$('#auth-title').textContent='Yeni şifrə təyin et.';$('#auth-description').textContent='Yeni şifrəni iki dəfə daxil et.';}
     $('#char-count').textContent = `${$('#content-text').value.length} / 1200`;

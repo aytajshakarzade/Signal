@@ -109,7 +109,7 @@
 
   // Tooltip for the compact rail: one fixed element, so it is never clipped by
   // the scrolling nav. Works for hover and keyboard focus.
-  const tip = document.createElement('div'); tip.className = 'side-tooltip'; tip.setAttribute('role', 'tooltip'); tip.id = 'side-tooltip'; document.body.append(tip);
+  const tip = document.createElement('div'); tip.className = 'side-tooltip'; tip.hidden = true; tip.setAttribute('role', 'tooltip'); tip.id = 'side-tooltip'; document.body.append(tip);
   const tipTargets = '#sidebar .side-link, #sign-out, #sidebar-collapse-toggle, #sidebar-avatar';
   function labelFor(el) {
     if (el.id === 'sidebar-avatar') return document.getElementById('sidebar-user-name')?.textContent || '';
@@ -118,11 +118,11 @@
   function showTip(el) {
     if (!workspace?.classList.contains('sidebar-compact') && el.id !== 'sidebar-collapse-toggle') return;
     const text = labelFor(el); if (!text) return;
-    tip.textContent = text; const r = el.getBoundingClientRect();
+    tip.textContent = text; tip.hidden = false; const r = el.getBoundingClientRect();
     tip.style.left = `${Math.round(r.right + 10)}px`; tip.style.top = `${Math.round(r.top + r.height / 2 - 15)}px`;
     tip.classList.add('is-visible'); el.setAttribute('aria-describedby', 'side-tooltip');
   }
-  function hideTip() { tip.classList.remove('is-visible'); document.querySelectorAll('[aria-describedby="side-tooltip"]').forEach(el => el.removeAttribute('aria-describedby')); }
+  function hideTip() { tip.hidden = true; tip.classList.remove('is-visible'); document.querySelectorAll('[aria-describedby="side-tooltip"]').forEach(el => el.removeAttribute('aria-describedby')); }
   document.addEventListener('mouseover', e => { const el = e.target.closest?.(tipTargets); if (el) showTip(el); });
   document.addEventListener('mouseout', e => { if (e.target.closest?.(tipTargets)) hideTip(); });
   document.addEventListener('focusin', e => { const el = e.target.closest?.(tipTargets); if (el && el.matches(':focus-visible')) showTip(el); else hideTip(); });

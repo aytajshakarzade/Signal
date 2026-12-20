@@ -1470,6 +1470,7 @@ async function handleApi(req, res, url) {
   }
   if (req.method === 'GET' && path === '/api/me') {
     const user = getSessionUser(req);
+    if (!user && url.searchParams.get('optional') === '1') return json(res, 200, { ok: true, user: null });
     if (!user) return json(res, 401, { ok: false, code: 'auth_required', message: 'Hesaba daxil olmayıb.' });
     return json(res, 200, { ok: true, user: safeUser(user) });
   }
