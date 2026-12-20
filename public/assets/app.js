@@ -468,9 +468,10 @@
         const profileType = $('#auth-profile-type')?.value || 'creator';
         const referralCode = sessionStorage.getItem('signalReferralCode') || new URL(location.href).searchParams.get('ref') || '';
         const result = await api('/api/auth/register', { method: 'POST', body: JSON.stringify({ name, username, password, profileType, referralCode }) });
+        window.signalMeasure?.("sign_up");
         state.user = result.user; closeAuth(); setHeaderForUser(); await showWorkspace(); toast(`Xoş gəldin, ${result.user.name.split(/\s+/)[0]}!`);
       } else {
-        const result = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }); state.user = result.user; closeAuth(); setHeaderForUser(); await showWorkspace(); toast(`Xoş gəldin, ${result.user.name.split(/\s+/)[0]}!`);
+        const result = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }); window.signalMeasure?.("login"); state.user = result.user; closeAuth(); setHeaderForUser(); await showWorkspace(); toast(`Xoş gəldin, ${result.user.name.split(/\s+/)[0]}!`);
       }
     } catch (error) {
       setAlert(error.message || 'Xəta baş verdi.');
@@ -1344,6 +1345,7 @@
       try { agent = await api('/api/v3/mimo/agent', { method: 'POST', body: JSON.stringify({ message: clean, conversationId: state.mimoConversationId || undefined, contextId: state.mimoContextId || undefined, language: window.SignalI18n?.getLanguage?.() || 'az' }) }); }
       catch (error) { if (error.status && error.status !== 404) throw error; agent = null; }
       if (agent?.kind === 'tool') {
+        window.signalMeasure?.('mimo_use');
         state.mimoConversationId = agent.conversationId || state.mimoConversationId;
         pending?.remove(); const node = appendChatMessage('assistant', agent.reply, list); state.chatHistory.push({ role: 'assistant', content: agent.reply });
         if (node && agent.source) node.querySelector('div')?.append(makeElement('small', 'assistant-source', `Mənbə: ${agent.source.label}${agent.source.range ? ` · ${String(agent.source.range.from).slice(0, 10)} → ${String(agent.source.range.to).slice(0, 10)}` : ''}`));
@@ -1354,6 +1356,7 @@
       // A network failure is retried once with the same requestId; the server de-duplicates it so no extra credit is used.
       try { result = await api('/api/v3/mimo/chat', { method: 'POST', body: payload }); }
       catch (error) { if (error.status) throw error; result = await api('/api/v3/mimo/chat', { method: 'POST', body: payload }); }
+      window.signalMeasure?.("mimo_use");
       state.mimoConversationId = result.conversationId || state.mimoConversationId;
       const answer = String(result.reply || '').trim() || 'Bu suala cavab hazırlamaq mümkün olmadı.';
       pending?.remove(); const answerNode = appendChatMessage('assistant', answer, list); state.chatHistory.push({ role: 'assistant', content: answer });
