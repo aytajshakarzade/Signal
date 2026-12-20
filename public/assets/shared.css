@@ -44,4 +44,5 @@ body:not(.workspace-ready) #signal-chat-widget { display:none }
 :root[data-theme="light"] #landing-view :is(.field-note,.quiet-note,.lp-muted,.lp-kpis small,.lp-price span,.lp-tabs button:not(.is-selected)) { color:#544c60 }
 :root[data-theme="light"] #landing-view .lp-demo-tag { color:#7c3814 }
 :root[data-theme="light"] #landing-view .lp-mimo-avatar { color:#58397e }
-:root[data-theme="light"] #site-footer :is(a,.text-button) { color:#534660 }
+:root[data-theme="light"] #site-footer :is(a,.text-button),
+:root[data-theme="light"] #site-footer > span { color:#534660 }
