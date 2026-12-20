@@ -10,7 +10,8 @@ const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 const html = await read('public/index.html');
 const appJs = await read('public/assets/app.js');
 const mimoJs = await read('public/assets/v3-mimo.js');
-const v3css = await read('public/assets/v3.css');
+const shared = await read('public/assets/shared.css');
+const v3css = shared + '\n' + await read('public/assets/v3.css');
 const styles = await read('public/assets/styles.css');
 
 test('Mimo has exactly one entry point and one conversation DOM', () => {
@@ -64,7 +65,7 @@ test('translation table rows are well-formed', async () => {
 });
 
 test('CSS: token layer, no label-pill root cause, minimal !important in the component layer', () => {
-  for (const token of ['--s-1', '--s-4', '--s-7', '--r-md', '--fs-base', '--shadow-2', '--z-mimo', '--side-w', '--touch']) assert.match(v3css, new RegExp(`${token}:`));
+  for (const token of ['--s-1', '--s-4', '--s-7', '--r-md', '--fs-base', '--shadow-2', '--z-mimo', '--side-w', '--touch']) assert.match(shared, new RegExp(`${token}:`));
   assert.ok((v3css.match(/!important/g) || []).length <= 5, 'v3.css should win by specificity, not !important');
   assert.doesNotMatch(styles, /\.side-link\s*>\s*span\b/);
   assert.doesNotMatch(styles, /\.side-link span\b/);
