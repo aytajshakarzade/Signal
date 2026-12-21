@@ -85,7 +85,7 @@ export function englishPage(path) {
     <link rel="stylesheet" href="/assets/english.css?v=1">
     <link rel="stylesheet" href="/assets/measurement.css?v=1">
     <script defer src="/assets/measurement.js?v=1"></script>
-    ${path === '/en' ? '<link href="/assets/experience.css?v=2" rel="stylesheet"><script defer src="/assets/experience.js?v=motion2" data-art="/assets/signal-3d.js?v=1"></script>' : '<script defer src="/assets/tools.js?v=1"></script>'}<link rel="stylesheet" href="/assets/orbit.css?v=1">
+    ${path === '/en' ? '<link href="/assets/experience.css?v=3" rel="stylesheet"><script defer src="/assets/experience.js?v=journey3" data-art="/assets/signal-3d.js?v=3"></script>' : '<script defer src="/assets/tools.js?v=1"></script>'}<link rel="stylesheet" href="/assets/orbit.css?v=1">
 <script defer src="/assets/orbit.js?v=1"></script>
 </head>
     <body${path === '/en' ? ' class="ss-english"' : ''}><header>${brand}<nav><a href="/en/blog">Blog</a><a href="/en#tools">Free tools</a><a href="/?lang=az" lang="az" aria-label="Azərbaycan dili">AZ</a>${studio}</nav></header>

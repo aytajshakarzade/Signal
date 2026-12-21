@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {illustration} from './model.js';
+import {illustration,journey} from './model.js';
 
 const clamp=(v,min=0,max=1)=>Math.min(max,Math.max(min,v));
 const smooth=(a,b,p)=>{const t=clamp((p-a)/(b-a));return t*t*(3-2*t);};
@@ -16,7 +16,9 @@ export function createStudio(canvas){
   if(!context) return null;
   const renderer=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true});
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(30,1,.1,35);
-  const {turntable,mimo,stats,plan,bars,tiles,eyes,reactions,stars,beads,rings}=illustration(scene);
+  const models=illustration(scene);
+  let travel;
+  const {turntable,mimo,stats,plan,bars,tiles,eyes,reactions,stars,beads,rings}=models;
   let width=0,height=0,quality=1,late=0;
   function size(){
     width=canvas.clientWidth;
@@ -30,11 +32,17 @@ export function createStudio(canvas){
   }
   size();
   new ResizeObserver(size).observe(canvas);
-  function draw({p=0,t=0,x=0,y=0,spin=0,tilt=0,burst=0,quiet=false,elapsed=0}={}){
+  function draw({p=0,t=0,x=0,y=0,spin=0,tilt=0,burst=0,quiet=false,elapsed=0,trip,choice}={}){
     if(!width||!height)return;
     if(!quiet && quality>.68){
       late=elapsed>46?late+(elapsed>120?2:1):Math.max(0,late-1);
       if(late>=10){quality=elapsed>120||quality<1 ? .67 : .81; late=0;size();}
+    }
+    if(trip!==undefined){
+      travel ||= journey(scene,camera,models);
+      travel({trip,t,x,y,spin,tilt,burst,quiet,choice});
+      renderer.render(scene,camera);
+      return;
     }
     const first=smooth(.01,1,p),second=smooth(1,2,p);
     const mix=(a,b,c)=>a+(b-a)*first+(c-b)*second;

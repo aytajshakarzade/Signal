@@ -347,3 +347,83 @@ html[data-signal-shot="3"]:not(.ss-past) :is(#site-header,.ss-english>header) {-
   html[data-signal-shot] #home .ss-finish .ss-demo {padding:12px 15px}
   #home .ss-finish .ss-actions {gap:10px;justify-content:center}
 }
+
+/* Camera journey: viewport-sized WebGL, floating text and a scroll timeline. */
+html.journey[data-signal-shot] #landing-view>#home,html.journey .ss-english #home {
+  height:calc(var(--count)*100vh);height:calc(var(--count)*100dvh)
+}
+html.journey #home .ss-stage {
+  height:100vh;height:100dvh;
+  background:var(--sky-a);
+  background:radial-gradient(ellipse at var(--light-at) 42%,#ffffff94,transparent 63%),color-mix(in srgb,var(--sky-b) var(--sky-mix),var(--sky-a));
+  --ink3:#201632;--tint:#6622dd;--dim3:#443654;--on3:#fff;
+}
+html.journey.journey-dark #home .ss-stage {
+  background:radial-gradient(ellipse at var(--light-at) 49%,#854bed88,transparent 62%),color-mix(in srgb,var(--sky-b) var(--sky-mix),var(--sky-a));
+}
+html.journey.journey-dark #home .ss-stage,html.journey.journey-dark :is(#site-header,.ss-english>header) {
+  --ink3:white;--tint:#ccff66;--dim3:#efe7ff;--on3:#201635;color:var(--ink3)
+}
+html.journey:not(.journey-dark) :is(#site-header,.ss-english>header) {
+  --ink3:#201632;--tint:#6622dd;--dim3:#443654;--on3:#fff;color:var(--ink3)
+}
+html.journey #home .ss-stage::before {display:none}
+html.journey #home .ss-stage::after {z-index:3;inset:auto 0 0;height:3px;opacity:1;background:linear-gradient(90deg,var(--tint) var(--progress),transparent 0);pointer-events:none}
+html.journey #home .ss-space {max-width:none}
+html.journey #home .ss-visual {inset:0;width:100%;height:100%;transform:none;scale:1;transition:none}
+html.journey #home .ss-visual::before {display:none}
+html.journey #home .ss-poster {width:54%;left:auto;right:0}
+html.journey #home.reverse .ss-poster {right:auto;left:0}
+html.journey #home .ss-captions {width:43%;left:var(--ss-gutter);top:50%;height:0;display:block}
+html.journey #home.reverse .ss-captions {left:53%}
+html.journey #home .ss-copy {position:absolute;top:0;left:0;translate:0 -50%;width:100%;transform-origin:center}
+html.journey #home .ss-copy[inert] {visibility:hidden}
+html.journey #home .ss-copy:not(:first-child) h2 {font-size:min(5.35vw,10.3dvh,125px)!important;letter-spacing:-.068em!important}
+html.journey #home .ss-copy p {display:block!important;font:530 clamp(16px,1.36vw,23px)/1.52 var(--ss-font);width:94%;max-width:31em;color:var(--dim3);margin:1.2em 0 0}
+html.journey #home .journey-options {display:flex;flex-wrap:wrap;gap:9px;margin-top:24px;pointer-events:auto}
+html.journey #home .journey-options :is(button,a) {padding:12px 17px;border-radius:40px;border:1px solid color-mix(in srgb,var(--ink3) 30%,transparent);font:700 clamp(13px,1vw,18px)/1.3 var(--ss-font);color:var(--ink3);transition:background .2s}
+html.journey #home .journey-options :is([aria-pressed=true],button:hover,a:hover) {background:var(--tint);color:var(--on3);border-color:transparent}
+html.journey #home .qa {margin-top:22px;font:730 clamp(17px,1.5vw,26px)/1.25 var(--ss-font);color:var(--ink3)}
+html.journey #home .qa p {margin-top:.5em}
+html.journey #home .ss-path button {width:clamp(14px,1.64vw,40px)}
+html.journey #home .ss-start {background:var(--tint);color:var(--on3)}
+html.journey #home .ss-next svg {transform:rotate(90deg)}
+html.journey #home[data-shot="10"] .ss-next svg {transform:rotate(-90deg)}
+html.journey #home .ss-finish .ss-actions {justify-content:flex-start}
+html.journey #home .ss-finish .ss-demo {display:flex;align-items:center;gap:10px}
+@media(max-width:760px),(max-aspect-ratio:4/5) {
+  html.journey #home .ss-captions,html.journey #home.reverse .ss-captions {width:92%;left:4%;top:69%;text-align:center}
+  html.journey #home .ss-copy:not(:first-child) h2 {font-size:min(10vw,6.5dvh,64px)!important}
+  html.journey #home .ss-copy p {font-size:clamp(13px,1.85dvh,18px);margin:10px auto 0;line-height:1.36}
+  html.journey #home .ss-poster {width:96%;height:44%;inset:8% 2% auto!important}
+  html.journey #home .ss-label {margin-bottom:10px}
+  html.journey #home .journey-options,html.journey #home .ss-finish .ss-actions {margin-top:12px;gap:6px;justify-content:center}
+  html.journey #home .journey-options :is(button,a) {padding:9px 11px;font-size:12px}
+  html.journey #home .qa {margin-top:12px;font-size:15px}
+  html.journey #home .ss-path button {display:none}
+  html.journey #home .ss-path span {display:inline}
+  html.journey #home .ss-path strong:after {content:" /";opacity:.5}
+}
+@media(max-height:550px) and (min-aspect-ratio:6/5) {
+  html.journey #home .ss-captions {left:4%;width:44%;top:51%;text-align:left}
+  html.journey #home.reverse .ss-captions {left:52%}
+  html.journey #home .ss-copy:not(:first-child) h2 {font-size:min(4.3vw,8dvh)!important}
+  html.journey #home .ss-copy p {font-size:13px;margin:8px 0 0}
+  html.journey #home .ss-label {display:none}
+  html.journey #home .journey-options {justify-content:start;margin-top:8px}
+}
+
+html.journey #landing-view .journey-demo-window {
+  background:var(--ss-panel);color:var(--ss-text);border:0;border-radius:30px;box-shadow:0 18px 100px #12042659;
+  width:min(760px,94vw);padding:18px;margin:auto;max-height:90dvh;overflow:auto;overscroll-behavior:contain
+}
+html.journey #landing-view .journey-demo-window:not([open]) {display:none!important}
+html.journey #landing-view .journey-demo-window[open] {display:block!important}
+.journey-demo-window::backdrop {background:#0c0626a8;backdrop-filter:blur(12px)}
+.journey-demo-window form {display:flex;justify-content:end;margin:0 0 10px}
+.journey-demo-window form button {font:500 26px/1 var(--ss-font);border:0;background:var(--ss-wash);color:var(--ss-text);border-radius:50%;width:38px;height:38px;cursor:pointer}
+html:has(.journey-demo-window[open]) {overflow:hidden}
+html.journey #home .ss-finish .ss-demo:hover {background:var(--ink3);color:var(--on3)}
+@media(max-width:375px) {
+  html.journey #home .journey-options :is(button,a) {padding:8px;font-size:11px}
+}

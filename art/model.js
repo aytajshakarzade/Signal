@@ -241,3 +241,181 @@ export function illustration(scene){
   }
   return {turntable,mimo,stats,plan,bars,tiles,eyes,reactions,stars,beads,rings};
 }
+
+// One continuous camera track. Each stop is a physical arrangement in world space.
+export function journey(scene,camera,art) {
+  const {turntable,mimo,stats,plan,eyes,bars,tiles,reactions,rings,stars,beads}=art;
+  const stops=Array.from({length:11},()=>group(scene));
+  const torus=(parent,r,t,m,...xyz)=>mesh(parent,new T.TorusGeometry(r,t,12,80),m,...xyz);
+  const label=(parent,text,w,h,ink,...xyz)=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=512;canvas.height=256;
+    const c=canvas.getContext('2d');
+    c.fillStyle=ink;c.font='900 168px Arial';c.textAlign='center';c.textBaseline='middle';
+    c.fillText(text,256,138,480);
+    const texture=new T.CanvasTexture(canvas);
+    texture.colorSpace=T.SRGBColorSpace;
+    return mesh(parent,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false}),...xyz);
+  };
+  const tick=[];
+  const satellites=group(stops[1]);
+  const hub=stops[1];
+  disc(hub,1.01,.57,violetDeep);
+  disc(hub,.79,.15,lime,0,0,.3);
+  label(hub,'↗',1.85,1.76,'#1e102e',0,0,.39);
+  torus(hub,1.22,.04,chrome);
+  const networks=['IG','in','f','YT','♪'].map((name,i)=>{
+    const obj=group(satellites);
+    box(obj,1.2,1.2,.48,.24,[pink,coat('#297cff'),coat('#4264ff'),coat('#ff304d'),black][i]);
+    label(obj,name,1.7,1.25,'white',0,0,.25);
+    tube(obj,[[0,0,-.3],[0,0,-.8],[0,0,-1]],.025,chrome);
+    return obj;
+  });
+  torus(hub,1.94,.024,chrome).rotation.x=.48;
+  tick[1]=t=>networks.forEach((o,i)=>{
+    const a=tau*i/5+.35+.13*Math.sin(t*.6);
+    o.position.set(Math.cos(a)*1.98,Math.sin(a)*1.72,Math.sin(a)*.91);
+    o.rotation.set(.09,-.27*Math.cos(a),.1*Math.sin(a+t));
+  });
+  stats.visible=plan.visible=true;
+  stops[2].add(stats);
+  stats.rotation.set(.24,-.38,-.09);
+  tick[2]=(t,phase)=>bars.forEach((o,i)=>o.scale.y=.15+.85*Math.min(1,phase*1.9-i*.09)+.045*Math.sin(2*t+i));
+  const conversation=stops[3];
+  const bubbles=[0,1].map(i=>{
+    const g=group(conversation,i?1.14:-1.1,i?-.97:1.1,.46);
+    box(g,2.23,.86,.31,.15,i?lime:ivory);
+    for(let j=0;j<3;j++)ball(g,.115,i?iris:violetDeep,(j-1)*.46,0,.16);
+    g.rotation.z=i?.13:-.13;return g;
+  });
+  tick[3]=t=>bubbles.forEach((g,i)=>g.children.slice(1).forEach((b,j)=>b.position.y=.1*Math.sin(t*4-j*1.2+i)));
+  const movie=stops[4];
+  box(movie,3.75,2.42,.56,.23,iris,0,-.28);
+  box(movie,3.51,2.17,.13,.06,violet,0,-.28,.29);
+  const play=group(movie,0,-.18,.47);player(play);play.scale.setScalar(1.28);
+  box(movie,3,.084,.07,.03,lilac,0,-1.08,.39);
+  const scrub=ball(movie,.12,lime,0,-1.08,.46);
+  const hinge=group(movie,-1.83,1,.09);
+  box(hinge,3.75,.55,.47,.095,black,1.83);
+  for(let i=0;i<6;i++)box(hinge,.29,.5,.07,.03,ivory,.28+i*.61,0,.24).rotation.z=-.45;
+  movie.rotation.set(.12,-.34,-.13);
+  tick[4]=(t,phase)=>{hinge.rotation.z=.18+.15*Math.sin(t*2)+.5*(1-phase);scrub.position.x=1.36*Math.sin(t*.9);};
+  stops[5].add(plan);plan.rotation.set(.16,.34,-.13);
+  tick[5]=t=>tiles.forEach((o,i)=>o.position.z=.253+.18*Math.max(0,Math.sin(t*2.2-i*.89))**4);
+  const people=[violet,lime,coral].map((m,i)=>{
+    const g=group(stops[6],(i-1)*1.46,i===1?.25:-.2,i===1?.65:-.52);
+    box(g,1.8,2.38,.25,.12,m);
+    ball(g,.45,i===1?iris:ivory,0,.34,.17);
+    ball(g,.69,i===1?iris:ivory,0,-.53,.14).scale.set(1,.53,.3);
+    box(g,.82,.08,.1,.04,chrome,0,.97,.1);
+    g.rotation.y=(1-i)*.38;return g;
+  });
+  tick[6]=(t,phase)=>people.forEach((g,i)=>{g.position.y=(i===1?.25:-.2)+.13*Math.sin(t*1.3+i*2);g.rotation.z=(1-i)*(.21+.48*(1-phase));});
+  const lab=stops[7];
+  const page=group(lab,-.31,.05,-.18);
+  box(page,2.55,3.3,.35,.17,ivory);
+  for(let i=0;i<6;i++)box(page,i%3===2?1.1:1.9,.12,.11,.055,i%3===0?violet:iris,i%3===2?-.4:0,1.04-.41*i,.16);
+  page.rotation.set(.1,-.35,-.13);
+  const lens=group(lab,.66,.22,.67);
+  torus(lens,.85,.14,chrome);torus(lens,.73,.074,lime);
+  box(lens,.33,1.55,.36,.16,violetDeep,0,-1.56).rotation.z=.01;
+  lens.rotation.set(.1,.2,.7);
+  tick[7]=t=>{lens.position.x=.5+.54*Math.sin(t*.92);lens.position.y=.07+.38*Math.cos(t*1.3);};
+  const cards=[lilac,violetDeep,lime].map((m,i)=>{
+    const g=group(stops[8]);
+    box(g,2.91,1.96,.18,.09,m);
+    box(g,.5,.36,.06,.03,chrome,-.94,.42,.12);
+    label(g,['$0','$9','$19'][i],1.92,1,i===1?'white':'#24163d',.48,-.31,.11);
+    for(let j=0;j<2;j++)disc(g,.18,.05,j?pink:ivory,.85+.21*j,.48,.12);
+    return g;
+  });
+  let quietFrame=false;
+  tick[8]=(t,phase,choice)=>{
+    const focus=choice;
+    cards.forEach((o,i)=>{
+      const d=i-focus;
+      const side=d===0?0:(d===1||d===-2?1:-1);
+      const k=quietFrame?1:.19;
+      o.position.lerp(new T.Vector3(side*.85,side*.92+.08*Math.sin(t+i),side===0?.77:-.53),k);
+      o.rotation.set(.19,-.28,side*.35+.08);
+    });
+  };
+  const ask=group(stops[9]);chat(ask);ask.scale.setScalar(2.34);ask.rotation.set(.1,.32,.14);
+  const question=group(ask,.53,.61,.16);
+  disc(question,.39,.15,violetDeep);
+  label(question,'?',.94,.7,'white',0,0,.086);
+  tick[9]=t=>question.position.y=.63+.08*Math.sin(1.8*t);
+  const finish=stops[10];
+  for(let i=0;i<3;i++)torus(finish,1.84+.31*i,.075-i*.017,[lime,chrome,violet][i],0,0,-.8-i*.25);
+  tick[10]=t=>finish.children.forEach((o,i)=>o.rotation.set(.43*Math.sin(t*.61+i),.5*Math.cos(t*.65+i),t*.29));
+  const gates=Array.from({length:10},(_,i)=>{
+    const g=group(scene,0,0,-i*10-1.8);
+    torus(g,3.62,.052,chrome);
+    torus(g,3.85,.11,[violet,lime,coral][i%3]);
+    return g;
+  });
+  // The camera passes through a different ring between each pair of rooms.
+  return function travel({trip:p,t,x,y,spin,tilt,burst,quiet,choice=1}){
+    quietFrame=quiet;
+    const portrait=matchMedia('(max-width:760px),(max-aspect-ratio:4/5)').matches&&!matchMedia('(max-height:550px) and (min-aspect-ratio:6/5)').matches;
+    camera.fov=36;
+    camera.position.set(0,0,10-p*10);
+    camera.updateProjectionMatrix();
+    const aspect=camera.aspect;
+    const size=portrait?Math.min(.61,aspect*.94):Math.min(1.13,aspect*.519);
+    const offset=portrait?0:aspect*1.48;
+    const lift=portrait?1.28:0;
+    const closest=Math.round(p);
+    const move=quiet?0:Math.sin(t*1.18)*.074;
+    const jump=Math.sin(burst*pi);
+    const side=i=>i%2?-1:1;
+    const mount=(item,i)=>{
+      const d=i-p, s=side(i);
+      const leave=Math.max(0,-d);
+      const near=Math.max(0,1-Math.abs(d)*1.48);
+      item.visible=d>-.72&&d<.92;
+      if(!item.visible)return;
+      item.position.set(s*(offset*near+leave*leave*11)+x*.15,lift*near+move-3*leave*leave,-i*10);
+      item.rotation.set(.06+y*.26+tilt+d*.36,spin+.32*x+d*1.78,.26*d+.24*move,'ZXY');
+      item.scale.setScalar(size*(1+.1*jump)*Math.min(1,near*2.9+.012));
+      if(item!==turntable)tick[i]?.(t,Math.max(.3,near),choice);
+    };
+    stops.forEach(mount);
+    const heroIndex=p<1.5?0:p<6?3:10;
+    mount(turntable,heroIndex);
+    mimo.scale.setScalar(heroIndex===3 ? .78 : 1);
+    mimo.rotation.set(-.1,side(heroIndex)*-.39,-.13-jump*.19);
+    eyes.forEach(e=>e.scale.y=quiet?1:1-.95*Math.max(0,Math.cos(1.65*t+2))**120);
+    gates.forEach((g,i)=>{
+      const d=i+.5-p;
+      g.visible=Math.abs(d)<.42;
+
+      g.rotation.set(.28*Math.cos(i),.19*Math.sin(i),t*.22);
+      g.scale.setScalar(1.7-1.24*Math.max(0,1-Math.abs(d)*2.4));
+    });
+    const container=stops[closest];
+    const layer=closest===0||closest===10?turntable:container;
+    const intensity=Math.max(0,1-Math.abs(p-closest)*2);
+    rings.visible=closest!==10;
+    rings.position.copy(layer.position);rings.scale.setScalar(size*intensity);
+    rings.rotation.set(.13,move,.38*p+.1*t);
+    const placeAround=(o,i,n,r,depth)=>{
+      const a=i*tau/n+.58+.12*Math.sin(t*.78)+p*.87;
+      o.position.copy(layer.position);
+      o.position.x+=Math.cos(a)*r*size;
+      o.position.y+=Math.sin(a)*r*.81*size;
+      o.position.z+=Math.sin(a*2+t*.48)*depth*size;
+      o.rotation.set(.16,.42*Math.sin(i+t)+p*pi*2,.21*Math.cos(a+t));
+    };
+    reactions.forEach((o,i)=>{
+      placeAround(o,i,4,2.53,.94);
+      o.scale.setScalar((closest===0||closest===10 ? .79 : .42)*size*intensity);
+      o.visible=closest!==1;
+    });
+    [...stars,...beads].forEach((o,i)=>{
+      placeAround(o,i,17,2.67+(i%4)*.26,1.5);
+      if(!o.userData.base)o.userData.base=o.scale.x;
+      o.scale.setScalar(o.userData.base*size*intensity);
+    });
+  };
+}
