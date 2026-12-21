@@ -53,7 +53,9 @@ export function blogPage(page) {
   <link rel="stylesheet" href="/assets/english.css?v=1">
   <link rel="stylesheet" href="/assets/blog.css?v=1">
   <link rel="stylesheet" href="/assets/measurement.css?v=1">
-  <script defer src="/assets/measurement.js?v=1"></script></head><body>
+  <script defer src="/assets/measurement.js?v=1"></script><link rel="stylesheet" href="/assets/orbit.css?v=1">
+<script defer src="/assets/orbit.js?v=1"></script>
+</head><body>
   <header><a class="brand" href="${home}"><img src="/assets/favicon.svg" width="35" height="35" alt="">signal<span>/</span>studio</a>
   <nav><a href="${page.root}">${en?'Blog':'Bloq'}</a><a href="${page.alternate}" lang="${en?'az':'en'}">${en?'AZ':'EN'}</a>
   <a class="action" href="${en?'/en#tools':'/predictor'}">${en?'Free tools':'Mətn auditi'} ↗</a></nav></header>

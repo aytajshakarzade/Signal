@@ -1,0 +1,205 @@
+/* Signal Studio · shared material, typography and illustrations */
+:root {
+  --orbit-font:Studio,'DM Sans',system-ui,sans-serif;
+  --paper:#f6f5fc; --panel:#fff; --tone:#211a37; --dim:#635c77;
+  --edge:#e5e1f1; --tint:#efe9ff; --violet:#6d36e7;
+  --depth:0 10px 28px -16px #41347c30,0 2px 4px #39215d06;
+  --sky:radial-gradient(ellipse at 72% -40%,#fff9,transparent 65%),linear-gradient(110deg,#ede4ff,#dfccff 66%,#c8bbff);
+}
+:root[data-theme=dark] {
+  --paper:#130e23; --panel:#241c38; --tone:#faf8ff; --dim:#ccc4de;
+  --edge:#403553; --tint:#342653; --violet:#bd9aff;
+  --depth:0 12px 30px -14px #07031388;
+  --sky:radial-gradient(ellipse at 74% 30%,#7945c0aa,transparent 55%),linear-gradient(110deg,#312051,#48287b);
+}
+.orbit-model {
+  position:relative; display:block; background:transparent!important; border:0!important;
+  padding:0!important; margin:0!important; box-shadow:none!important; color:inherit;
+  cursor:grab; touch-action:pan-y; isolation:isolate; min-width:0; min-height:0;
+  opacity:1!important; border-radius:50%; transition:transform .35s ease;
+}
+.orbit-model:disabled {cursor:default}
+.orbit-model:focus-visible {outline:3px solid var(--violet);outline-offset:-6px}
+.orbit-model img,.orbit-model canvas {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:contain;
+  pointer-events:none; filter:drop-shadow(0 12px 8px #34148324)
+}
+.orbit-model.rendering img {visibility:hidden}
+.orbit-model:not(:disabled):hover {transform:scale(1.04)}
+.orbit-model::before,.orbit-model::after {
+  content:""; position:absolute; inset:27% -4%; border:1px solid #9662fb55;
+  border-radius:50%; transform:rotate(-14deg); z-index:-1; pointer-events:none;
+}
+.orbit-model::after {transform:rotate(13deg);border-color:#ffffff87}
+body.in-workspace::before {display:none}
+body.in-workspace,#workspace-view,#workspace-view .workspace-main {
+  background:var(--paper)!important; color:var(--tone); font-family:var(--orbit-font)!important;
+}
+#workspace-view :is(h1,h2,h3,h4,strong,.brand,.side-link,.btn,input,select,textarea,button,.kpi-card strong),
+#auth-modal :is(h2,.brand,button,input,select),#auth-modal .auth-modal,#signal-chat-panel {
+  font-family:var(--orbit-font)!important;
+}
+#workspace-view :is(h2,h3,h4),#auth-modal h2 {letter-spacing:-.045em!important;color:var(--tone)}
+#workspace-view #sidebar {
+  background:var(--panel)!important; border-color:var(--edge)!important;
+  box-shadow:6px 0 28px #2d175406;
+}
+#workspace-view .sidebar-nav-scroll {scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+#workspace-view .side-link {border-radius:15px!important; color:var(--dim); transition:background .2s,color .2s}
+#workspace-view .side-link:hover {background:var(--tint)!important;color:var(--violet)!important}
+#workspace-view .side-link.is-active {
+  background:linear-gradient(140deg,#8950fa,#6123d5)!important; color:white!important;
+  box-shadow:inset 0 1px 2px #fff6,0 5px 12px #6123d52e!important;
+}
+#workspace-view .side-link.is-active svg {color:inherit!important}
+#workspace-view .brand-mark,#auth-modal .brand-mark {
+  background:#cbff56!important;color:#201733!important;box-shadow:inset 0 -3px 5px #739e172e!important;border-radius:30%!important
+}
+#workspace-view .workspace-topbar {
+  background:var(--paper)!important; border:0!important; padding:0!important;
+  min-height:50px; margin:0 0 22px!important; backdrop-filter:none!important;
+}
+#workspace-view .workspace-page {padding:0!important}
+#workspace-view .workspace-topbar #workspace-title {margin:0!important}
+#workspace-view .workspace-topbar .language-switch {background:var(--tint)!important;border-radius:30px!important}
+#workspace-view .workspace-topbar :is(.theme-toggle,.notif-button,.account-trigger) {border-radius:30px!important}
+#workspace-view .workspace-topbar .language-switch [aria-pressed=true] {background:var(--tone)!important;color:var(--panel)!important;border-radius:30px}
+#workspace-view .workspace-topbar:not([data-section=overview]),#workspace-view .overview-welcome {
+  position:relative!important;top:auto!important;display:flex;align-items:center;
+  background:var(--sky)!important; border:1px solid var(--edge)!important;
+  border-radius:30px!important; min-height:204px; padding:30px 3.5%!important;
+  box-shadow:var(--depth)!important; gap:16px;
+}
+#workspace-view .workspace-topbar[data-pose="1"] {
+  background:radial-gradient(ellipse at 62% 90%,#7041bc,transparent 56%),linear-gradient(120deg,#201637,#3b2467)!important;
+}
+#workspace-view .workspace-topbar[data-pose="1"] #workspace-title {color:white!important}
+:root:not([data-theme=dark]) #workspace-view .workspace-topbar[data-pose="2"] {
+  background:linear-gradient(115deg,#ecffe2,#c7f5e9 60%,#c9dbff)!important
+}
+#workspace-view .overview-welcome {flex-direction:column;align-items:flex-start;justify-content:center;padding-right:40%!important;margin-bottom:22px!important}
+#workspace-view .overview-welcome-copy::before,#workspace-view .workspace-topbar:not([data-section=overview]) .workspace-title-text::before {
+  content:"✦  SIGNAL STUDIO"; display:block; font-size:11px; letter-spacing:.17em;
+  line-height:1.5; font-weight:800; color:var(--violet);margin-bottom:10px
+}
+#workspace-view .workspace-topbar[data-pose="1"] .workspace-title-text::before {color:#ceff5d}
+#workspace-view #overview-greeting,#workspace-view .workspace-topbar:not([data-section=overview]) #workspace-title {
+  font-size:clamp(32px,3.45vw,62px)!important;line-height:1.1!important;letter-spacing:-.065em!important;
+  overflow-wrap:anywhere;white-space:normal!important;max-height:none!important;
+}
+#workspace-view .workspace-topbar:not([data-section=overview]) .workspace-title-area {flex:1;min-width:0}
+#workspace-view .workspace-topbar .orbit-model {order:1;flex:0 0 28%;height:198px;margin-block:-28px!important}
+#workspace-view .workspace-topbar .topbar-user {order:2}
+#workspace-view .overview-welcome .orbit-model {position:absolute;right:5%;top:-6%;width:34%;height:112%}
+#workspace-view :is(.workspace-card,.kpi-card,.result-card,.v3-card,.billing-plan-card,.buddy-settings-card),
+#activity-notice:not(.hidden),#signal-chat-panel {
+  background:var(--panel)!important;border:1px solid var(--edge)!important;border-radius:24px!important;box-shadow:var(--depth)!important
+}
+#workspace-view .kpi-card {position:relative;overflow:hidden;transition:transform .25s}
+#workspace-view .kpi-card::after {
+  content:"";position:absolute;right:18px;top:18px;width:22px;height:22px;border-radius:50%;
+  background:radial-gradient(circle at 30% 22%,#fff,var(--ball,#985eff) 40%,#392064 110%); box-shadow:0 5px 6px #39206424
+}
+#workspace-view .kpi-card::before {display:none!important}
+#workspace-view .kpi-card:nth-child(2) {--ball:#c6fa42}
+#workspace-view .kpi-card:nth-child(3) {--ball:#ff509f}
+#workspace-view .kpi-card:nth-child(4) {--ball:#59d8fc}
+#workspace-view .kpi-card strong {letter-spacing:-.055em!important;color:var(--tone)!important}
+#workspace-view :is(.page-description,.kpi-label,.kpi-card small){color:var(--dim)!important}
+#workspace-view :is(textarea,select,input:not([type=checkbox],[type=radio],[type=range],[type=color])),#auth-modal :is(input,select) {
+  border-radius:13px!important; border-color:var(--edge)!important; background:var(--paper)!important;color:var(--tone)!important
+}
+#workspace-view :is(input,select,textarea):focus,#auth-modal input:focus {border-color:var(--violet)!important;box-shadow:0 0 0 3px var(--tint)!important}
+#workspace-view .btn,#auth-modal .btn {border-radius:40px!important}
+#workspace-view .btn-primary,#auth-modal .btn-primary,#signal-chat-launcher {
+  background:linear-gradient(120deg,#783ded,#5e23d6)!important; color:#fff!important;
+  border:0!important;box-shadow:inset 0 2px 2px #fff3,0 5px 12px #6023da24!important
+}
+#workspace-view .overview-welcome .btn-primary {background:#211936!important;color:white!important}
+#workspace-view .studio-orbit {display:none}
+#auth-modal {background:#170f3799!important;backdrop-filter:blur(12px)}
+#auth-modal .auth-modal {
+  background:radial-gradient(ellipse 85% 230px at 100% 0%,var(--tint),transparent),var(--panel)!important;
+  border:1px solid var(--edge)!important;border-radius:30px!important;box-shadow:0 30px 90px #10092d55!important
+}
+#auth-modal .modal-brand::after {content:"";width:84px;height:64px;background:url(mimo-0.webp) center/contain no-repeat}
+
+#landing-view .lp-split {
+  width:calc(100% - 2 * var(--ss-gutter));max-width:1580px;margin-inline:auto;background:var(--sky);border-radius:36px;margin-block:28px;padding:4%!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr);gap:3%;
+}
+#landing-view .lp-split .orbit-model {grid-column:2;grid-row:1;width:100%;aspect-ratio:1}
+#landing-view .lp-split .lp-checks {grid-column:3}
+#landing-view .lp-split .lp-checks li {border-color:#8469b63d;background:transparent}
+#landing-view #predictor .lp-head,body:not(:has(#app)) main .intro,.ss-english .guide {position:relative;padding-right:32%;text-align:left}
+#landing-view #predictor .orbit-model,main .intro .orbit-model,.ss-english .guide .orbit-model {position:absolute;right:0;top:0;width:30%;height:100%}
+body:not(:has(#app)):not(.ss-english) {font-family:var(--orbit-font);background:var(--paper);--ink:var(--tone);--purple:var(--violet);--soft:var(--tint)}
+body:not(:has(#app)) main .intro,.ss-english .guide {background:var(--sky);border-radius:32px;padding:5% 35% 5% 5%;margin-block:34px}
+body:not(:has(#app)) :is(.library>a,.directory a,form,.output,.card) {border-radius:22px;box-shadow:var(--depth)}
+@media(max-width:1120px) {
+  #workspace-view .workspace-topbar:not([data-section=overview]) {flex-wrap:wrap;padding:18px 24px!important}
+  #workspace-view .workspace-topbar:not([data-section=overview]) .topbar-user {order:-1;flex-basis:100%;justify-content:flex-end}
+  #workspace-view .workspace-topbar .orbit-model {height:145px;margin-block:-14px!important}
+}
+@media(max-width:850px) {
+  #landing-view .lp-split {display:flex;flex-direction:column;gap:14px;padding:7%!important}
+  #landing-view .lp-split .orbit-model {width:min(230px,80%);align-self:center;order:-1}
+  #landing-view .lp-split .lp-checks {width:100%}
+
+  #workspace-view .workspace-topbar:not([data-section=overview]) {min-height:116px;padding:16px!important;gap:8px}
+  #workspace-view .workspace-topbar:not([data-section=overview]) .workspace-title-text::before {display:none}
+  #workspace-view .workspace-topbar .orbit-model {height:110px;flex-basis:30%}
+  #workspace-view .overview-welcome {min-height:165px;padding:20px!important}
+  #workspace-view .overview-welcome-copy {max-width:63%}
+  #workspace-view .overview-welcome .orbit-model {right:1%;width:36%;height:90%;top:5%}
+  #workspace-view #overview-greeting,#workspace-view .workspace-topbar:not([data-section=overview]) #workspace-title {font-size:clamp(21px,4vw,32px)!important}
+  #workspace-view .kpi-card::after {width:14px;height:14px;right:10px;top:10px}
+}
+@media(max-width:650px) {
+  #workspace-view .workspace-topbar:not([data-section=overview]) {display:grid;grid-template-columns:minmax(0,1fr) 30%;border-radius:22px!important}
+  #workspace-view .workspace-topbar:not([data-section=overview]) .workspace-title-area {grid-row:1;grid-column:1}
+  #workspace-view .workspace-topbar .orbit-model {grid-row:1;grid-column:2;width:100%;max-width:145px;height:98px;margin-block:-8px!important}
+  #workspace-view .workspace-topbar:not([data-section=overview]) .topbar-user {grid-row:2;grid-column:1/-1;justify-content:space-between;width:100%;gap:4px}
+  #workspace-view .overview-welcome-actions {max-width:68%}
+  body:not(:has(#app)) main .intro,.ss-english .guide,#landing-view #predictor .lp-head {padding:22px}
+  #landing-view #predictor .orbit-model,main .intro .orbit-model,.ss-english .guide .orbit-model {position:relative;width:100%;height:150px}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+  #workspace-view .kpi-card:hover {transform:translateY(-4px)}
+}
+
+#workspace-view .workspace-topbar :is(.theme-toggle,.mobile-menu) {background:var(--panel)!important;color:var(--tone)!important}
+#workspace-view .workspace-topbar .workspace-title-text {min-width:0;overflow:visible}
+#workspace-view .kpi-card::after {opacity:1!important}
+#landing-view #signal-approach {background:linear-gradient(120deg,#291944,#50348b);color:white}
+#landing-view #signal-approach :is(.lp-head h2,.lp-head p,.lp-checks li) {color:#fbfaff!important}
+#landing-view #signal-approach .lp-kicker {color:#cdfa64!important}
+:root:not([data-theme=dark]) #landing-view #calendar-feature {background:linear-gradient(125deg,#ecffe2,#c7f5e9,#d9e3ff)}
+html[data-public-page] body:not(.in-workspace) {background:var(--paper)!important}
+html[data-public-page]:not([data-public-page=home]) #site-header {background:var(--paper)!important}
+#landing-view #predictor .lp-head {max-width:none;background:var(--sky);padding:4% 37% 4% 5%;border-radius:30px}
+#landing-view #predictor .orbit-model {right:4%}
+#landing-view #predictor :is(.panel,.result-card) {background:var(--panel)!important;box-shadow:var(--depth);border-radius:23px;border-color:var(--edge)}
+#landing-view #predictor :is(button,h3,label,textarea,select) {font-family:var(--orbit-font)!important}
+@media(max-width:650px) {
+  #landing-view #predictor .lp-head {padding:22px}
+  #landing-view #predictor .orbit-model {right:0}
+  #workspace-view .workspace-topbar:not([data-section=overview]) {padding:12px!important}
+  #workspace-view .workspace-topbar .workspace-language-switch {min-width:0;flex-shrink:1}
+  #workspace-view .workspace-topbar .workspace-language-switch button {min-width:30px!important;padding-inline:5px!important}
+}
+
+#landing-view :is(.lp-feature-grid,.lp-step-grid,.lp-pricing) h3,body:not(:has(#app)) main :is(h1,h2,h3) {
+  font-family:var(--orbit-font)!important;letter-spacing:-.045em;font-weight:750
+}
+#landing-view :is(#features,#how) .lp-head:has(.orbit-model) {
+  max-width:none;position:relative;padding-right:35%;min-height:200px
+}
+#landing-view :is(#features,#how) .orbit-model {position:absolute;inset:0 0 0 auto;width:32%;height:100%}
+@media(max-width:650px){
+  #landing-view :is(#features,#how) .lp-head:has(.orbit-model) {padding:0}
+  #landing-view :is(#features,#how) .orbit-model {position:relative;width:100%;height:190px}
+}
+@media(max-width:365px) {
+  #workspace-view .workspace-topbar:not([data-section=overview]) #workspace-title {font-size:17px!important}
+}
