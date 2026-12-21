@@ -19,7 +19,7 @@
 <script defer src="/assets/languages.js?v=1"></script>
 <script defer src="/assets/measurement.js?v=1"></script>
 <link rel="stylesheet" href="/assets/measurement.css?v=1"/>
-<script defer="" src="/assets/app.js?v=v62"></script>
+<script defer="" src="/assets/app.js?v=v65"></script>
 <meta data-workspace-script="/assets/v3.js?v=v62"/>
 <meta data-workspace-script="/assets/v3-mimo.js?v=v62"/>
 <meta data-workspace-script="/assets/v3-insights.js?v=v62"/>
@@ -28,24 +28,43 @@
 <meta data-workspace-style="/assets/admin.css?v=v64"/>
 <script defer="" src="/assets/interactions.js?v=v62"></script>
 <link href="/assets/landing.css?v=v62" rel="stylesheet"/>
+<link href="/assets/experience.css?v=1" rel="stylesheet"/>
+<script defer src="/assets/experience.js?v=1" data-art="/assets/signal-3d.js?v=1"></script>
 </head>
 <body>
 <div aria-hidden="true" class="scroll-progress"><span id="scroll-progress-bar"></span></div>
 <div class="app-shell" id="app">
 <header class="site-header" id="site-header">
-<a aria-label="Signal Studio ana səhifə" class="brand" href="/"><span class="brand-mark">↗</span><span>signal<span class="brand-slash">/</span>studio</span></a>
+<a aria-label="Signal Studio ana səhifə" class="brand" href="/"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="21" height="21"><path d="M5 19 19 5M6 5h13v13"/></svg></span><span>signal<span class="brand-slash">/</span>studio</span></a>
 <button aria-expanded="false" aria-label="Menyunu aç" class="icon-button mobile-nav-toggle" id="mobile-nav-toggle" type="button">☰</button>
 <nav aria-label="Əsas menyu" class="main-nav" id="main-navigation"><a data-route-link="how" href="/how-it-works">Necə işləyir?</a><a data-route-link="features" href="/features">Mimo AI</a><a href="/#pricing">Qiymətlər</a><a href="/#faq">FAQ</a><a href="/blog" data-no-translate>Bloq</a><a data-route-link="predictor" href="/predictor">Mətn auditi</a><div aria-label="Language / Dil" class="language-switch mobile-language-switch" role="group"><button aria-label="Azərbaycan dili" data-language="az" type="button">AZ</button><button aria-label="English" data-language="en" type="button">EN</button><button aria-label="Русский язык" data-language="ru" type="button">RU</button></div></nav>
-<div class="header-actions"><div aria-label="Language / Dil" class="language-switch" role="group"><button aria-label="Azərbaycan dili" data-language="az" type="button">AZ</button><button aria-label="English" data-language="en" type="button">EN</button><button aria-label="Русский язык" data-language="ru" type="button">RU</button></div><button aria-label="Qaranlıq rejimə keç" class="theme-toggle" data-theme-toggle="" title="Görünüşü dəyiş" type="button">☾ <span>Qaranlıq rejim</span></button><button class="btn btn-quiet btn-small" data-auth="login">Daxil ol</button><button class="btn btn-primary btn-small" data-auth="register">Pulsuz başla <span>↗</span></button></div>
+<div class="header-actions"><div aria-label="Language / Dil" class="language-switch" role="group"><button aria-label="Azərbaycan dili" data-language="az" type="button">AZ</button><button aria-label="English" data-language="en" type="button">EN</button><button aria-label="Русский язык" data-language="ru" type="button">RU</button></div><button aria-label="Qaranlıq rejimə keç" class="theme-toggle" data-theme-toggle="" title="Görünüşü dəyiş" type="button">☾ <span>Qaranlıq rejim</span></button><button class="btn btn-quiet btn-small" data-auth="login">Daxil ol</button><button class="btn btn-primary btn-small" data-auth="register">Pulsuz başla</button></div>
 </header>
 <main id="landing-view" class="lp">
-<section class="lp-hero" id="home">
-<div class="lp-hero-copy">
-
-<h1>Bu həftə <span class="lp-accent">nə paylaşaq?</span></h1>
-<p class="lp-lead">Paylaşımlarının nəticələrinə bax, Mimo ilə növbəti ideyanı seç və kontent təqvimində yerini ayır.</p>
-<div class="lp-actions"><button class="btn btn-primary btn-large" data-auth="register" type="button">Pulsuz başla <span>↗</span></button><a class="btn btn-outline btn-large" href="/how-it-works">Necə işləyir?</a></div>
-
+<section class="ss-story" id="home">
+<div class="ss-stage">
+<div class="ss-space">
+<div class="ss-visual">
+<img class="ss-poster" src="/assets/mimo-0.webp" width="1280" height="1024" fetchpriority="high" alt=""/>
+<canvas class="ss-art" aria-hidden="true"></canvas>
+</div>
+<div class="ss-captions">
+<div class="ss-copy" data-no-translate>
+<div class="ss-label"><i></i><span data-copy="studio">Sosial media studiyası</span></div>
+<h1><span data-copy="week">Bu həftə</span> <em data-copy="share">nə paylaşaq?</em></h1>
+<p data-copy="intro">Paylaşımlarının nəticələrinə bax, Mimo ilə növbəti ideyanı seç və kontent təqvimində yerini ayır.</p>
+<div class="ss-actions"><button class="ss-start" data-auth="register" type="button"><span data-copy="start">Pulsuz başla</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4M4 4h12v12"/></svg></button><a class="ss-demo" href="#demo"><i></i><span data-copy="demo">Demoya bax</span></a></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="lp-section ss-product" id="demo">
+<div class="lp-head" data-no-translate>
+<div class="ss-label"><i></i><span data-copy="preview">İnteraktiv demo</span></div>
+<h2 data-copy="demoTitle">Mimo nə görür?</h2>
+<p data-copy="demoBody">Nümunə hesabın nəticələrini araşdır. Mimo-nun təklif etdiyi mövzuya və həftəlik plana bax.</p>
+<a class="ss-jump" href="/predictor"><span data-copy="audit">Mətnini sına</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 16 16 4M4 4h12v12"/></svg></a>
 </div>
 <div class="lp-preview" aria-label="Məhsul önizləməsi (demo data)">
 <div class="lp-window">

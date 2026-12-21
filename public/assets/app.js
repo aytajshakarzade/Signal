@@ -168,7 +168,8 @@
   function formatPercent(value) { return Number.isFinite(Number(value)) ? `${percentFormat.format(Number(value))}%` : '—'; }
   function safeDate(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date); }
   function setHeaderForUser() {
-    $$('[data-auth="register"]').forEach(button => { if (!button.dataset.label) button.dataset.label = button.textContent.trim(); button.textContent = state.user ? 'İş məkanım ↗' : button.dataset.label; });
+    // The tour owns its localized, illustrated CTA. It is hidden in the workspace.
+    $$('[data-auth="register"]').forEach(button => { if (button.querySelector('[data-copy]')) return; if (!button.dataset.label) button.dataset.label = button.textContent.trim(); button.textContent = state.user ? 'İş məkanım ↗' : button.dataset.label; });
     $$('[data-auth="login"]').forEach(button => { button.textContent = state.user ? 'Hesabım' : 'Daxil ol'; });
   }
   let workspaceModules;

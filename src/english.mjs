@@ -18,7 +18,7 @@ const tools = [
   [check, 'AI Caption Checker', 'Check the opening, readability and call to action before you publish.', 'Review a draft']
 ];
 const brand = '<a class="brand" href="/en"><img src="/assets/favicon.svg" width="35" height="35" alt="">signal<span>/</span>studio</a>';
-const studio = '<a class="action" href="/?lang=en">Open Signal Studio ↗</a>';
+const studio = '<a class="action" href="/?lang=en">Open Signal Studio</a>';
 
 function directory(path) {
   return `<section class="directory" id="tools"><h2>${path === '/en' ? 'Free social media tools' : 'Try another tool'}</h2>
@@ -27,10 +27,15 @@ function directory(path) {
 }
 
 function home() {
-  return `<section class="hero"><div><small>Social media analytics &amp; planning</small>
+  return `<section class="ss-story" id="home"><div class="ss-stage"><div class="ss-space">
+    <div class="ss-visual"><img class="ss-poster" src="/assets/mimo-0.webp" width="1280" height="1024" fetchpriority="high" alt=""><canvas class="ss-art" aria-hidden="true"></canvas></div>
+    <div class="ss-captions"><div class="ss-copy"><div class="ss-label"><i></i>Social media studio</div>
     <h1>What should you <em>post next?</em></h1>
-    <p>Use your last week of posts to plan the next one. Mimo, your AI assistant, helps you compare formats, find promising topics and draft a weekly calendar.</p>
-    <div class="row">${studio}<a href="#tools">Explore free tools ↓</a></div></div>
+    <p>Use last week’s posts to plan the next ones. Mimo, your AI assistant, helps you compare formats, find promising topics and draft a weekly calendar.</p>
+    <div class="ss-actions"><a class="ss-start" href="/?lang=en">Open Signal Studio</a><a class="ss-demo" href="#tools">Free tools</a></div></div></div>
+    </div></div></section>
+    <section class="hero" id="demo"><div><small>Social media analytics &amp; planning</small><h2>See what your audience saves</h2>
+    <p>Compare the results of two formats. Mimo uses those differences to suggest a new post for your calendar.</p></div>
     <aside class="sample"><small>Sample week · Instagram</small><h2>Which format earned more saves?</h2>
     <p>Average saves per post</p>
     <div class="bar">Carousels <b>24</b></div><div class="bar short">Reels <b>9</b></div>
@@ -80,8 +85,8 @@ export function englishPage(path) {
     <link rel="stylesheet" href="/assets/english.css?v=1">
     <link rel="stylesheet" href="/assets/measurement.css?v=1">
     <script defer src="/assets/measurement.js?v=1"></script>
-    ${path === '/en' ? '' : '<script defer src="/assets/tools.js?v=1"></script>'}</head>
-    <body><header>${brand}<nav><a href="/en/blog">Blog</a><a href="/en#tools">Free tools</a><a href="/?lang=az" lang="az" aria-label="Azərbaycan dili">AZ</a>${studio}</nav></header>
+    ${path === '/en' ? '<link href="/assets/experience.css?v=1" rel="stylesheet"><script defer src="/assets/experience.js?v=1" data-art="/assets/signal-3d.js?v=1"></script>' : '<script defer src="/assets/tools.js?v=1"></script>'}</head>
+    <body${path === '/en' ? ' class="ss-english"' : ''}><header>${brand}<nav><a href="/en/blog">Blog</a><a href="/en#tools">Free tools</a><a href="/?lang=az" lang="az" aria-label="Azərbaycan dili">AZ</a>${studio}</nav></header>
     <main>${path === '/en' ? home() : tool(path)}</main>
     <footer>${brand}<button data-ga-settings>Google Analytics</button>${studio}</footer>
     <aside id="ga-choice" hidden aria-label="Google Analytics"><strong>Google Analytics</strong><p></p><button value="no"></button><button value="yes"></button></aside>

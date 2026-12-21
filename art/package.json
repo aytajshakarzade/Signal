@@ -1,0 +1,7 @@
+{
+  "name":"signal-illustrations",
+  "private":true,
+  "type":"module",
+  "scripts":{"build":"node build.mjs"},
+  "devDependencies":{"three":"0.180.0","esbuild":"0.25.11","@fontsource-variable/manrope":"5.2.8"}
+}

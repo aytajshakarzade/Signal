@@ -21,7 +21,8 @@ export function renderPage(html, path) {
   if (entry) html = blogPage(entry);
   else if (english) html = englishPage(path);
   const url = origin + path;
-  const image = origin + (english ? '/assets/english-preview.png' : '/assets/signal-preview.png');
+  const image = origin + (path === '/' ? '/assets/mimo-az.jpg' : path === '/en' ? '/assets/mimo-en.jpg' :
+    english ? '/assets/english-preview.png' : '/assets/signal-preview.png');
   const website = { '@type': 'WebSite', '@id': origin + '/#website', name: 'Signal Studio', url: origin + '/' };
   const graph = [website, { '@type': 'WebPage', name: title, description, url,
     inLanguage: english ? 'en' : 'az', isPartOf: { '@id': website['@id'] } }];
@@ -52,7 +53,8 @@ export function renderPage(html, path) {
       'og:type': entry?.data ? 'article' : 'website', 'og:site_name': 'Signal Studio', 'og:locale': english ? 'en_US' : 'az_AZ',
       'og:url': url, 'og:title': title, 'og:description': description,
       'og:image': image, 'og:image:width': '1200', 'og:image:height': '630',
-      'og:image:alt': english ? 'Signal Studio — Free social media tools' : 'Signal Studio — Bu həftə nə paylaşaq?',
+      'og:image:alt': path === '/' ? 'Qulaqlıqlı Mimo və Signal Studio paylaşım planı' :
+        path === '/en' ? 'Mimo wearing headphones, with the Signal Studio weekly planning prompt' : english ? 'Signal Studio — Free social media tools' : 'Signal Studio — Bu həftə nə paylaşaq?',
       'twitter:card': 'summary_large_image', 'twitter:title': title,
       'twitter:description': description, 'twitter:image': image
     }).map(([key, value]) => `<meta ${key.startsWith('og:') ? 'property' : 'name'}="${key}" content="${escape(value)}"/>`),
