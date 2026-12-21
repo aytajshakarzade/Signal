@@ -296,7 +296,7 @@
       { view: 'rewards', target: '#view-rewards .reward-total', title: '9. Dəvətlər və mükafatlar', body: 'Şəxsi dəvət keçidini paylaş, təsdiqlənmiş dəvətlərini izlə və qaydalara uyğun xallar topla.' },
       { view: 'settings', target: '#view-settings .settings-profile-grid', title: '10. Hesab tənzimləmələri', body: 'Hesab məlumatlarına və bağlantıların vəziyyətinə bax. Məxfi giriş açarları iş məkanında göstərilmir.' },
       { view: 'billing', target: '#view-billing .billing-plan-grid', title: '11. Plan və ödəniş', body: 'Pulsuz, Go və Pro planlarının fərqini müqayisə et. Ödənişi yalnız Stripe-ın təhlükəsiz səhifəsində test rejimindən başlayaraq yoxla.' },
-      { view: 'overview', target: '#signal-chat-launcher', title: '12. Köməkçi həmişə yanındadır', body: 'Sağ aşağı küncdəki düymə ilə süni intellekt köməkçisini istənilən səhifədən aça bilərsən. Mətn, video ssenarisi, ideya və planlar barədə sual ver.' },
+      { view: 'overview', target: '#signal-chat-launcher', title: '12. Köməkçi həmişə yanındadır', body: 'Mimo düyməsi ilə süni intellekt köməkçisini istənilən səhifədən aça bilərsən. Mətn, video ssenarisi, ideya və planlar barədə sual ver.' },
       { view: 'overview', target: '#view-overview .overview-welcome', title: 'Hazırsan! 🎉', body: 'Tur tamamlandı. İstənilən bölməyə soldakı menyudan keçə bilərsən. Bu tur həmin hesab üçün bir dəfə göstəriləcək.' }
     ]
   };
@@ -1382,6 +1382,16 @@
       </button>
       <section class="mimo-panel hidden" id="signal-chat-panel" role="dialog" aria-modal="false" aria-label="Mimo AI"></section>`;
     document.body.append(widget);
+    // Keep the dialog outside the header. Move just its trigger so it never covers mobile forms.
+    const compact = matchMedia('(max-width: 760px)');
+    const trigger = widget.querySelector('#signal-chat-launcher');
+    const accountMenu = document.querySelector('.topbar-user .account-menu');
+    function placeAssistantTrigger() {
+      if (compact.matches && accountMenu) accountMenu.before(trigger);
+      else widget.prepend(trigger);
+    }
+    compact.addEventListener('change', placeAssistantTrigger);
+    placeAssistantTrigger();
     syncBuddyUI();
     // Open/close/minimize/expand behaviour lives in v3-mimo.js (window.SignalMimo).
     $('#signal-chat-launcher').addEventListener('click', () => { if (window.SignalMimo) window.SignalMimo.toggle(); });

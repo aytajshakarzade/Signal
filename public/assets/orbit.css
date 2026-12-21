@@ -495,3 +495,88 @@ html[data-public-page]:not([data-public-page=home]) #site-header {background:var
   #workspace-view[data-room] .v4-cmp:only-child .v4-cmp-row strong {font-size:clamp(16px,1.5vw,25px);letter-spacing:-.05em}
 }
 #workspace-view[data-room] .room-model:focus-visible {outline:3px solid #ceff62}
+
+/* Compact navigation: one title row, one action row, clear of the page content. */
+@media(max-width:760px) {
+  #workspace-view[data-room] .workspace-topbar,
+  #workspace-view[data-room] .workspace-topbar:not([data-section=overview]) {
+    display:grid!important;grid-template-columns:minmax(0,1fr) min(25%,108px);
+    align-items:center;gap:10px 6px;overflow:visible;z-index:25
+  }
+  #workspace-view[data-room] .workspace-topbar:not([data-section=overview]) {
+    padding:10px 12px 12px!important;border-radius:22px!important
+  }
+  #workspace-view[data-room] .workspace-topbar .workspace-title-area {
+    grid-area:1/1/2/2;align-self:center!important;align-items:center!important;gap:10px;max-width:100%;min-width:0
+  }
+  #workspace-view[data-room] .workspace-topbar[data-section=overview] .workspace-title-area {grid-column:1/-1}
+  #workspace-view[data-room] #mobile-menu {
+    display:grid!important;place-items:center;padding:0;flex:0 0 42px;margin:0;
+    width:42px;height:42px;min-width:42px;min-height:42px;border-radius:14px!important
+  }
+  #workspace-view[data-room] .workspace-topbar .workspace-title-text::before {display:none!important}
+  #workspace-view[data-room] .workspace-topbar .workspace-title-text {flex:1}
+  #workspace-view[data-room] .workspace-topbar:not([data-section=overview]) #workspace-title {
+    font-size:clamp(16px,4.9vw,24px)!important;line-height:1.13!important;text-wrap:balance
+  }
+  #workspace-view[data-room] .workspace-topbar:not([data-section=overview]) .room-model {
+    grid-area:1/2/2/3;justify-self:end;margin:0!important;width:100%;height:auto;aspect-ratio:1.12;
+    min-height:54px;max-height:76px;max-width:100px
+  }
+  #workspace-view[data-room] .workspace-topbar .topbar-user {
+    --hit:clamp(38px,11.4vw,44px);
+    position:relative;display:flex!important;grid-area:2/1/3/-1;order:0;flex-flow:row nowrap!important;
+    width:100%;max-width:100%;min-width:0;justify-content:flex-end!important;align-items:center;
+    gap:clamp(4px,1.45vw,10px);padding:0;margin:0;overflow:visible
+  }
+  #workspace-view[data-room] .topbar-user .workspace-language-switch {
+    flex:0 1 132px!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
+    min-width:0!important;gap:0!important;margin:0 auto 0 0;padding:3px!important;box-sizing:border-box;
+    height:var(--hit)!important;min-height:var(--hit)!important;align-items:stretch
+  }
+  #workspace-view[data-room] .topbar-user .workspace-language-switch button {
+    width:100%!important;min-width:0!important;height:100%!important;min-height:0!important;
+    padding:0!important;font-size:11px;display:grid;place-items:center;line-height:1
+  }
+  #workspace-view[data-room] .topbar-user :is(.workspace-theme-toggle,.notif-wrap,.account-menu,#signal-chat-launcher,#notif-button,#user-avatar) {
+    order:0!important;width:var(--hit)!important;height:var(--hit)!important;min-width:var(--hit)!important;
+    min-height:var(--hit)!important;flex:0 0 var(--hit);margin:0!important;padding:0!important;box-sizing:border-box
+  }
+  #workspace-view[data-room] .topbar-user :is(.workspace-theme-toggle,#signal-chat-launcher,#notif-button,#user-avatar) {
+    display:grid;place-items:center;border-radius:50%!important;line-height:1
+  }
+  #workspace-view[data-room] .workspace-theme-toggle span,#workspace-view[data-room] .mimo-launcher-copy {display:none!important}
+  #workspace-view[data-room] #signal-chat-launcher .mimo-launcher-avatar {width:calc(var(--hit) - 6px);height:calc(var(--hit) - 6px)}
+  #workspace-view[data-room] #signal-chat-launcher .mimo-star {scale:1}
+  #workspace-view[data-room] .topbar-user .notif-wrap {position:static}
+  #workspace-view[data-room] .topbar-user #notif-panel {
+    position:absolute;inset:calc(100% + 10px) 0 auto auto;width:min(100%,360px);
+    max-height:55dvh;overflow:auto;z-index:5
+  }
+  #workspace-view[data-room] .topbar-user .account-menu .v3-menu-panel {
+    position:absolute;right:0;left:auto;top:calc(100% + 10px);bottom:auto
+  }
+  #workspace-view[data-room] #sidebar .side-link {
+    display:flex;align-items:center;gap:12px;padding:0 12px!important;min-height:46px
+  }
+  #workspace-view[data-room] #sidebar .side-icon {flex:0 0 32px;width:32px;height:32px;margin:0}
+  #workspace-view[data-room] #sidebar .side-icon canvas {width:36px;height:36px}
+  #workspace-view[data-room] .overview-welcome .room-model {width:35%;right:2%;top:50%;translate:0 -50%;height:auto;aspect-ratio:1}
+  #workspace-view[data-room] .overview-welcome .room-model canvas {inset:0;width:100%;height:100%}
+  #workspace-view[data-room] .overview-welcome .overview-welcome-actions {max-width:62%;min-width:0}
+  #workspace-view[data-room] .overview-welcome-actions .btn {
+    max-width:100%;width:auto!important;padding-inline:14px;white-space:normal;height:auto;line-height:1.25
+  }
+  #workspace-view[data-room] .overview-kpis .kpi-card .facet {right:10px;top:10px}
+  #workspace-view[data-room] .overview-kpis .kpi-card .facet canvas {width:38px;height:38px}
+  #workspace-view[data-room] .overview-kpis .kpi-card .kpi-label {padding-right:32px;overflow-wrap:anywhere}
+  #workspace-view[data-room] .workspace-page .facet:not(.kpi-card .facet) {margin-inline:2px 10px!important}
+}
+@media(max-width:350px){
+  #workspace-view[data-room] .workspace-topbar .topbar-user {--hit:37px;gap:3px}
+  #workspace-view[data-room] .workspace-topbar:not([data-section=overview]) {padding-inline:6px!important}
+  #workspace-view[data-room] .topbar-user .workspace-language-switch {padding:2px!important}
+  #workspace-view[data-room] .topbar-user .workspace-language-switch button {font-size:10px}
+  #workspace-view[data-room] .lab-steps button {font-size:11px!important;padding-inline:5px!important}
+  #workspace-view[data-room] .overview-welcome .overview-welcome-actions .btn {font-size:12px;padding-inline:9px}
+}

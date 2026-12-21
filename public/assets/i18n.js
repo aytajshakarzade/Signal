@@ -281,7 +281,7 @@
     ["11. Plan və ödəniş", "11. Plans and billing", "11. Тарифы и оплата"],
     ["Pulsuz, Go və Pro planlarının fərqini müqayisə et. Ödənişi yalnız Stripe-ın təhlükəsiz səhifəsində test rejimindən başlayaraq yoxla.", "Compare Free, Go, and Pro plans. Test checkout first and only on Stripe's secure payment page.", "Сравни тарифы Free, Go и Pro. Сначала проверяй оплату в тестовом режиме и только на защищённой странице Stripe."],
     ["12. Köməkçi həmişə yanındadır", "12. Your assistant is always nearby", "12. Помощник всегда рядом"],
-    ["Sağ aşağı küncdəki düymə ilə süni intellekt köməkçisini istənilən səhifədən aça bilərsən. Mətn, video ssenarisi, ideya və planlar barədə sual ver.", "Open the AI assistant from any page using the button in the bottom-right corner. Ask about copy, video scripts, ideas, and plans.", "Открывай ИИ-помощника на любой странице с помощью кнопки в правом нижнем углу. Спрашивай о текстах, сценариях, идеях и планах."],
+    ["Mimo düyməsi ilə süni intellekt köməkçisini istənilən səhifədən aça bilərsən. Mətn, video ssenarisi, ideya və planlar barədə sual ver.", "Open the AI assistant from any page using the Mimo button. Ask about copy, video scripts, ideas, and plans.", "Открывай ИИ-помощника на любой странице кнопкой Мимо. Спрашивай о текстах, сценариях, идеях и планах."],
     ["Hazırsan! 🎉", "You're all set! 🎉", "Всё готово! 🎉"],
     ["Tur tamamlandı. İstənilən bölməyə soldakı menyudan keçə bilərsən. Bu tur həmin hesab üçün bir dəfə göstəriləcək.", "Tour complete. Use the left menu to visit any section. This tour will only appear once for this account.", "Тур завершён. Переходи к разделам через меню слева. Для этого аккаунта тур появится только один раз."],
     ["Növbəti ↗", "Next ↗", "Далее ↗"],
