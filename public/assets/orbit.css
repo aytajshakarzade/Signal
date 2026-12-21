@@ -301,3 +301,197 @@ html[data-public-page]:not([data-public-page=home]) #site-header {background:var
 @media(prefers-reduced-motion:reduce){
   #workspace-view [data-depth],#workspace-view .kpi-card:hover {transition:none!important;transform:none!important}
 }
+
+/* Section palettes and spatial navigation */
+#workspace-view[data-room] {
+  --haze:color-mix(in srgb,var(--room) 14%,var(--paper));
+  --frost:color-mix(in srgb,var(--panel) 90%,transparent);
+  --room-shadow:color-mix(in srgb,var(--room) 18%,transparent);
+  isolation:isolate;background:var(--paper)!important;
+}
+#workspace-view[data-room] .workspace-main {background:none!important;padding-top:18px}
+.room-sky {
+  z-index:-1;position:fixed;inset:0;pointer-events:none;overflow:hidden;
+  background:radial-gradient(ellipse at 65% 1%,color-mix(in srgb,var(--glint) 33%,transparent),transparent 54%),
+    radial-gradient(ellipse at 0% 45%,var(--haze),transparent 70%),linear-gradient(155deg,var(--haze),var(--paper) 75%);
+}
+.room-sky::after {
+  content:"";position:absolute;inset:-25%;
+  background-image:linear-gradient(to right,var(--room) 1px,transparent 1px),linear-gradient(var(--room) 1px,transparent 1px);
+  background-size:64px 64px;opacity:.085;transform:perspective(780px) rotateX(50deg) rotateZ(-12deg);
+  mask-image:linear-gradient(transparent 12%,black 63%,transparent);
+}
+.room-sky i {
+  position:absolute;width:26vw;aspect-ratio:1;border-radius:50%;right:-14vw;top:15%;
+  background:radial-gradient(circle at 32% 20%,white,var(--glint) 9%,var(--room) 60%,#140932);
+  box-shadow:inset -15px -15px 28px #28106130,inset 10px 8px 22px #ffffff6b;opacity:.68;
+}
+.room-sky i:nth-child(2){left:-6vw;top:62%;width:20vw}
+.room-sky i:nth-child(3){right:31%;top:-11vw;width:15vw}
+.room-sky i:nth-child(4),.room-sky i:nth-child(5){top:9%;width:80vw;right:-7vw;border:1px solid var(--room);background:none;box-shadow:none;opacity:.21;transform:rotate(-22deg) scaleY(.32)}
+.room-sky i:nth-child(5){top:-24%;transform:rotate(32deg) scaleY(.44)}
+#workspace-view:is([data-room=lab],[data-room=connections],[data-room=admin],[data-room=reports]) .room-sky::after {transform:perspective(620px) rotateX(46deg);background-size:46px 46px}
+#workspace-view:is([data-room=studio],[data-room=brand],[data-room=library],[data-room=calendar]) .room-sky i:nth-child(-n+3) {border-radius:24%;transform:rotate(32deg)}
+#workspace-view:is([data-room=trends],[data-room=billing],[data-room=settings]) .room-sky i:nth-child(-n+3) {mask-image:radial-gradient(transparent 43%,#000 44%)}
+#workspace-view[data-room] #sidebar {
+  background:color-mix(in srgb,var(--panel) 93%,var(--haze))!important;
+  box-shadow:6px 0 32px #2110460e!important;border-right:1px solid var(--panel)!important
+}
+#workspace-view[data-room] .side-link {border-radius:16px!important;overflow:visible}
+#workspace-view[data-room] .side-link.is-active {background:var(--tone)!important;color:var(--panel)!important;box-shadow:0 4px 0 var(--room),0 8px 18px var(--room-shadow)!important}
+#workspace-view[data-room] .side-link.is-active .side-link-label {color:inherit!important}
+#workspace-view[data-room] .side-link.floating:not(.is-active) {background:color-mix(in srgb,var(--glaze) 15%,var(--panel))!important}
+#workspace-view[data-room] :is(.side-icon,.facet):has(canvas){
+  display:inline-grid!important;place-items:center;position:relative;
+  overflow:visible!important;background:none!important;box-shadow:none!important;border:none!important;transform:none!important
+}
+#workspace-view[data-room] :is(.side-icon,.facet):has(canvas)>:is(svg,img) {display:none!important}
+#workspace-view[data-room] :is(.side-icon,.facet) canvas {
+  display:block;pointer-events:none;position:absolute;top:50%;left:50%;translate:-50% -50%;width:45px;height:45px;
+  max-width:none;max-height:none;filter:drop-shadow(0 4px 2px #35147326);transition:scale .25s
+}
+#workspace-view[data-room] .side-icon canvas {width:40px;height:40px}
+#workspace-view[data-room] .side-link:hover .side-icon canvas {scale:1.22}
+#workspace-view[data-room] .workspace-topbar {
+  background:transparent!important;box-shadow:none!important;position:relative!important;top:0!important;border:0!important;
+  margin-bottom:14px!important;min-height:50px
+}
+#workspace-view[data-room] .workspace-topbar:not([data-section=overview]),#workspace-view[data-room] .overview-welcome {
+  background:linear-gradient(114deg,color-mix(in srgb,var(--room) 78%,#180942),#150d34 110%)!important;
+  color:white!important;border:1px solid #ffffff49!important;box-shadow:inset 0 1px 2px #fff3,0 8px 26px var(--room-shadow)!important;
+  isolation:isolate;border-radius:28px!important
+}
+#workspace-view[data-room] .workspace-topbar:not([data-section=overview])::before,#workspace-view[data-room] .overview-welcome::before {
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:radial-gradient(ellipse at 62% 53%,color-mix(in srgb,var(--glint) 46%,transparent),transparent 49%),
+    repeating-radial-gradient(ellipse at 62% 140%,transparent 0 33px,#ffffff1f 34px,transparent 35px 55px)
+}
+#workspace-view[data-room] .workspace-topbar:not([data-section=overview]) #workspace-title,#workspace-view[data-room] #overview-greeting {color:white!important}
+#workspace-view[data-room] .workspace-topbar:not([data-section=overview]) .workspace-title-text::before,#workspace-view[data-room] .overview-welcome-copy::before {color:#e0ff89!important}
+#workspace-view[data-room] .overview-welcome .btn-primary {background:#d5ff72!important;color:#201638!important;box-shadow:0 3px 0 #8bb634!important}
+#workspace-view[data-room] .room-model {touch-action:pan-y pinch-zoom;cursor:grab}
+#workspace-view[data-room] .room-model:active {cursor:grabbing}
+#workspace-view[data-room] .room-model::before {inset:28% 1%;border-color:#ffffff65;transform:rotate(-17deg)}
+#workspace-view[data-room] .room-model::after {inset:33% 4%;border-color:#ffffff42}
+#workspace-view[data-room] .room-model canvas {filter:drop-shadow(0 14px 9px #1905345c)}
+#workspace-view[data-room] .workspace-topbar:not([data-section=overview]) .room-model {height:180px;min-width:0}
+#workspace-view[data-room] .workspace-page :is(.workspace-card,.kpi-card,.result-card,.buddy-settings-card,.v3-card,.billing-plan-card)[data-depth] {
+  background:radial-gradient(ellipse 340px 160px at var(--light-x,95%) var(--light-y,0%),color-mix(in srgb,var(--glaze) 10%,transparent),transparent),var(--frost)!important;
+  border:1px solid color-mix(in srgb,var(--panel) 75%,var(--glint))!important;
+  box-shadow:0 4px 0 color-mix(in srgb,var(--room) 12%,var(--panel)),0 14px 30px -19px var(--room-shadow)!important;
+  border-radius:22px!important
+}
+#workspace-view[data-room] .workspace-page .workspace-card[data-depth] {padding:clamp(16px,1.6vw,26px)}
+#workspace-view[data-room] .workspace-page [data-depth].floating {
+  box-shadow:0 5px 0 color-mix(in srgb,var(--glaze) 35%,var(--panel)),0 16px 28px -13px var(--room-shadow)!important
+}
+#workspace-view[data-room] .workspace-page .overview-kpis .kpi-card {
+  min-height:134px;padding:16px!important;margin:0!important;gap:4px;cursor:pointer;justify-content:center;
+}
+#workspace-view[data-room] .overview-kpis .kpi-card .facet {position:absolute;right:13px;top:13px;margin:0!important;width:52px;height:52px}
+#workspace-view[data-room] .overview-kpis .facet canvas {width:74px;height:74px}
+#workspace-view[data-room] .overview-kpis .kpi-card:hover .facet canvas {scale:1.13}
+#workspace-view[data-room] .overview-kpis .kpi-label {padding-right:56px}
+#workspace-view[data-room] .overview-kpis .kpi-card strong {font-size:clamp(21px,2vw,35px)!important;line-height:1.23!important;padding-top:8px}
+#workspace-view[data-room] .overview-kpis .kpi-card:nth-child(3) strong {font-size:clamp(18px,1.65vw,30px)!important}
+#workspace-view[data-room] .overview-kpis .kpi-card small {padding:0}
+#workspace-view[data-room] .overview-kpis .kpi-card::after {
+  display:block!important;content:"↗";width:auto;height:auto;top:auto;bottom:10px;right:14px;background:none;box-shadow:none;color:var(--glaze);font-size:19px
+}
+#workspace-view[data-room] #v3-onboarding .onboarding-steps {row-gap:6px;margin-block:0}
+#workspace-view[data-room] #view-overview .card-heading {margin-bottom:10px}
+#workspace-view[data-room] #view-overview .v4-next-empty p {margin:5px 0}
+#workspace-view[data-room] #view-overview :is(.overview-card,.v4-next) h2 {font-size:clamp(18px,1.6vw,25px)!important}
+#workspace-view[data-room] .v4-chart {isolation:isolate}
+#workspace-view[data-room] .v4-chart canvas {pointer-events:none;position:absolute;inset:30px 0 0;width:100%;height:calc(100% - 30px);z-index:-1}
+#workspace-view[data-room] .plotted .prism {visibility:hidden}
+#workspace-view[data-room] .plotted .chart-zone.picked {fill:#ad67ff0e;stroke:#a681ed;stroke-width:.65}
+#workspace-view[data-room] .plotted .chart-zone:focus-visible {stroke-width:2}
+#workspace-view[data-room] .v4-chart .chart-readout {box-shadow:0 3px 0 var(--edge)}
+@media(min-width:1040px){
+  #workspace-view[data-room] #view-overview.is-active {
+    display:grid!important;grid-template-columns:minmax(0,1.26fr) minmax(0,1fr);gap:18px;align-items:stretch
+  }
+  #workspace-view[data-room] #view-overview>* {grid-column:1/-1;margin:0!important;min-width:0}
+  #workspace-view[data-room] #view-overview .overview-welcome {grid-column:1;padding:22px 44% 22px 6%!important;min-height:221px}
+  #workspace-view[data-room] #overview-greeting {font-size:clamp(29px,2.65vw,50px)!important}
+  #workspace-view[data-room] .overview-welcome .room-model {width:47%;right:0;top:0;height:100%}
+  #workspace-view[data-room] #view-overview #v4-next {grid-column:2}
+  #workspace-view[data-room] #view-overview .overview-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  #workspace-view[data-room] .overview-grid .overview-card {margin:0!important}
+  #workspace-view[data-room] #activity-notice {padding:10px 18px!important}
+  #workspace-view[data-room] #activity-notice .btn {min-height:36px}
+}
+@media(max-width:1039px){
+  #workspace-view[data-room] .overview-welcome {margin-bottom:14px!important}
+  #workspace-view[data-room] #view-overview .overview-kpis {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #workspace-view[data-room] .workspace-topbar:not([data-section=overview]) .room-model {height:134px}
+}
+@media(max-width:760px){
+  #workspace-view[data-room] .workspace-topbar:not([data-section=overview]) .room-model {height:104px}
+  #workspace-view[data-room] .overview-welcome .room-model {height:100%;top:0;right:0;width:39%}
+  #workspace-view[data-room] .overview-kpis .kpi-card .facet {width:30px;height:30px;top:10px;right:8px}
+  #workspace-view[data-room] .overview-kpis .facet canvas {width:46px;height:46px}
+  #workspace-view[data-room] .overview-kpis .kpi-label {padding-right:29px;font-size:11px}
+  #workspace-view[data-room] .workspace-page .overview-kpis .kpi-card {padding:12px!important;min-height:112px}
+  #workspace-view[data-room] .overview-kpis .kpi-card small {font-size:10px;max-width:88%}
+  #workspace-view[data-room] .overview-kpis .kpi-card::after {bottom:6px;right:9px;font-size:15px}
+  #workspace-view[data-room] .workspace-page :is(.workspace-card,.kpi-card,.result-card)[data-depth] {border-radius:18px!important}
+  #workspace-view[data-room] .workspace-main {padding-top:12px}
+  #workspace-view[data-room] .facet canvas {width:36px;height:36px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #workspace-view[data-room] .room-model::after {animation:room-orbit 15s ease-in-out infinite alternate}
+  #workspace-view[data-room] .room-model:hover canvas {scale:1.04}
+  #workspace-view[data-room] .room-sky i:nth-child(-n+3) {animation:room-drift 10s ease-in-out infinite alternate}
+}
+@keyframes room-drift {to{translate:0 25px;rotate:16deg}}
+@keyframes room-orbit {to{transform:rotate(-18deg) scale(.9)}}
+
+.room-sky canvas {position:absolute;inset:-4%;width:108%;height:108%;max-width:none;object-fit:cover;opacity:.34;transition:translate .42s ease-out;mask-image:linear-gradient(90deg,#0009,#0002 26%,#0002 70%,#000)}
+.room-sky i:nth-child(-n+3){opacity:.4}
+#workspace-view[data-room] #view-overview #v3-onboarding {padding:13px 22px!important}
+#workspace-view[data-room] #v3-onboarding .card-heading {display:flex;align-items:center;gap:16px}
+#workspace-view[data-room] #v3-onboarding.steps-folded .card-heading {margin:0!important}
+#workspace-view[data-room] #v3-onboarding.steps-folded .onboarding-steps li:not(.is-next) {display:none}
+#workspace-view[data-room] #v3-onboarding.steps-folded .onboarding-steps {display:block;max-width:240px;flex:1}
+#workspace-view[data-room] #v3-onboarding.steps-folded {display:flex;align-items:center;gap:18px}
+#workspace-view[data-room] #v3-onboarding .card-heading {flex:1}
+#workspace-view[data-room] #onboarding-title {font-size:19px!important;margin:0}
+#workspace-view[data-room] #v3-onboarding .card-heading::after {
+  content:"";flex:1;height:8px;border-radius:18px;
+  background:linear-gradient(to right,var(--room) var(--done),var(--edge) var(--done));box-shadow:inset 0 2px 2px #1b095420
+}
+#workspace-view[data-room] .steps-toggle {order:3;cursor:pointer;background:var(--tint);color:var(--tone);font-size:24px;border:0;border-radius:50%;width:34px;height:34px;line-height:1}
+#workspace-view[data-room] .steps-toggle:hover {background:var(--tone);color:var(--panel)}
+#workspace-view[data-room] #v3-onboarding.hidden {display:none!important}
+#workspace-view[data-room] .workspace-page .v4-next-empty {display:grid;grid-template-columns:1fr;gap:6px}
+#workspace-view[data-room] .workspace-page .v4-next-empty button {justify-self:start}
+#workspace-view[data-room] .workspace-page .v4-next-empty p {margin:0;line-height:1.44}
+#workspace-view[data-room] .workspace-page .v4-next-empty .quiet-note {font-size:12px}
+#workspace-view[data-room] .overview-welcome .room-model {overflow:visible}
+#workspace-view[data-room] .overview-welcome .room-model canvas {width:110%;height:110%;max-width:none;inset:-5%}
+#workspace-view[data-room] .room-model:disabled {cursor:default}
+@media(max-width:800px) {
+  #workspace-view[data-room] #v3-onboarding.steps-folded {display:block}
+  #workspace-view[data-room] #v3-onboarding .card-heading {gap:8px}
+  #workspace-view[data-room] #v3-onboarding.steps-folded .onboarding-steps {margin-top:10px;max-width:none}
+  #workspace-view[data-room] #view-overview #v3-onboarding {padding:12px!important}
+  #workspace-view[data-room] #onboarding-title {font-size:16px!important}
+}
+@media(prefers-reduced-motion:reduce){.room-sky canvas {transition:none}}
+
+#workspace-view[data-room] .studio-hero {display:none!important}
+#workspace-view[data-room] .v4-cmp-grid {grid-template-columns:repeat(auto-fit,minmax(min(248px,100%),1fr))}
+#workspace-view[data-room] .v4-cmp {border-radius:17px;padding:14px 18px;color:var(--tone)}
+#workspace-view[data-room] .v4-cmp-row strong {font-variant-numeric:tabular-nums}
+#workspace-view[data-room] .workspace-page .v4-chart {height:clamp(190px,25vh,300px)}
+#workspace-view[data-room] .v4-chart .v4-dot {vector-effect:non-scaling-stroke;stroke-width:2}
+#workspace-view[data-room] .v4-chart .v4-line {vector-effect:non-scaling-stroke}
+@media(min-width:990px) {
+  #workspace-view[data-room] .v4-cmp:only-child {grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px}
+  #workspace-view[data-room] .v4-cmp:only-child>:is(b,small){grid-column:1/-1}
+  #workspace-view[data-room] .v4-cmp:only-child .v4-cmp-row {padding:5px 0}
+  #workspace-view[data-room] .v4-cmp:only-child .v4-cmp-row strong {font-size:clamp(16px,1.5vw,25px);letter-spacing:-.05em}
+}
+#workspace-view[data-room] .room-model:focus-visible {outline:3px solid #ceff62}

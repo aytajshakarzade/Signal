@@ -306,6 +306,7 @@
     const dots = pts.map(p => `<circle cx="${p.split(',')[0]}" cy="${p.split(',')[1]}" r="3" class="v4-dot"/>`).join('');
     const svg = h('div', { class: 'v4-chart', role: 'img', 'aria-label': `${platform}: ${t('həftəlik paylaşım sayı (sütun) və median ER (xətt)')}` });
     svg.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${paint}"><stop stop-color="#aa80ff"/><stop offset="1" stop-color="#7133ee"/></linearGradient></defs><line x1="${P}" y1="${H - P}" x2="${W - P}" y2="${H - P}" class="v4-axis"/>${bars}${line}${dots}<text x="${P}" y="${H - 6}" class="v4-tick">${series[0].weekStart}</text><text x="${W - P}" y="${H - 6}" text-anchor="end" class="v4-tick">${series.at(-1).weekStart}</text></svg>`;
+    svg.dataset.levels=JSON.stringify(series.map(s=>s.posts/maxPosts*(H-P*2)));
     const chart = svg.querySelector('svg');
     chart.removeAttribute('aria-hidden');
     svg.setAttribute('role','group');

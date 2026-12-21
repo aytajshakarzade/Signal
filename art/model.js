@@ -419,3 +419,5 @@ export function journey(scene,camera,art) {
     });
   };
 }
+
+export {group,box,mesh,ball,disc,tube,arrow,coat,chart,calendar,player,chat,heart,check,shine};

@@ -97,3 +97,5 @@ export function createStudio(canvas){
   draw();
   return draw;
 }
+
+export {createWorkspace} from './rooms.js';
