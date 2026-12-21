@@ -309,3 +309,41 @@ html.ss-past #site-header:not(.hidden){backdrop-filter:blur(16px)!important}
   #demo .lp-tabs button{font-size:12px;line-height:1.25;padding:7px 3px;white-space:normal}
   #demo .lp-tabs button.is-selected{background:color-mix(in srgb,var(--ss-accent) 8%,transparent);border-radius:10px 10px 0 0}
 }
+
+/* The story is the default route. Deep links still open the complete resource pages. */
+html[data-signal-shot] #landing-view>.ss-story,html[data-signal-shot] .ss-english .ss-story {height:400vh;height:400svh}
+.tour-only #landing-view>section:not(.ss-story),.tour-only #site-footer,
+.tour-only .ss-english main>:not(.ss-story),.tour-only .ss-english>footer,
+html[data-signal-shot] #site-header .header-actions [data-auth],
+html[data-signal-shot] .ss-english>header .action,
+html[data-signal-shot] #home .ss-copy p,
+html[data-signal-shot] #home .ss-copy:not(.ss-finish) .ss-actions {display:none!important}
+html[data-signal-shot] #site-header .header-actions {margin-left:auto}
+html[data-signal-shot] #home .ss-finish .ss-demo {
+  padding:15px 24px;border:1px solid currentColor;border-radius:60px;color:var(--ink3)
+}
+#home .ss-finish .ss-demo svg {width:17px}
+#home .ss-finish .ss-demo:hover {background:var(--ink3);color:var(--on3)}
+#home[data-shot="3"] .ss-next svg {transform:rotate(-90deg)}
+#home[data-shot="3"] .ss-stage {background:radial-gradient(ellipse at 72% 50%,#8453de,transparent 53%),linear-gradient(135deg,#161027,#39205d);--ink3:white;--dim3:white;--tint:#caff66;--on3:#221635}
+#home[data-shot="3"] .ss-start {background:#caff66;color:#1f1630}
+html[data-signal-shot="3"]:not(.ss-past) :is(#site-header,.ss-english>header) {--ink3:white;--tint:#caff66;--dim3:white;--on3:#221635}
+#home .ss-stage {perspective:1400px}
+#home .ss-captions {perspective:850px}
+#home .ss-copy {transform-origin:0 50%}
+@media(prefers-reduced-motion:no-preference){
+  #home .ss-next b {animation:drift-next 2.2s ease-in-out infinite}
+  #home .ss-visual {transition:scale .65s cubic-bezier(.2,.75,.24,1)}
+  #home .ss-copy {transition:opacity .16s ease-out}
+  #home[data-shot="3"] .ss-visual {scale:1.035}
+  #home:has(.ss-motion[aria-pressed=true]) .ss-next b {animation:none}
+}
+@keyframes drift-next {50%{translate:0 6px}}
+@media(max-width:760px) {
+  #home .ss-path {gap:2px}
+  #home .ss-path button {width:15px}
+  #home .ss-path strong {margin-right:3px}
+  #home .ss-path span {margin-left:4px}
+  html[data-signal-shot] #home .ss-finish .ss-demo {padding:12px 15px}
+  #home .ss-finish .ss-actions {gap:10px;justify-content:center}
+}

@@ -9,6 +9,7 @@
   const profileLabels = { creator: 'Məzmun müəllifi', company: 'Özəl şirkət', agency: 'Marketinq agentliyi', personal_brand: 'Şəxsi brend', freelancer: 'Sərbəst mütəxəssis' };
 
   function buddyAvatarSvg(avatar) {
+    if (avatar === '⭐') return '<img class="buddy-svg mimo-star" src="/assets/mimo-star.svg" alt="">';
     const themes = {
       '🦊': { base: '#ef9b4b', dark: '#60354b', inner: '#ffd2a8', muzzle: '#fff6e9', blush: '#f3a2a1', bg: '#f3eaff', accent: '#8d69c3', kind: 'fox' },
       '🐱': { base: '#ce8ebe', dark: '#503b5e', inner: '#f4c7e6', muzzle: '#fff4fb', blush: '#eca7ce', bg: '#f9eafa', accent: '#9669c7', kind: 'cat' },
@@ -61,8 +62,8 @@
     return `<svg class="buddy-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Köməkçi avatarı"><circle cx="48" cy="48" r="45" fill="${t.bg}"/><circle cx="17" cy="23" r="2.2" fill="${t.accent}" opacity=".65"/><path d="M75 16 l2.3 5.2 5.2 2.3-5.2 2.3-2.3 5.2-2.3-5.2-5.2-2.3 5.2-2.3Z" fill="${t.accent}" opacity=".8"/>${ears}${accessory}<path d="M24 43 Q24 30 38 30 H58 Q72 30 72 43 V57 Q72 78 48 80 Q24 78 24 57Z" fill="${t.base}" stroke="${t.dark}" stroke-width="3" stroke-linejoin="round"/><path d="M29 40 Q30 32 39 33 H57 Q66 32 67 40" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".42"/>${eyes}<ellipse cx="30" cy="59" rx="5" ry="3" fill="${t.blush}" opacity=".75"/><ellipse cx="66" cy="59" rx="5" ry="3" fill="${t.blush}" opacity=".75"/>${detail}${muzzle}<path d="M44 73 Q48 76 52 73" stroke="${t.dark}" stroke-width="2" stroke-linecap="round" fill="none" opacity=".8"/><circle cx="78" cy="69" r="3" fill="${t.accent}" opacity=".7"/></svg>`;
   }
 
-  const BUDDY_DEFAULT = Object.freeze({ name: 'Mimo', avatar: '🦊' });
-  const BUDDY_AVATARS = new Set(['🦊','🐱','🐼','🐸','🦄','🐙','🐻','🤖']);
+  const BUDDY_DEFAULT = Object.freeze({ name: 'Mimo', avatar: '⭐' });
+  const BUDDY_AVATARS = new Set(['⭐','🦊','🐱','🐼','🐸','🦄','🐙','🐻','🤖']);
   let selectedBuddyAvatar = BUDDY_DEFAULT.avatar;
   function buddyStorageKey() {
     const identity = String(state.user?.email || state.user?.id || 'guest').trim().toLowerCase();
@@ -1041,6 +1042,9 @@
       bar.style.height = `${item.views / max * 100}%`;
       bar.title = `${item.key} (UTC) · ${formatNumber(item.views)}`;
       const label = state.reportPeriod === 'year' ? item.key : item.key.slice(5);
+      column.tabIndex = 0;
+      column.dataset.readout = bar.title;
+      column.setAttribute('aria-label',bar.title);
       column.append(bar, makeElement('small', '', label));
       bars.append(column);
     }
@@ -1374,7 +1378,7 @@
     const widget = document.createElement('div'); widget.id = 'signal-chat-widget'; widget.className = 'mimo-widget';
     widget.innerHTML = `
       <button type="button" class="mimo-launcher" id="signal-chat-launcher" aria-label="Mimo-nu aç" aria-expanded="false" aria-controls="signal-chat-panel">
-        <span class="mimo-launcher-avatar" aria-hidden="true" data-buddy-avatar-display>🦊</span><span class="mimo-launcher-copy"><b data-buddy-name>Mimo</b></span>
+        <span class="mimo-launcher-avatar" aria-hidden="true" data-buddy-avatar-display>⭐</span><span class="mimo-launcher-copy"><b data-buddy-name>Mimo</b></span>
       </button>
       <section class="mimo-panel hidden" id="signal-chat-panel" role="dialog" aria-modal="false" aria-label="Mimo AI"></section>`;
     document.body.append(widget);

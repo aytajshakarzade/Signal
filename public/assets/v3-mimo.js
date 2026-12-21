@@ -91,7 +91,11 @@
   $$('[data-mimo-open]').forEach(b => b.addEventListener('click', () => open()));
 
   // ------------------------------------------------------ conversations
-  const greeting = () => h('article', { class: 'assistant-message assistant-message-ai' }, h('span', { class: 'assistant-message-avatar', 'data-buddy-avatar-display': '' }, App.getBuddyProfile?.().avatar || '🦊'), h('div', {}, h('b', { 'data-buddy-name': '' }, App.getBuddyProfile?.().name || 'Mimo'), h('p', {}, t('Salam! Nə üzərində işləyək?'))));
+  function greeting() {
+    const avatar = h('span', { class: 'assistant-message-avatar has-custom-avatar', 'data-buddy-avatar-display': '' });
+    avatar.innerHTML = App.buddyAvatarSvg(App.getBuddyProfile().avatar);
+    return h('article', { class: 'assistant-message assistant-message-ai' }, avatar, h('div', {}, h('b', { 'data-buddy-name': '' }, App.getBuddyProfile?.().name || 'Mimo'), h('p', {}, t('Salam! Nə üzərində işləyək?'))));
+  }
   function newChat({ silent = false } = {}) {
     App.state.mimoConversationId = ''; App.state.mimoContextId = ''; App.state.chatHistory = [];
     mimo.context = null; mimo.guided = null; mimo.result = null; mimo.refining = false;

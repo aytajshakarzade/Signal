@@ -286,17 +286,52 @@
   window.addEventListener('signal:calendar-rendered', () => { void decorateCalendar(); });
 
   // -------------------------------------------------------- smart analytics
-  let analyticsRequest = 0;
+  let analyticsRequest = 0, paintId = 0;
   function trendChart(series, platform) {
     const W = 560, H = 140, P = 24; const n = series.length; if (!n) return null;
     const maxPosts = Math.max(1, ...series.map(s => s.posts)); const ers = series.map(s => s.medianEngagementRate).filter(v => v !== null); const maxEr = Math.max(1, ...ers);
     const bw = (W - P * 2) / n;
-    const bars = series.map((s, i) => `<rect x="${(P + i * bw + bw * 0.15).toFixed(1)}" y="${(H - P - (s.posts / maxPosts) * (H - P * 2)).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${((s.posts / maxPosts) * (H - P * 2)).toFixed(1)}" rx="3" class="v4-bar"><title>${s.weekStart}: ${s.posts}</title></rect>`).join('');
+    const paint='volume-'+(++paintId);
+    const bars = series.map((s,i)=>{
+      const width=Math.min(68,bw*.7), left=P+i*bw+(bw-width)/2, right=left+width;
+      const top=H-P-s.posts/maxPosts*(H-P*2), bottom=H-P;
+      const z=Math.min(6,bw*.12);
+      if(!s.posts) return '';
+      return `<g class="prism"><rect x="${left}" y="${top}" width="${right-left}" height="${bottom-top}" fill="url(#${paint})"/>
+        <path fill="#b795ff" d="M${left} ${top}h${right-left}l${z} ${-z}h${left-right}Z"/>
+        <path fill="#5220b0" d="M${right} ${top}l${z} ${-z}v${bottom-top}l${-z} ${z}Z"/></g>`;
+    }).join('');
     const pts = series.map((s, i) => (s.medianEngagementRate === null ? null : `${(P + i * bw + bw / 2).toFixed(1)},${(H - P - (s.medianEngagementRate / maxEr) * (H - P * 2)).toFixed(1)}`)).filter(Boolean);
     const line = pts.length > 1 ? `<polyline points="${pts.join(' ')}" class="v4-line" fill="none"/>` : '';
     const dots = pts.map(p => `<circle cx="${p.split(',')[0]}" cy="${p.split(',')[1]}" r="3" class="v4-dot"/>`).join('');
     const svg = h('div', { class: 'v4-chart', role: 'img', 'aria-label': `${platform}: ${t('həftəlik paylaşım sayı (sütun) və median ER (xətt)')}` });
-    svg.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="${P}" y1="${H - P}" x2="${W - P}" y2="${H - P}" class="v4-axis"/>${bars}${line}${dots}<text x="${P}" y="${H - 6}" class="v4-tick">${series[0].weekStart}</text><text x="${W - P}" y="${H - 6}" text-anchor="end" class="v4-tick">${series.at(-1).weekStart}</text></svg>`;
+    svg.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${paint}"><stop stop-color="#aa80ff"/><stop offset="1" stop-color="#7133ee"/></linearGradient></defs><line x1="${P}" y1="${H - P}" x2="${W - P}" y2="${H - P}" class="v4-axis"/>${bars}${line}${dots}<text x="${P}" y="${H - 6}" class="v4-tick">${series[0].weekStart}</text><text x="${W - P}" y="${H - 6}" text-anchor="end" class="v4-tick">${series.at(-1).weekStart}</text></svg>`;
+    const chart = svg.querySelector('svg');
+    chart.removeAttribute('aria-hidden');
+    svg.setAttribute('role','group');
+    const info=h('output',{class:'chart-readout','aria-live':'polite'});
+    svg.prepend(info);
+    const zones = series.map((s,i)=>{
+      const zone=document.createElementNS('http://www.w3.org/2000/svg','rect');
+      const value=s.weekStart+' · '+s.posts+' '+t('paylaşım')+' · ER '+(s.medianEngagementRate===null?'—':pct(s.medianEngagementRate));
+      for(const [key,val] of Object.entries({x:P+i*bw,y:4,width:bw,height:H-P-4,tabindex:0,role:'button','aria-label':value,class:'chart-zone'})) zone.setAttribute(key,val);
+      function select(){
+        chart.querySelector('.picked')?.classList.remove('picked');
+        zone.classList.add('picked');
+        info.textContent=value;
+      }
+      zone.onpointerenter=zone.onclick=zone.onfocus=select;
+      zone.onkeydown=e=>{
+        if(['Enter',' '].includes(e.key)){ e.preventDefault();select(); }
+        if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+          e.preventDefault();
+          zones[i+(e.key==='ArrowRight'?1:-1)]?.focus();
+        }
+      };
+      chart.append(zone);
+      return zone;
+    });
+    zones.at(-1).onclick();
     return svg;
   }
   const bars = (groups, kind) => h('ul', { class: 'bar-list' }, groups.slice(0, 5).map(g => { const max = Math.max(...groups.map(x => x.medianEngagementRate || 0), 1); return h('li', {}, h('span', { class: 'bar-label', title: label(kind, g.key) }, label(kind, g.key)), h('span', { class: 'bar-track' }, h('i', { style: `width:${((g.medianEngagementRate || 0) / max) * 100}%` })), h('span', { class: 'bar-value' }, pct(g.medianEngagementRate), h('small', {}, ` · ${g.count}`))); }));

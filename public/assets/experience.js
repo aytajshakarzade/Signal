@@ -53,9 +53,54 @@
         <div class="ss-actions"><a class="ss-start" data-demo-tab="${tab}" href="${enPage&&tab==='plan'?'#tools':'#demo'}"><span data-copy="${enPage&&tab==='plan'?'tools':cta}"></span>${arrow}</a></div>
       </div>`);
   }
+  root.classList.add('tour-only');
+  Object.assign(copy,{
+    finish:['Başlayaq?','Ready?','Начнём?'],
+    join:['Qeydiyyat','Sign up','Регистрация'],
+    signIn:['Daxil ol','Log in','Войти'],
+    again:['Əvvələ qayıt','Back to start','К началу'],
+    access:['Studiyaya keç','Enter studio','В студию'],
+    first:['Sənin','Your','Твоя'],
+    second:['studiyan.','studio.','студия.']
+  });
+  const final=document.createElement('div');
+  final.className='ss-copy ss-finish';
+  final.dataset.noTranslate='';
+  final.inert=true;
+  final.innerHTML='<div class="ss-label"><i></i> Signal Studio</div><h2><span data-copy="first"></span> <em data-copy="second"></em></h2><div class="ss-actions"></div>';
+  select('.ss-captions').append(final);
+  for(const [mode,label,style] of [['register','join','ss-start'],['login','signIn','ss-demo']]){
+    const button=document.createElement(enPage?'a':'button');
+    button.className=style;
+    button.innerHTML='<span data-copy="'+label+'"></span>'+arrow;
+    if(enPage) button.href='/?lang=en&auth='+mode;
+    else {
+      button.type='button';
+      button.onclick=()=>document.querySelector('#site-header [data-auth="'+mode+'"]').click();
+    }
+    final.lastElementChild.append(button);
+  }
+  const details=()=>{
+    const id=location.hash.slice(1);
+    const section=document.getElementById(id)?.closest('main > section');
+    const expanded=!!section && section!==story;
+    root.classList.toggle('tour-only',!expanded);
+    if(expanded) requestAnimationFrame(()=>section.scrollIntoView({behavior:'instant'}));
+  };
+  addEventListener('hashchange',details);
+  details();
+  const mode=new URLSearchParams(location.search).get('auth');
+  if(!enPage && ['login','register'].includes(mode)){
+    const destination=new URL(location.href);
+    destination.searchParams.delete('auth');
+    history.replaceState(null,'',destination);
+    requestAnimationFrame(()=>{go(3);final.querySelector(mode==='login'?'.ss-demo':'.ss-start').click();});
+  }
+  // Return to the star as the calendar folds away.
+  const modelPosition=p=>p<=2?p:2*(3-p);
   const captions=[...story.querySelectorAll('.ss-copy')];
   stage.insertAdjacentHTML('beforeend',`<div class="ss-controls" data-no-translate>
-    <div class="ss-path" role="group"><strong>01</strong>${['studio','analysis','calendar'].map(key=>'<button type="button" data-tip="'+key+'"><i></i></button>').join('')}<span>03</span></div>
+    <div class="ss-path" role="group"><strong>01</strong>${['studio','analysis','calendar','access'].map(key=>'<button type="button" data-tip="'+key+'"><i></i></button>').join('')}<span>04</span></div>
     <button type="button" class="ss-next"><b>${arrow}</b><span data-copy="next"></span></button>
     <div class="ss-switches">
       <button type="button" class="ss-sound" aria-pressed="false"><i></i><i></i><i></i><i></i><i></i></button>
@@ -74,12 +119,12 @@
     if(document.querySelector('#demo.ss-product')){
       document.querySelectorAll('.ss-product [data-copy]').forEach(s=>s.textContent=word(s.dataset.copy));
     }
-    next.querySelector('span').dataset.copy=scene===2?'demo':'next';
+    next.querySelector('span').dataset.copy=scene===3?'again':scene===2?'access':'next';
     story.querySelectorAll('[data-copy]').forEach(s=>{
       if(s.textContent!==word(s.dataset.copy))s.textContent=word(s.dataset.copy);
     });
     setLabel(sound,'audio');setLabel(motion,paused?'play':'pause');
-    setLabel(next,scene===2?'demo':'next');
+    setLabel(next,scene===3?'again':scene===2?'access':'next');
     motion.setAttribute('aria-pressed',paused);
     select('.ss-path').setAttribute('aria-label',word('title'));
     dots.forEach(el=>setLabel(el,el.dataset.tip));
@@ -92,7 +137,7 @@
     [1,1.5,2].forEach((ratio,i)=>{
       const voice=audio.createOscillator(),vol=audio.createGain(),start=t+i*.075;
       voice.type='sine';
-      voice.frequency.value=[329.63,392,493.88][n]*ratio;
+      voice.frequency.value=[329.63,392,493.88,659.26][n]*ratio;
       vol.gain.setValueAtTime(.0001,start);
       vol.gain.exponentialRampToValueAtTime(.031,start+.014);
       vol.gain.exponentialRampToValueAtTime(.0001,start+.44);
@@ -112,7 +157,7 @@
     if(scene!==i){
       const first=scene<0;
       scene=i;story.dataset.shot=i;root.dataset.signalShot=i;
-      if(!draw)select('.ss-poster').src='/assets/mimo-'+i+'.webp';
+      if(!draw)select('.ss-poster').src='/assets/mimo-'+modelPosition(i)+'.webp';
       select('.ss-path strong').textContent='0'+(i+1);
       dots.forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
       captions.forEach((c,k)=>c.inert=k!==i);
@@ -124,11 +169,11 @@
     const frame=paused||!draw?i:p;
     captions.forEach((c,k)=>{
       const d=clamp(k-frame,-1,1);
-      c.style.opacity=clamp((.5-Math.abs(d))/.32);
-      c.style.transform='translateY('+(d*50)+'px)';
+      c.style.opacity=k===scene?clamp((.65-Math.abs(d))/.32):0;
+      c.style.transform='translateY('+(d*55)+'px) rotateX('+(d*38)+'deg)';
     });
     stage.style.setProperty('--night',clamp(1.62-Math.abs(1-frame)*2.52));
-    stage.style.setProperty('--mint',clamp((frame-1.12)*1.36));
+    stage.style.setProperty('--mint',clamp((frame-1.12)*1.36)*clamp(3-frame));
   }
   const background=()=>document.hidden||document.body.classList.contains('in-workspace')||document.body.classList.contains('auth-is-open');
   function request(){if(!tick&&visible&&!background())tick=requestAnimationFrame(frame);}
@@ -144,7 +189,7 @@
     x+=(tx-x)*follow;y+=(ty-y)*follow;
     spin+=(turn-spin)*follow;tilt+=(pitch-tilt)*follow;
     if(draw){
-      draw({p:paused?scene:progress,t:time,spin,tilt,x:paused?0:x,y:paused?0:y,burst:paused?0:burst,quiet:paused,elapsed});
+      draw({p:modelPosition(paused?scene:progress),t:time,spin,tilt,x:paused?0:x,y:paused?0:y,burst:paused?0:burst,quiet:paused,elapsed});
       if(!paused)request();
     }
   }
@@ -163,11 +208,11 @@
     }catch(err){motion.hidden=true;console.warn('Using illustrated tour',err.message);}
   }
   function frameOnce(){
-    draw({p:paused?scene:progress,t:time,spin,tilt,x,y,quiet:paused});
+    draw({p:modelPosition(paused?scene:progress),t:time,spin,tilt,x,y,quiet:paused});
   }
   art.addEventListener('webglcontextlost',()=>{
     draw=null;
-    select('.ss-poster').src='/assets/mimo-'+scene+'.webp';
+    select('.ss-poster').src='/assets/mimo-'+modelPosition(scene)+'.webp';
     surface.classList.remove('ss-ready');motion.hidden=true;
   });
   function measure(){
@@ -175,17 +220,16 @@
     visible=rect.bottom>0&&rect.top<innerHeight&&rect.height>0;
     root.classList.toggle('ss-past',rect.bottom<stage.clientHeight*.92);
     if(!visible||background()){before=0;return;}
-    target=clamp(-rect.top/Math.max(1,stage.offsetHeight),0,2);
+    target=clamp(-rect.top/Math.max(1,stage.offsetHeight),0,3);
     if(scene<0||paused||!draw||Math.abs(progress-target)>1.25)pose(target);
     load();request();
   }
   function go(i){
-    const top=i===3?document.getElementById('demo').getBoundingClientRect().top+scrollY-68:
-      story.getBoundingClientRect().top+scrollY+stage.offsetHeight*i;
+    const top=story.getBoundingClientRect().top+scrollY+stage.offsetHeight*i;
     window.scrollTo({top,behavior:paused?'instant':'smooth'});
   }
   dots.forEach((el,i)=>el.onclick=()=>go(i));
-  next.onclick=()=>go(scene+1);
+  next.onclick=()=>go((scene+1)%4);
   story.querySelectorAll('[data-demo-tab]').forEach(a=>a.onclick=()=>{
     document.querySelector('[data-lp-tab="'+a.dataset.demoTab+'"]')?.click();
   });
