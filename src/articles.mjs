@@ -7,7 +7,7 @@ export const articles = [
     "tool": "write",
     "az": [
       "Planlama",
-      "Instagram üçün bir həftəlik kontent planı necə qurulur?",
+      "Instagram kontent planı necə qurulur?",
       "Bakıda keramika dərsi keçirən studiyanın nümunəsi ilə yeddi günlük paylaşım cədvəli qur və onu CSV kimi yüklə.",
       "Şənbə dərsinə yeni başlayanları dəvət etmək istəyirsən. Bazar ertəsi qarşına çıxan ilk sual budur. Heç vaxt gilə toxunmayan adam niyə dərsə gəlməkdən çəkinir? Bu həftə hər paylaşım bir tərəddüdə cavab verəcək.",
       "Məqsədi konkret sualla ölç",
@@ -61,7 +61,7 @@ export const articles = [
     ],
     "en": [
       "Planning",
-      "How to build a weekly social media content calendar",
+      "Weekly social media calendar with a template",
       "Plan seven days of posts for a beginner pottery class. Download the calendar as a CSV and adapt it to your next event.",
       "Imagine you run a pottery studio in Baku. Your Saturday class is open to beginners, but people keep asking whether they need experience. That question gives you a week of material. Each post can remove one reason to hesitate.",
       "Count people who ask about the class",
@@ -216,7 +216,7 @@ export const articles = [
     ],
     "en": [
       "Formats",
-      "Instagram Reels vs carousels: which should you post?",
+      "Instagram Reels vs carousels: which to use?",
       "Compare reach and saves in a worked example, then design a fair test for your next Instagram Reel and carousel.",
       "A café publishes the same recipe twice. A Reel shows the barista steaming milk. A carousel gives the amounts, temperature and steps on separate cards. A week later the owner has enough time to repeat just one format.",
       "Choose the decision first",
@@ -252,7 +252,7 @@ export const articles = [
     "tool": "check",
     "az": [
       "Mətn",
-      "AI ilə paylaşım mətni yazmaq və redaktə etmək",
+      "AI ilə paylaşım mətnini yaz və redaktə et",
       "Sadə bir kafedən nümunə götürərək AI üçün tapşırıq yaz, üç girişi müqayisə et və paylaşmadan əvvəl faktları yoxla.",
       "“Mənim üçün maraqlı mətn yaz” tapşırığında ən vacib detal çatışmır. Oxucu paylaşımı gördükdən sonra nə etməlidir? Tutaq ki, kafedə iki desertdən hansının menyuda qalacağına qərar verirsiniz.",
       "Bu tapşırığı öz məhsuluna uyğunlaşdır",
@@ -361,7 +361,7 @@ export const articles = [
     ],
     "en": [
       "Video",
-      "How to analyze TikTok videos of different lengths",
+      "TikTok analytics by video length",
       "Compare views and average watch time for three sample TikTok videos, then plan a test for the opening shot.",
       "A tailor records the same sewing technique three ways. The longest clip attracts the most views. Which explanation holds attention for more time? Compare the first seven days after each video went live.",
       "Put length and watch time side by side",

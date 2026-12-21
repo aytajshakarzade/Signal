@@ -312,7 +312,7 @@
 .workspace-view .side-link[aria-current="page"]{font-weight:700}
 
 /* Topbar */
-.workspace-topbar h1{margin:0;font-size:var(--fs-2xl);line-height:1.15;overflow-wrap:anywhere}
+.workspace-topbar h2{margin:0;font-size:var(--fs-2xl);line-height:1.15;overflow-wrap:anywhere}
 
 /* Overview */
 .workspace-view .overview-welcome{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-4);margin:0 0 var(--s-4);padding:var(--s-5) var(--s-6);border:1px solid var(--line);border-radius:var(--r-xl);background:linear-gradient(120deg,color-mix(in srgb,var(--lime) 22%,var(--surface)),var(--surface) 60%)}

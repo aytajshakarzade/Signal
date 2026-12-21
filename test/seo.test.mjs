@@ -16,7 +16,10 @@ test('sitemap and metadata cover all public routes exactly once', () => {
     assert.ok(html.includes('property="og:url" content="' + origin + path + '"'));
     const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])['@graph'];
     assert.equal(graph.find(node => node['@type'] === 'WebPage').url, origin + path);
-    titles.add(html.match(/<title>(.*?)<\/title>/)[1]);
+    assert.equal(html.match(/<h1\b/gi)?.length, 1, path);
+    const title = html.match(/<title>(.*?)<\/title>/)[1].replaceAll('&amp;', '&');
+    assert.ok(title.trim() && title.length <= 60, path + ' — ' + title);
+    titles.add(title);
   }
   assert.equal(titles.size, pages.size);
 });
