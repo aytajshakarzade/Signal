@@ -32,6 +32,17 @@ function article(post) {
   const t = (...words) => translated(post.lang,...words);
   const [topic,title,summary,lead,h2,step,caption,table,end,a,b]=post.data;
   const url = toolPath(post.lang,post.tool);
+  const exercise={
+    calc:t('Eyni həftədən iki paylaşım seç. Hər birində bəyənmələri və şərhləri topla, çatdığı hesab sayına böl və 100-ə vur. Əhatə məlum deyilsə, həmin paylaşıma faiz yazma.',
+      'Pick two posts from the same week. For each, add likes and comments, divide by accounts reached and multiply by 100. Leave the rate blank if reach is missing.',
+      'Возьми два поста одной недели. Для каждого раздели сумму лайков и комментариев на охват и умножь на 100. Если охват неизвестен, оставь поле пустым.'),
+    write:t('Bu cümləni tamamla. “Müştərilərimiz tez-tez [sual] soruşurlar. Gəlin [konkret nümunə] üzərində göstərək.” Mötərizələri doldur və bir növbəti addım əlavə et.',
+      'Finish this opening. “Customers often ask [question]. Let’s walk through [specific example].” Fill both gaps and add one next step.',
+      'Закончи фразу. «Клиенты часто спрашивают [вопрос]. Разберём [конкретный пример]». Заполни оба пропуска и добавь один следующий шаг.'),
+    check:t('İlk cümləni ayrıca oxu. Oxucu nə qazanacağını başa düşür? Ümumi girişi konkret fayda ilə əvəz et və hər iki variantı alətdə yoxla.',
+      'Read the first sentence on its own. Can readers tell what they will learn? Replace a general introduction with a concrete benefit and check both versions.',
+      'Прочти первое предложение отдельно. Понятно, что получит читатель? Замени общее вступление конкретной пользой и проверь оба варианта.')
+  };
   const next=blog.get(post.root).list[(post.index+1)%articles.length];
   const csv=table.map(row=>row.map(value=>'"'+value.replaceAll('"','""')+'"').join(',')).join('\r\n');
   return `<article><a href="${post.root}">← ${t('Bütün məqalələr','All guides','Все статьи')}</a>
@@ -43,6 +54,7 @@ function article(post) {
     <tbody>${table.slice(1).map(row=>`<tr>${row.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     ${post.index===0?`<a class="download" download="signal-studio-${post.lang}.csv" href="data:text/csv;charset=utf-8,%EF%BB%BF${encodeURIComponent(csv)}">↓ ${t('Həftəlik planı yüklə','Download weekly plan','Скачать план')} (CSV)</a>`:''}
     <h2>${end}</h2><p>${a}</p><p>${b}</p>
+    <h2>${t('Öz paylaşımında sına','Try it on your post','Попробуй на своей публикации')}</h2><p>${exercise[post.tool]}</p>
     <a class="action" href="${url}">${t(...tools[post.tool])} ↗</a>
     <aside class="next"><small>${t('Növbəti məqalə','Read next','Читать дальше')}</small><a href="${next.path}">${next.title} →</a></aside></div></article>`;
 }

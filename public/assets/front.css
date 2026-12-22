@@ -31,6 +31,8 @@
 #home .trial input::placeholder{color:var(--ss-sub);opacity:1}
 #home .trial button,.try-actions button,.trial-links>* {padding:12px 18px;background:#caff66;color:#1f1230;border:0;border-radius:50px;font:730 14px/1.2 var(--ss-font);white-space:nowrap;cursor:pointer}
 .trial-links,.try-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.journey-demo-window .lp-mini-actions .try-actions span {font:inherit;color:inherit;padding:0;border:0;background:none}
+.journey-demo-window .lp-mini-actions .try-actions button:disabled {opacity:.7}
 .try-actions p {flex-basis:100%;margin:0}
 .trial-links .ss-start,.try-actions button:first-child{background:#6329cf;color:white;text-decoration:none}
 .trial-links .ss-start svg{display:none}
@@ -101,7 +103,8 @@ html.journey .ss-controls .ss-path button{padding:4px}
 @media(max-height:550px) and (orientation:landscape){
   html.journey #home[data-shot="0"] .ss-captions{top:51%;left:5%;width:48%;text-align:left}
   html.journey #home .ss-copy:first-child h1{font-size:min(5vw,9vh)!important}
-  html.journey #home .ss-copy:first-child p,#home .trial{display:none}
+  html.journey #home .ss-copy:first-child p{display:none!important}
+  #home .trial{margin-top:8px;padding-block:2px}
   html.journey #home .ss-visual {width:100%}
   .ss-controls {bottom:6px}
 }

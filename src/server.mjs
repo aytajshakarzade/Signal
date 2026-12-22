@@ -1,6 +1,7 @@
 import { translated } from './locales.mjs';
 import { pages, renderPage } from './seo.mjs';
 import http from 'node:http';
+import { isIP } from 'node:net';
 import { createActivityTracker, adminReport } from './admin-analytics.mjs';
 import { brotliCompressSync, gzipSync, constants as zc } from 'node:zlib';
 import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, createWriteStream, rmSync } from 'node:fs';
@@ -868,9 +869,12 @@ async function instagramPreview(req,res) {
     return fail(503,'not_ready','Profil sınağı hazırda əlçatan deyil. Demoya baxa bilərsən.','Profile preview is unavailable. Try the demo.','Анализ временно недоступен. Откройте демо.');
   const limited=()=>fail(429,'preview_limit','Pulsuz sınaq limiti bitib. Sabah yenidən sına.','Preview limit reached. Try again tomorrow.','Лимит исчерпан. Попробуйте завтра.');
   if (publicProfileActive >= 4) return fail(503,'busy','Bir az sonra yenidən sına.','Please try again shortly.','Попробуйте чуть позже.');
-  const slot=reserveProfile('trial:'+req.socket.remoteAddress,true);
+  // Direct servers use the socket. Only consider the last hop on Render.
+  const client=process.env.RENDER==='true' && String(req.headers['x-forwarded-for']||'').split(',').pop().trim();
+  const visitor=client && isIP(client) ? client : req.socket.remoteAddress;
+  const slot=reserveProfile('trial:'+visitor,true);
   if (!slot) return limited();
-  if (rateLimited(req,'profile-preview-attempt',3,3600000) || !takePreviewBudget(budget)) { slot.release(); return limited(); }
+  if (rateLimited(req,'profile-preview-attempt:'+visitor,3,3600000) || !takePreviewBudget(budget)) { slot.release(); return limited(); }
   publicProfileActive++;
   let success=false;
   try {

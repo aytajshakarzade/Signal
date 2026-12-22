@@ -23,3 +23,19 @@ test('sitemap and metadata cover all public routes exactly once', () => {
   }
   assert.equal(titles.size, pages.size);
 });
+
+test('public features, steps and caption checker have a visible route heading',()=>{
+  for (const [path,id] of [['/predictor','predictor'],['/features','features'],['/how-it-works','how']]){
+    const html=renderPage(read('index.html'),path);
+    const section=html.split('id="'+id+'"')[1].split('</section>')[0];
+    assert.match(section,/<h1[ >]/);
+  }
+  for (const lang of ['/','/en']){
+    const html=renderPage(read('index.html'),lang);
+    for(const link of ['/privacy','/terms']) assert.ok(html.includes('href="'+link));
+    assert.equal(html.match(/id="pricing"/g).length,1);
+    assert.equal(html.match(/id="faq"/g).length,1);
+    assert.equal(html.match(/data-offer="(go|pro)"/g).length,2);
+    if(lang==='/') assert.doesNotMatch(html,/<script[^>]+src="[^"]*\/app\.js/);
+  }
+});

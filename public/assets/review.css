@@ -27,6 +27,8 @@
 .comparison-scroll table{width:100%;text-align:left}
 .comparison-scroll th,.comparison-scroll td{padding:10px;border-bottom:1px solid #9575b545}
 .comparison-scroll caption{text-align:left;padding:10px;font-weight:bold}
+.auth-terms {display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-size:13px}
+.auth-terms a {color:inherit;text-decoration:underline}
 .studio-examples{margin-bottom:20px}
 .studio-examples summary{cursor:pointer;font-weight:bold}
 .studio-examples select{display:block;max-width:100%;margin:10px 0}

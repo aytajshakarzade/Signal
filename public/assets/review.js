@@ -1,15 +1,15 @@
 // One content review component for all three editors. User copy is plain text.
 (() => {
+  function el(tag,cls,text) {
+    const node=document.createElement(tag);
+    node.className=cls;
+    if(text) node.textContent=text;
+    return node;
+  }
   function render(root, result, input) {
     const r=result.review;
     if (!r) return false;
     const t=(az,en,ru)=>r.language==='ru'?ru:r.language==='en'?en:az;
-    function el(tag,cls,text) {
-      const node=document.createElement(tag);
-      node.className=cls;
-      if(text) node.textContent=text;
-      return node;
-    }
     const card=el('div','ss-review');
     card.lang=r.language;
     card.setAttribute('data-no-translate','');
@@ -71,7 +71,7 @@
   }
   function vote(card,source) {
     const t=(az,en,ru)=>({az,en,ru})[document.documentElement.lang]||az;
-    const votes=el('div','ss-actions');
+    const votes=el('div','review-vote');
     votes.append(el('span','',t('Faydalı oldu?','Was this helpful?','Полезно?')));
     const reply=el('span','');
     reply.setAttribute('role','status');
@@ -80,17 +80,14 @@
       b.type='button'; b.setAttribute('aria-pressed','false');
       b.onclick=()=>{
         buttons.forEach(btn=>btn.setAttribute('aria-pressed',String(btn===b)));
-        try {
-          const id='signal.review.'+source+'.'+value;
-          localStorage.setItem(id,String((Number(localStorage.getItem(id))||0)+1));
-        } catch {}
+        const category=source==='mimo'?'mimo':'review';
+        window.signalMeasure?.(category+(value==='yes'?'_helpful':'_unhelpful'));
         buttons.forEach(btn=>btn.disabled=true);
         reply.textContent=t('Rəyin üçün sağ ol!','Thank you!','Спасибо!');
       };
       return b;
     });
     votes.append(...buttons,reply);
-    votes.classList.add('review-vote');
     votes.setAttribute('data-no-translate','');
     card.append(votes);
   }

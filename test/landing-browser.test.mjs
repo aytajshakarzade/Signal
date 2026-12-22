@@ -28,8 +28,15 @@ function browserCheck() {
     };
     try {
       await document.fonts.ready;
-      visible('#home .ss-start');
-      visible('.trial input');
+      const cta=visible('#home .ss-start');
+      const trial=visible('.trial input');
+      check(trial.getBoundingClientRect().top>cta.getBoundingClientRect().bottom,'Overlapping profile input');
+      const hit=el=>{
+        const r=el.getBoundingClientRect();
+        check(el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),el.className+' blocked');
+      };
+      hit(cta);
+      hit(trial);
       check(!window.SignalApp,'Workspace loaded before signup');
       if(innerWidth<600) {
         const toggle=visible('#mobile-nav-toggle');
@@ -44,10 +51,31 @@ function browserCheck() {
       find('.try-actions button:nth-child(2)').click();
       check(!find('#lp-panel-plan').hidden && find('.lp-agenda [data-copy="planItem"]'),'Sample plan');
       find('dialog[open]').close();
-      find('[data-offer="pro"]').click();
+      const pro=find('[data-offer="pro"]');
+      check(pro.checkVisibility() && pro.offsetWidth>0,'Plans hidden');
+      find('#faq summary').click();
+      check(find('#faq details').open,'FAQ');
+      pro.click();
       for(let i=0;i<150 && find('#auth-modal.hidden');i++) await new Promise(done=>setTimeout(done,40));
       visible('#auth-username');
       check(find('#auth-description').textContent.includes('Pro'),'Missing plan selection');
+      find('#auth-close').click();
+      find('#home .ss-start').click();
+      await new Promise(done=>setTimeout(done,30));
+      check(!find('#auth-description').textContent,'Stale plan after closing');
+      find('#auth-close').click();
+      find('#use-studio-example').click();
+      check(find('#studio-brief').value.includes('[sual]'),'Studio template');
+      const result=document.createElement('div');
+      const input=find('#content-text');
+      input.value='Original caption';
+      window.SignalReview.render(result,{review:{language:'az',headline:'Test',revised:'Updated caption',rewriteSource:'rules'}},input);
+      check(result.querySelector('.ss-original').textContent.includes(input.value),'Missing original');
+      const vote=result.querySelector('.review-vote button');
+      vote.click();
+      check(vote.disabled && vote.getAttribute('aria-pressed')==='true','Review vote');
+      window.SignalReview.vote(result,'mimo');
+      check(result.querySelectorAll('.review-vote').length===2,'Mimo vote');
       report('ok');
     } catch (error) {report(error.message);}
   });
@@ -76,7 +104,7 @@ test('mobile and desktop visitors can preview a plan and open the selected offer
       const {stdout}=await promisify(execFile)(chrome,['--headless=new','--disable-gpu','--disable-background-networking',
         '--disable-extensions','--no-first-run','--user-data-dir='+profile,'--window-size='+size,
         '--force-prefers-reduced-motion','--virtual-time-budget=9000','--dump-dom','http://127.0.0.1:'+server.address().port+'/'],
-        {maxBuffer:2e6,timeout:30000});
+        {maxBuffer:2e6,timeout:60000});
       assert.equal(stdout.match(/data-test-status="([^"]*)"/)?.[1],'ok');
     }finally{rmSync(profile,{recursive:true,force:true,maxRetries:3});}
   });

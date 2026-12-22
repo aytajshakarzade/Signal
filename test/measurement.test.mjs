@@ -33,10 +33,10 @@ test('GA4 requires consent, limits event data and honors withdrawal', () => {
   const config = window.dataLayer[2][2];
   assert.equal(config.page_location, 'https://signalstudio.social/');
   assert.equal(config.page_referrer, 'https://example.com/');
-  for (const event of ['sign_up', 'login', 'mimo_use', 'private']) window.signalMeasure(event);
+  for (const event of ['sign_up', 'login', 'mimo_use', 'review_helpful', 'mimo_unhelpful', 'private']) window.signalMeasure(event);
   no.click();
   window.signalMeasure('login');
-  assert.deepEqual(Array.from(window.dataLayer).filter(a => a[0] === 'event').map(a => a[1]), ['sign_up', 'login', 'mimo_use']);
+  assert.deepEqual(Array.from(window.dataLayer).filter(a => a[0] === 'event').map(a => a[1]), ['sign_up', 'login', 'mimo_use', 'review_helpful', 'mimo_unhelpful']);
   assert.ok(window['ga-disable-G-Z8L7GVKBZ8']);
   yes.click();
   assert.equal(tags.length, 1);

@@ -1,0 +1,57 @@
+import {languages, translated} from './locales.mjs';
+
+const topics={
+  '/privacy':[
+    ['Məxfilik','Privacy','Конфиденциальность'],
+    ['Hesab və iş məkanı','Account and workspace','Аккаунт и рабочее пространство'],
+    ['Signal Studio hesab məlumatlarını, qaralamaları, planları və idxal etdiyin göstəriciləri iş məkanında saxlayır. Şifrəni bərpa etmək üçün e-poçt əlavə edib təsdiqləyə bilərsən. Ayarlarda məlumatlarını ixrac edə və hesabını silə bilərsən.',
+      'Signal Studio stores account details, drafts, plans and imported metrics for your workspace. You can verify an email for account recovery, export data and delete your account in Settings.',
+      'Signal Studio хранит данные аккаунта, черновики, планы и импортированные показатели. В настройках можно подтвердить почту для восстановления доступа, экспортировать данные или удалить аккаунт.'],
+    ['Xarici xidmətlər','External services','Внешние сервисы'],
+    ['Açıq profillərin analizi üçün profil adı və ya keçidi Apify xidmətinə göndərilir. Qonaq sınağında son videoların orta göstəriciləri göstərilir. AI funksiyaları mətnini və uyğun konteksti model xidmətinə göndərə bilər. Mətnə parol və məxfi məlumat əlavə etmə. Ödənişləri Stripe emal edir.',
+      'A public profile lookup sends the handle or link to Apify. Guest previews show averages for recent videos. AI tools may send your draft and relevant context to a model provider. Leave out passwords and confidential data. Stripe processes payments.',
+      'При анализе открытого профиля имя или ссылка передаётся Apify. Гости видят средние показатели последних видео. ИИ может передавать текст и контекст провайдеру модели. Не вводите пароли и конфиденциальные данные. Платежи обрабатывает Stripe.'],
+    ['Kukilər və seçimlər','Cookies and preferences','Файлы cookie и настройки'],
+    ['Brauzerdə giriş sessiyası, dil, mövzu və analitika seçimi saxlanılır. Sorğu limitləri üçün IP ünvanından istifadə edilir. İcazə verdikdə Google Analytics ziyarətləri, qeydiyyatı, girişi, Mimo istifadəsini və faydalılıq rəylərini ölçür. Seçimi ana səhifənin sonunda Google Analytics düyməsi ilə dəyişə bilərsən.',
+      'Your browser stores session and language, theme and analytics preferences. IP addresses are used for request limits. With consent Google Analytics measures visits, signups, logins, Mimo usage and helpfulness votes. Use Google Analytics in the homepage footer to change your choice.',
+      'Браузер сохраняет сеанс, язык, тему и выбор аналитики. Для лимитов запросов используется IP-адрес. С согласия пользователя Google Analytics измеряет посещения, регистрации, входы, использование Мимо и оценки ответов. Изменить выбор можно внизу главной страницы.']
+  ],
+  '/terms':[
+    ['İstifadə şərtləri','Terms of use','Условия использования'],
+    ['Kontent və profillər','Content and profiles','Контент и профили'],
+    ['Yalnız istifadə hüququn olan materialları yüklə. Profil analizi açıq paylaşımlar üçündür. Mənbədə gizlədilən və ya olmayan göstəricilər natamam nəticə verə bilər.',
+      'Upload material you have permission to use. Profile analysis uses public posts. Hidden or unavailable metrics can make results incomplete.',
+      'Загружайте материалы, на использование которых у вас есть права. Анализ работает с открытыми публикациями. Скрытые или недоступные показатели могут сделать результат неполным.'],
+    ['Mimo tövsiyələri','Mimo recommendations','Рекомендации Мимо'],
+    ['Mimo tövsiyələrini və redaktə olunmuş mətni dərc etməzdən əvvəl yoxla. Demo nümunə məlumatlardan istifadə edir. Keçmiş nəticələr gələcək baxış və satış sayına zəmanət vermir.',
+      'Review suggestions and edits before publishing. The demo uses sample data. Past results do not guarantee future views or sales.',
+      'Проверяйте советы и правки перед публикацией. Демо использует примерные данные. Прошлые результаты не гарантируют будущих просмотров или продаж.'],
+    ['Plan və ödəniş','Plans and billing','Планы и оплата'],
+    ['Planların qiymətləri və sorğu limitləri ana səhifədə göstərilir. Pulsuz qeydiyyat ödənişli abunə yaratmır. Ödənişi təsdiqləməzdən əvvəl məbləği və yenilənmə tarixini yoxla. Abunəni hesabındakı ödəniş bölməsində idarə edə bilərsən.',
+      'See the homepage for plan prices and request limits. Free registration creates no paid subscription. Check the amount and renewal terms before confirming payment. Manage a subscription in your account billing section.',
+      'Цены и лимиты указаны на главной странице. Бесплатная регистрация не оформляет платную подписку. Проверьте сумму и условия продления перед оплатой. Управлять подпиской можно в разделе оплаты аккаунта.']
+  ]
+};
+export const information = new Map(Object.entries(topics).map(([url,[title,,description]])=>[url,[title[0]+' | Signal Studio',description[0].split('. ')[0]+'.']]));
+
+export function infoLinks(lang) {
+  return Object.entries(topics).map(([path,[title]])=>
+    `<a href="${path}${lang==='az'?'':'#'+lang}">${translated(lang,...title)}</a>`).join(' ');
+}
+
+export function informationPage(path) {
+  const [title,...items]=topics[path];
+  return `<!doctype html><html lang="az"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <!-- public metadata --><link rel="icon" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/assets/english.css?v=1">
+  <link rel="stylesheet" href="/assets/blog.css?v=1"></head>
+  <body><header><a class="brand" href="/"><img src="/assets/favicon.svg" width="35" height="35" alt="">signal<span>/</span>studio</a>
+  <nav><a href="#az">AZ</a><a href="#en">EN</a><a href="#ru">RU</a></nav></header>
+  <main>${languages.map((lang,i)=>{
+    const h=i===0?'h1':'h2';
+    return `<article lang="${lang}" id="${lang}"><div class="intro"><${h}>${title[i]}</${h}></div>
+    <div class="copy">${items.map((row,index)=>index%2?`<p>${row[i]}</p>`:`<h3>${row[i]}</h3>`).join('')}
+    <a class="action" href="${i===1?'/en':'/'}#pricing">${translated(lang,'Planlar','Plans','Планы')} ↗</a></div></article>`;
+  }).join('')}</main><footer><a href="/">↖ Signal Studio</a></footer></body></html>`;
+}

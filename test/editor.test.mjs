@@ -100,3 +100,13 @@ test('reject cosmetic rewrites, anonymous registration instructions and altered 
   const other=inspectDraft({...poll,text:'Kanalda səyahət olsun, yoxsa kulinariya? Şərhdə seçimini yaz.'});
   assert.match(other.revised,/A · səyahət\nB · kulinariya/);
 });
+
+test('a rewrite must keep the object of an Azerbaijani question',()=>{
+  const text='Paylaşım üçün mövzu tapa bilmirsən? Bu 3 sualı yaz. Müştərin ən çox nə soruşur? Nəyi səhv edir? Nəyə vaxt itirir? İlk sualını şərhdə paylaş.';
+  const input={text,platform:'Instagram',goal:'engagement',language:'az'};
+  const revised=text.replace('Nəyə vaxt itirir?','Nə vaxt itir?')+' Sənin təcrübəndə nə fərqli olub?';
+  assert.equal(faithful(revised,text,true),false);
+  const response=assess(input,inspectDraft(input),{revised});
+  assert.equal(response.review.rewriteSource,'rules');
+  assert.doesNotMatch(response.review.revised||'',/Nə vaxt itir[?]/);
+});

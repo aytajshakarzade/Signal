@@ -896,6 +896,8 @@
     ['Məhsul təqdimatı','Product launch','Презентация продукта'],
     ['Tədbir dəvəti','Event invitation','Приглашение на мероприятие'],
     ['Mətnə əlavə et','Add to draft','Добавить в черновик'],
+    ['Məxfilik','Privacy','Конфиденциальность'],
+    ['İstifadə şərtləri','Terms of use','Условия использования'],
     ['Profil müqayisəsi','Compare profiles','Сравнение профилей']
   );
   // 3.0 modules register extra phrases in i18n-v3.js (loaded first).
