@@ -155,7 +155,7 @@ html[lang=ru] #home .ss-copy h2{font-size:min(5.51vw,10.2svh,120px)!important}
 #landing-view .lp-section{padding-block:clamp(54px,6vw,110px);scroll-margin:60px}
 #landing-view .ss-product{display:grid;grid-template-columns:40fr 60fr;align-items:center;gap:5vw;padding-block:clamp(70px,9vw,164px);color:var(--ss-text)}
 .ss-product .lp-head{margin-bottom:0}
-#landing-view .lp-head h2{font:720 clamp(34px,4vw,70px)/1.06 var(--ss-font);letter-spacing:-.065em;color:var(--ss-text);margin-bottom:20px}
+#landing-view .lp-head :is(h1,h2){font:720 clamp(34px,4vw,70px)/1.06 var(--ss-font);letter-spacing:-.065em;color:var(--ss-text);margin-bottom:20px}
 #landing-view .lp-head p{font-size:clamp(16px,1.32vw,19px);color:var(--ss-sub)}
 .ss-product .lp-preview{min-width:0;padding:clamp(12px,2.15vw,34px);border-radius:34px;background:linear-gradient(120deg,#d7c3ff,#9864ed)}
 .ss-jump{display:inline-flex;align-items:center;gap:17px;border-bottom:1px solid currentColor;margin-top:26px;color:var(--ss-accent);font-weight:700}
@@ -174,7 +174,7 @@ html[lang=ru] #home .ss-copy h2{font-size:min(5.51vw,10.2svh,120px)!important}
 #landing-view .lp-platforms ul{gap:14px 3.8vw}
 #landing-view .lp-platforms li i{background:transparent}
 #landing-view .lp-mimo-section article:first-child{background:linear-gradient(145deg,#7d45ee,#4e1aab);--text:white;--muted:#f3eaff}
-#landing-view .lp-split .lp-head h2{font-size:clamp(29px,3.4vw,53px)}
+#landing-view .lp-split .lp-head :is(h1,h2){font-size:clamp(29px,3.4vw,53px)}
 #landing-view .lp-checks li,.lp-faq details{background:none;border-width:0 0 1px;border-radius:0}
 #landing-view .lp-faq summary{padding:18px 2px;font-size:clamp(16px,1.45vw,21px);font-weight:650;letter-spacing:-.03em}
 #landing-view .lp-faq summary::after{color:var(--ss-accent);font-size:28px}
@@ -305,19 +305,15 @@ html[data-public-page=home] #ga-choice,.ss-english #ga-choice{background:var(--s
 #site-header:not(.hidden){backdrop-filter:none!important}
 html.ss-past #site-header:not(.hidden){backdrop-filter:blur(16px)!important}
 @media(max-width:580px){
-  #demo .lp-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:9px 9px 0}
-  #demo .lp-tabs button{font-size:12px;line-height:1.25;padding:7px 3px;white-space:normal}
-  #demo .lp-tabs button.is-selected{background:color-mix(in srgb,var(--ss-accent) 8%,transparent);border-radius:10px 10px 0 0}
+  :is(#demo,.journey-demo-window) .lp-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:9px 9px 0}
+  :is(#demo,.journey-demo-window) .lp-tabs button{font-size:12px;line-height:1.25;padding:7px 3px;white-space:normal}
+  :is(#demo,.journey-demo-window) .lp-tabs button.is-selected{background:color-mix(in srgb,var(--ss-accent) 8%,transparent);border-radius:10px 10px 0 0}
 }
 
 /* The story is the default route. Deep links still open the complete resource pages. */
 html[data-signal-shot] #landing-view>.ss-story,html[data-signal-shot] .ss-english .ss-story {height:400vh;height:400svh}
-.tour-only #landing-view>section:not(.ss-story),.tour-only #site-footer,
-.tour-only .ss-english main>:not(.ss-story),.tour-only .ss-english>footer,
-html[data-signal-shot] #site-header .header-actions [data-auth],
-html[data-signal-shot] .ss-english>header .action,
-html[data-signal-shot] #home .ss-copy p,
-html[data-signal-shot] #home .ss-copy:not(.ss-finish) .ss-actions {display:none!important}
+.tour-only #landing-view>section:not(.ss-story),
+.tour-only .ss-english main>section:not(.ss-story) {display:none!important}
 html[data-signal-shot] #site-header .header-actions {margin-left:auto}
 html[data-signal-shot] #home .ss-finish .ss-demo {
   padding:15px 24px;border:1px solid currentColor;border-radius:60px;color:var(--ink3)
@@ -325,9 +321,9 @@ html[data-signal-shot] #home .ss-finish .ss-demo {
 #home .ss-finish .ss-demo svg {width:17px}
 #home .ss-finish .ss-demo:hover {background:var(--ink3);color:var(--on3)}
 #home[data-shot="3"] .ss-next svg {transform:rotate(-90deg)}
-#home[data-shot="3"] .ss-stage {background:radial-gradient(ellipse at 72% 50%,#8453de,transparent 53%),linear-gradient(135deg,#161027,#39205d);--ink3:white;--dim3:white;--tint:#caff66;--on3:#221635}
+
 #home[data-shot="3"] .ss-start {background:#caff66;color:#1f1630}
-html[data-signal-shot="3"]:not(.ss-past) :is(#site-header,.ss-english>header) {--ink3:white;--tint:#caff66;--dim3:white;--on3:#221635}
+
 #home .ss-stage {perspective:1400px}
 #home .ss-captions {perspective:850px}
 #home .ss-copy {transform-origin:0 50%}
@@ -385,7 +381,7 @@ html.journey #home .journey-options :is(button,a) {padding:12px 17px;border-radi
 html.journey #home .journey-options :is([aria-pressed=true],button:hover,a:hover) {background:var(--tint);color:var(--on3);border-color:transparent}
 html.journey #home .qa {margin-top:22px;font:730 clamp(17px,1.5vw,26px)/1.25 var(--ss-font);color:var(--ink3)}
 html.journey #home .qa p {margin-top:.5em}
-html.journey #home .ss-path button {width:clamp(14px,1.64vw,40px)}
+html.journey #home .ss-path button {width:clamp(26px,2.15vw,40px)}
 html.journey #home .ss-start {background:var(--tint);color:var(--on3)}
 html.journey #home .ss-next svg {transform:rotate(90deg)}
 html.journey #home[data-shot="10"] .ss-next svg {transform:rotate(-90deg)}
@@ -400,9 +396,9 @@ html.journey #home .ss-finish .ss-demo {display:flex;align-items:center;gap:10px
   html.journey #home .journey-options,html.journey #home .ss-finish .ss-actions {margin-top:12px;gap:6px;justify-content:center}
   html.journey #home .journey-options :is(button,a) {padding:9px 11px;font-size:12px}
   html.journey #home .qa {margin-top:12px;font-size:15px}
-  html.journey #home .ss-path button {display:none}
+  html.journey #home .ss-path button {width:27px;min-height:40px}
   html.journey #home .ss-path span {display:inline}
-  html.journey #home .ss-path strong:after {content:" /";opacity:.5}
+  html.journey #home .ss-path strong {margin:0}
 }
 @media(max-height:550px) and (min-aspect-ratio:6/5) {
   html.journey #home .ss-captions {left:4%;width:44%;top:51%;text-align:left}
@@ -413,12 +409,12 @@ html.journey #home .ss-finish .ss-demo {display:flex;align-items:center;gap:10px
   html.journey #home .journey-options {justify-content:start;margin-top:8px}
 }
 
-html.journey #landing-view .journey-demo-window {
+html.journey main .journey-demo-window, html.journey #landing-view dialog.journey-demo-window {
   background:var(--ss-panel);color:var(--ss-text);border:0;border-radius:30px;box-shadow:0 18px 100px #12042659;
   width:min(760px,94vw);padding:18px;margin:auto;max-height:90dvh;overflow:auto;overscroll-behavior:contain
 }
-html.journey #landing-view .journey-demo-window:not([open]) {display:none!important}
-html.journey #landing-view .journey-demo-window[open] {display:block!important}
+html.journey main .journey-demo-window:not([open]) {display:none!important}
+html.journey main .journey-demo-window[open] {display:block!important}
 .journey-demo-window::backdrop {background:#0c0626a8;backdrop-filter:blur(12px)}
 .journey-demo-window form {display:flex;justify-content:end;margin:0 0 10px}
 .journey-demo-window form button {font:500 26px/1 var(--ss-font);border:0;background:var(--ss-wash);color:var(--ss-text);border-radius:50%;width:38px;height:38px;cursor:pointer}

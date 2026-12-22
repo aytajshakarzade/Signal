@@ -5,9 +5,9 @@
   const key = 'signal.ga4.choice.v1';
   const panel = document.getElementById('ga-choice');
   const labels = {
-    az: ['Ziyarətləri, qeydiyyatı, girişi və Mimo istifadəsini ölçmək üçün Google Analytics kukilərinə icazə verirsən? Seçimini səhifənin sonunda və ya hesab ayarlarında dəyişə bilərsən.', 'İmtina et', 'İcazə ver'],
-    en: ['Allow Google Analytics cookies to measure visits, sign-ups, logins and Mimo usage? Change your choice in the footer or account settings.', 'Decline', 'Allow'],
-    ru: ['Разрешить файлы cookie Google Analytics для измерения посещений, регистраций, входов и использования Mимо? Выбор можно изменить внизу страницы или в настройках.', 'Отказать', 'Разрешить']
+    az: ['Ziyarətləri, qeydiyyatı, girişi, Mimo istifadəsini və rəyləri ölçmək üçün Google Analytics kukilərinə icazə verirsən? Seçimini səhifənin sonunda və ya hesab ayarlarında dəyişə bilərsən.', 'İmtina et', 'İcazə ver'],
+    en: ['Allow Google Analytics cookies to measure visits, sign-ups, logins, Mimo usage and feedback? Change your choice in the footer or account settings.', 'Decline', 'Allow'],
+    ru: ['Разрешить файлы cookie Google Analytics для измерения посещений, регистраций, входов, использования Мимо и оценок ответов? Выбор можно изменить внизу страницы или в настройках.', 'Отказать', 'Разрешить']
   };
   function translate() {
     const [message, no, yes] = labels[document.documentElement.lang] || labels.az;
@@ -63,7 +63,7 @@
     document.head.append(script);
   }
   window.signalMeasure = name => {
-    if (enabled && ['login', 'sign_up', 'mimo_use'].includes(name)) {
+    if (enabled && ['login', 'sign_up', 'mimo_use', 'mimo_helpful', 'mimo_unhelpful', 'review_helpful', 'review_unhelpful'].includes(name)) {
       tag('event', name, { send_to: id });
     }
   };

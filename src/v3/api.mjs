@@ -610,6 +610,26 @@ export function createV3(ctx) {
   });
 
   // Content sources & analytics ----------------------------------------------
+  route('GET', '/api/v3/profile-comparison', async (req,res)=>{
+    const a=auth(req,res,'content.view'); if (!a) return;
+    const {ws,member}=a;
+    const client=headerClientId(req,ws,member);
+    const groups=new Map();
+    for (const row of workspaceItems(ws,member)) {
+      if ((row.clientId||'') !== (client||'') || !row.profileTarget || !String(row.source).startsWith('apify:')) continue;
+      const key=JSON.stringify([row.platform,row.profileTarget]);
+      if(!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(row);
+    }
+    const profiles=Array.from(groups.values(), rows=>{
+      const averages=['views','likes','comments'].map(k=>{
+        const valid=rows.filter(r=>r.metricAvailability?.[k]!==false && Number.isFinite(r[k]));
+        return valid.length ? valid.reduce((sum,r)=>sum+r[k],0)/valid.length : null;
+      });
+      return {name:rows[0].profileTarget,platform:rows[0].platform,posts:rows.length,averages};
+    });
+    return json(res,200,{ok:true,profiles});
+  });
   route('GET', '/api/v3/content/sources', async (req, res) => { const a = auth(req, res, 'content.view'); if (!a) return; return json(res, 200, { ok: true, items: listSources(a.ws, a.member), countPresets: COUNT_PRESETS }); });
   route('GET', '/api/v3/analytics/content', async (req, res, p, url) => {
     const a = auth(req, res, 'reports.view'); if (!a) return; const { ws, member } = a;

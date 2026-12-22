@@ -1,8 +1,11 @@
+import {information, informationPage, infoLinks} from './information.mjs';
+import {front} from './front.mjs';
 import { blog, blogPage } from './blog.mjs';
 import { englishPage, englishPages, toolPages } from './english.mjs';
 const origin = 'https://signalstudio.social';
 export const pages = new Map([
   ...englishPages,
+  ...information,
   ...Array.from(toolPages, ([path,item]) => [path,item.meta]),
   ...Array.from(blog, ([path,p]) => [path, [p.title + ' | Signal Studio', p.description]]),
   ['/', ['Signal Studio — AI kontent və sosial media analitikası',
@@ -21,8 +24,21 @@ export function renderPage(html, path) {
   const tool = toolPages.get(path);
   const lang = entry?.lang || tool?.lang || (path === '/en' ? 'en' : 'az');
   const english = lang === 'en';
-  if (entry) html = blogPage(entry);
+  if (information.has(path)) html=informationPage(path);
+  else if (entry) html = blogPage(entry);
   else if (english || tool) html = englishPage(path);
+  if (path==='/' || path==='/en') html=front(html,english);
+  const sections={'/features':'features','/how-it-works':'how','/predictor':'predictor'};
+  if (sections[path]) {
+    const id=sections[path];
+    const heading=new RegExp('(<section [^>]*id="'+id+'"[^>]*>\\s*<div class="lp-head">[^\\n]*?)<h2([^>]*)>(.*?)</h2>');
+    html=html.replace(/<h1>(.*?)<\/h1>/,'<h2>$1</h2>').replace(heading,'$1<h1$2>$3</h1>');
+  }
+  if (!information.has(path)) {
+    const links=infoLinks(lang);
+    html=html.replace('</footer>',links+'</footer>')
+      .replace('<p class="auth-switch">','<p class="auth-terms">'+links+'</p><p class="auth-switch">');
+  }
   const url = origin + path;
   const image = origin + (path === '/' ? '/assets/mimo-az.jpg' : path === '/en' ? '/assets/mimo-en.jpg' :
     english ? '/assets/english-preview.png' : '/assets/signal-preview.png');
