@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {existsSync,readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {extname,join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {renderPage} from '../src/seo.mjs';
+
+const chrome = process.env.CHROME_BIN || '/usr/bin/google-chrome';
+const types={'.css':'text/css','.js':'application/javascript','.webp':'image/webp','.woff2':'font/woff2'};
+
+// Exercise the rendered landing page against a guest fixture, with no third-party calls.
+function browserCheck() {
+  const root=document.documentElement;
+  const report=message=>{root.dataset.testStatus ||= String(message).replaceAll('"',"'").slice(0,220);};
+  addEventListener('error',event=>report(event.message+' line '+event.lineno+' '+event.filename));
+  addEventListener('unhandledrejection',event=>report(event.reason));
+  addEventListener('load',async()=>{
+    const find=s=>document.querySelector(s);
+    const check=(ok,label)=>{if(!ok) throw Error(label);};
+    const visible=s=>{
+      const el=find(s), rect=el?.getBoundingClientRect();
+      check(el?.checkVisibility() && rect.width>0 && rect.height>0,s+' hidden');
+      check(rect.x>=-1 && rect.y>=-1 && rect.right<=innerWidth+1 && rect.bottom<=innerHeight+1,s+' clipped '+[rect.x,rect.y,rect.right,rect.bottom]);
+      return el;
+    };
+    try {
+      await document.fonts.ready;
+      visible('#home .ss-start');
+      visible('.trial input');
+      check(!window.SignalApp,'Workspace loaded before signup');
+      if(innerWidth<600) {
+        const toggle=visible('#mobile-nav-toggle');
+        toggle.click();
+        visible('#main-navigation a[href="/#pricing"]');
+        toggle.click();
+      }
+      visible('#home .ss-demo').click();
+      visible('#lp-tab-next').click();
+      find('.try-actions button').click();
+      check(!find('.try-actions p').hidden,'Sample script');
+      find('.try-actions button:nth-child(2)').click();
+      check(!find('#lp-panel-plan').hidden && find('.lp-agenda [data-copy="planItem"]'),'Sample plan');
+      find('dialog[open]').close();
+      find('[data-offer="pro"]').click();
+      for(let i=0;i<150 && find('#auth-modal.hidden');i++) await new Promise(done=>setTimeout(done,40));
+      visible('#auth-username');
+      check(find('#auth-description').textContent.includes('Pro'),'Missing plan selection');
+      report('ok');
+    } catch (error) {report(error.message);}
+  });
+}
+test('mobile and desktop visitors can preview a plan and open the selected offer', {skip: !existsSync(chrome)}, async t=>{
+  const template=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+  const page=renderPage(template,'/').replace('</head>',()=>'<script>('+browserCheck.toString()+')()</script></head>');
+  const server=createServer((req,res)=>{
+    const {pathname}=new URL(req.url,'http://localhost');
+    if(pathname==='/'){res.setHeader('content-type','text/html;charset=utf-8');return res.end(page);}
+    if(pathname==='/api/me'){res.setHeader('content-type','application/json');return res.end('{"ok":true,"user":null}');}
+    if(/^\/assets\/[\w.-]+$/.test(pathname)){
+      const asset=new URL('../public'+pathname,import.meta.url);
+      if(existsSync(asset)) {
+        res.setHeader('content-type',types[extname(pathname)]||'application/octet-stream');
+        return res.end(readFileSync(asset));
+      }
+    }
+    res.writeHead(404).end();
+  });
+  await new Promise(done=>server.listen(0,'127.0.0.1',done));
+  t.after(()=>server.close());
+  for(const size of ['390,844','1366,850'])await t.test(size,async()=>{
+    const profile=mkdtempSync(join(tmpdir(),'signal-ui-'));
+    try {
+      const {stdout}=await promisify(execFile)(chrome,['--headless=new','--disable-gpu','--disable-background-networking',
+        '--disable-extensions','--no-first-run','--user-data-dir='+profile,'--window-size='+size,
+        '--force-prefers-reduced-motion','--virtual-time-budget=9000','--dump-dom','http://127.0.0.1:'+server.address().port+'/'],
+        {maxBuffer:2e6,timeout:30000});
+      assert.equal(stdout.match(/data-test-status="([^"]*)"/)?.[1],'ok');
+    }finally{rmSync(profile,{recursive:true,force:true,maxRetries:3});}
+  });
+});
