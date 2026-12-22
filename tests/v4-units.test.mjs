@@ -121,8 +121,25 @@ test('draft feedback verifies source quotes and drops unrelated tips and fabrica
     {before:'CV-ni',after:'90% uğurlu CV',why:'Yeni rəqəm'},
     {before:'CV-ni necə hazırlayırsan?',after:'CV-də layihələrini necə göstərirsən?',why:'Mövzunu ilk cümlədə dəqiqləşdirir.'}
   ];
-  const answer = draftFeedback(draft,'az',edits,[]);
+  const {recommendations: answer, engine} = draftFeedback(draft,'az',edits,[]);
+  assert.equal(engine,'groq');
   assert.equal(answer.length,1);
   assert.match(answer[0],/CV-ni necə hazırlayırsan.*→.*CV-də layihələrini/);
-  assert.match(draftFeedback(draft,'az',[],[])[0],/CV-ni necə hazırlayırsan/);
+  assert.match(draftFeedback(draft,'az',[],[]).recommendations[0],/CV-ni necə hazırlayırsan/);
+});
+
+test('superficial changes and invented corrections fall back to a labelled structural review', async () => {
+  const {draftFeedback} = await import('../src/v4/evidence.mjs');
+  const before = 'CV-ni göndərməzdən əvvəl nəyi yoxlayırsan?';
+  for (const [after,why] of [
+    ['CV-ni göndərmədən əvvəl nəyi yoxlayırsan?', 'Fikri sadələşdirir.'],
+    ['CV-ni göndərməzdən əvvəl nəyi yoxlayırsan?!', 'Sualı vurğulayır.'],
+    ['CV-ni göndərməzdən əvvəl nəyi mütləq yoxlayırsan?', 'Vurğu yaradır.'],
+    ['CV-də nəyi yoxlamaq lazımdır?', 'Yazım səhvini düzəltdik.'],
+    ['CV-də nəyi yoxlamaq lazımdır?', 'Baxışlar 90% artacaq.']
+  ]) {
+    const answer = draftFeedback(before,'az',[{before,after,why}],[]);
+    assert.equal(answer.engine,'rule_based');
+    assert.doesNotMatch(answer.recommendations[0], /→/);
+  }
 });

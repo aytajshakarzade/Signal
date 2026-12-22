@@ -37,6 +37,11 @@ before(async () => {
     if (body.response_format) {
       if (all.includes('keys: idea, alternatives')) content = JSON.stringify({ idea: 'Təqaüd müraciətində 3 səhv', alternatives: ['Uğurlu motivasiya məktubu', 'Müsahibə sualları'], title: '3 səhv', hook: 'Niyə müraciətin rədd olunur?', script: [{ scene: '0-3s', visual: 'Yaxın plan', voiceover: 'Niyə?', onScreenText: '3 səhv' }], caption: 'Bu 3 səhvdən qaç.', cta: 'Saxla', hashtags: ['təqaüd', '#scholarship'], format: 'Reels', strategy: 'Sual hook', rationale: 'Datada sual hook-u ən yaxşıdır', dataUsed: ['hooks.question medianEngagementRate'] });
       else if (all.includes('"variants"')) content = JSON.stringify({ variants: [{ text: 'Niyə 90% müraciət rədd olunur?', rationale: 'sual' }], notes: 'ok' });
+      else if (all.includes('CV-ni necə hazırlayırsan?')) {
+        const score = seen.length % 2 ? 1 : 99;
+        content = JSON.stringify({ score, hook:score, readability:score, engagement:score, scoreLabel:'invented',
+          edits:[{before:'CV-ni necə hazırlayırsan?',after:'CV-də layihələrini necə göstərirsən?',why:'Sualı layihələrə yönəldir.'}] });
+      }
       else content = JSON.stringify({ ok: true });
     }
     res.writeHead(200, { 'content-type': 'application/json' });
@@ -172,4 +177,21 @@ test('analysis and studio prompts use only the requested network and retain evid
   const prompt = seen.at(-1).body.messages.at(-1).content;
   assert.match(prompt,/"historicalPosts":4/);
   assert.doesNotMatch(prompt,/OtherNet/);
+});
+
+test('model output cannot change structural scores across preview, reruns, or signed-in analysis', async () => {
+  const cookie = await register('consistentreview');
+  const body = {text:'CV-ni necə hazırlayırsan? Layihələrindən nümunə göstər.',platform:'Instagram',goal:'engagement'};
+  const reviews = [];
+  for (const path of ['/api/analyze-preview','/api/analyze-preview','/api/analyze']) {
+    const {response,payload} = await call(path,{method:'POST',cookie,body});
+    assert.equal(response.status,200);
+    assert.equal(payload.engine,'groq');
+    assert.match(payload.recommendations.at(-1),/CV-də layihələrini/);
+    assert.notEqual(payload.scoreLabel,'invented');
+    reviews.push([payload.score,payload.hook,payload.readability,payload.engagement]);
+  }
+  assert.deepEqual(reviews[0],reviews[1]);
+  assert.deepEqual(reviews[0],reviews[2]);
+  assert.ok(reviews[0].every(n => n > 1 && n < 99));
 });

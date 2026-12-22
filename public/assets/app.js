@@ -570,9 +570,9 @@
     return { score: Math.max(1, Math.min(99, score)), hook: Math.round(hook), readability: Math.round(readability), engagement: Math.round(cta), words: words.length, text: clean, platform, goal, goalLabel: goal, engine: 'rule_based', recommendations };
   }
   function applyLandingAnalysis(result) {
-    if (!result) return; $('#result-subtitle').textContent = `${result.words} söz · ${result.platform || state.platform} · ${result.engine === 'groq' ? 'Süni intellekt təhlili' : 'Mətn strukturu təhlili'}`;
+    if (!result) return; $('#result-subtitle').textContent = `${result.words} söz · ${result.platform || state.platform} · ${result.engine === 'groq' ? L('AI redaktəsi','AI edits','Правки ИИ') : L('Mətn strukturu','Text structure','Структура текста')}`;
     $('#score-number').textContent = result.score; $('#score-ring').style.setProperty('--score', result.score); $('#score-heading').textContent = result.score >= 75 ? 'Aydın struktur' : result.score >= 55 ? 'İnkişaf potensialı' : 'Təkmilləşdirmə lazımdır';
-    $('#score-description').textContent = 'Mətn keyfiyyəti — gələcək auditoriya əhatəsinin proqnozu deyil';
+    $('#score-description').textContent = L('Bal girişə, oxunaqlılığa və çağırışa əsaslanır.', 'Score based on the opening, readability and call to action.', 'Оценка учитывает вступление, читаемость и призыв к действию.');
     [['hook', result.hook], ['readability', result.readability], ['engagement', result.engagement]].forEach(([key, value]) => { $(`#${key}-value`).textContent = `${value}%`; $(`#${key}-progress`).style.width = `${value}%`; });
     const advice = $('#analysis-advice');
     advice.replaceChildren();
@@ -592,8 +592,6 @@
       const result = await api('/api/analyze-preview', { method: 'POST', body: JSON.stringify({ text, platform: state.platform, goal: $('#content-goal').value, language: window.SignalI18n?.getLanguage?.() || 'az' }) });
       state.lastLandingAnalysis = result; applyLandingAnalysis(result);
       $('#result-title').textContent = result.title || 'Məzmun təhlili';
-      $('#result-subtitle').textContent = `${result.words} söz · ${result.platform} · ${result.engine === 'groq' ? 'Süni intellekt təhlili' : 'Mətn strukturu təhlili'}`;
-      $('#score-description').textContent = result.engine === 'groq' ? 'Süni intellektlə məzmun təhlili' : 'Mətn strukturunun qiymətləndirilməsi';
       toast('Məzmun təhlili tamamlandı.');
     } catch (error) { toast(error.message || 'Məzmunu təhlil etmək mümkün olmadı.'); }
     finally { button.disabled = false; button.innerHTML = 'Mətni analiz et <span>↗</span>'; }

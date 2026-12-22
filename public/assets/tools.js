@@ -50,7 +50,7 @@
         'A question or action is present. Check that it matches your goal.' : 'Add a question or a clear next step.');
       return;
     }
-    add('small', result.engine === 'groq' ? 'AI review' : 'Rule-based review');
+    add('small', result.engine === 'groq' ? 'Structure score · AI edits' : 'Rule-based review');
     for (const [key, label] of [['score','Overall'], ['hook','Opening'], ['readability','Readability'], ['engagement','Call to action']]) {
       const line = add('div', label);
       line.className = 'score';
