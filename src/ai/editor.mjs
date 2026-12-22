@@ -37,6 +37,10 @@ export function goalKey(value) {
 function actions(line) {
   const s=fold(line.replace(url,'').replace(tags,''));
   const found=Object.entries(explicit).filter(([,re])=>re.test(s)).map(([k])=>k);
+  // Sharing a reply in the comments is one request, not two goals.
+  if (found.includes('reach') && found.includes('engagement') &&
+      /(?:serh(?:ler)?de|in the comments|в комментариях)\s+(?:paylas|bolus|поделись)|share .{0,60}in the comments/u.test(s))
+    found.splice(found.indexOf('reach'),1);
   if (line.includes('?') && !found.length) found.push('question');
   // "DM yaz" is one action, as is "share".
   return found.filter(k=>k!=='engagement'||found.length===1||/serh|comment|комментар|saxla|save|сохрани/.test(s));
@@ -136,8 +140,15 @@ export function inspectDraft({text,goal,platform='Instagram',language='az',audie
   const weak=greeting.test(fold(first))||filler.test(fold(first))||hype.test(fold(first))&&!detail.test(fold(first));
   const last=lines.at(-1)||'';
   const closing=actions(last);
-  const allActions=lines.flatMap(actions).filter(k=>k!=='question');
-  const busy=allActions.length>1 || /(?<!\p{L})(?:yaz|saxla|paylas|save|comment|follow|like|share|подпишись|сохрани)(?!\p{L}).{1,35}(?<!\p{L})(?:paylas|izle|saxla|serh yaz|save|comment|follow|share|поделись|сохрани)(?!\p{L})/u.test(fold(last));
+  // A writing exercise followed by the promised questions is part of the
+  // content. Only the closing invitation asks the reader to interact.
+  const exercise=lines.find((line,i)=>{
+    const n=Number(fold(line).match(/^bu (\d+) suali yaz[.!:]?$/u)?.[1]);
+    return n>=2 && i+n<lines.length && lines.slice(i+1,i+1+n).every(q=>q.endsWith('?'));
+  });
+  const allActions=lines.filter(line=>line!==exercise).flatMap(actions).filter(k=>k!=='question');
+  const busyClosing=closing.length>1 || /(?<!\p{L})(?:yaz|saxla|paylas|save|comment|follow|like|share|подпишись|сохрани)(?!\p{L}).{1,35}(?<!\p{L})(?:paylas|izle|saxla|serh yaz|save|comment|follow|share|поделись|сохрани)(?!\p{L})/u.test(fold(last));
+  const busy=allActions.length>1 || busyClosing;
   const hasDestination=Boolean(text.match(url))||/bio(?:da|daki)?\b|profil(de|im)|профил|в описании|in the description/.test(fold(text));
   const noLink=goal==='clicks'&&!hasDestination;
   const match=fits(closing,goal)&&!noLink;
@@ -158,7 +169,7 @@ export function inspectDraft({text,goal,platform='Instagram',language='az',audie
   const [question,readerQuery,visual]=topicCues(text,t);
   const [ctas,experiment]=goalPlan(goal,text,t,question,readerQuery);
   const poll=openingQuestion && goal==='engagement' && /(?:^|\s)(?:yoxsa|or|или)\s/iu.test(first);
-  const existing=match&&!busy?last:'';
+  const existing=match&&!busyClosing?last:'';
   const cta=existing||ctas.find(x=>!text.includes(x))||ctas[0];
   const hook=clamp(60+(precise?16:0)+(openingQuestion?12:0)+(firstCount>=4?6:-14)-(weak?38:0)-Math.max(0,firstCount-limit)*3-(thin?30:0));
   const readability=clamp(92-Math.max(0,longCount-18)*2.5-repeated*14-Math.max(0,hashtags.length-5)*3-(count>70&&lines.length<4?16:0)-(thin?42:0));
@@ -172,7 +183,8 @@ export function inspectDraft({text,goal,platform='Instagram',language='az',audie
     else if (weak&&lead!==first) findings.push(t(quote(first)+' təklifin nə olduğunu demir. '+quote(lead)+' cümləsini birinci sətirə çək.', 'Replace '+quote(first)+' with '+quote(lead)+' so readers see the offer first.', 'Вместо '+quote(first)+' начни с '+quote(lead)+'. Читатель сразу увидит предложение.'));
     else if (weak || (hype.test(fold(text))&&!detail.test(fold(text)))) findings.push(t(quote(first)+' ifadəsində konkret fayda görünmür. Bir nümunə, şərt və ya məhsulun nə etdiyini əlavə et.', quote(first)+' leaves the benefit unclear. Give a concrete example, condition or use.', quote(first)+' не объясняет пользу. Добавь пример, условие или способ применения.'));
     else if (firstCount>limit) findings.push(t('İlk cümlə '+firstCount+' sözdür. '+platform+' üçün əvvəlcə '+limit+' sözə qədər olan giriş sına.', 'The opening is '+firstCount+' words. Test a version of up to '+limit+' words for '+platform+'.', 'В начале '+firstCount+' слов. Для '+platform+' попробуй вступление до '+limit+' слов.'));
-    else if (openingQuestion&&match&&goal==='engagement') findings.push(t('Oxucu '+quote(first)+' sualına cavab verə bilər. Girişi saxla, ikinci sual əlavə etmə.', 'Readers can answer '+quote(first)+' directly. Keep it as the only question.', 'На вопрос '+quote(first)+' легко ответить. Оставь его без второго вопроса.'));
+    else if (exercise) findings.push(t('Sualları ayrı sətirlərdə göstər. Oxucu hər sualın üzərində ayrıca düşünə bilsin.', 'Put each prompt on a separate line so readers can consider them one at a time.', 'Расположи вопросы на отдельных строках, чтобы читатель мог обдумать каждый из них.'));
+    else if (openingQuestion&&match&&goal==='engagement'&&lines.filter(line=>line.includes('?')).length===1) findings.push(t('Oxucu '+quote(first)+' sualına cavab verə bilər. Girişi saxla, ikinci sual əlavə etmə.', 'Readers can answer '+quote(first)+' directly. Keep it as the only question.', 'На вопрос '+quote(first)+' легко ответить. Оставь его без второго вопроса.'));
     else if (openingQuestion&&lines.length>1) findings.push(t('Girişdəki '+quote(first)+' sualından sonra '+quote(lines[1])+' gəlir. İkinci sətirdə birbaşa cavabı göstər.', 'After '+quote(first)+' comes '+quote(lines[1])+'. Put the direct answer in this line.', 'После '+quote(first)+' идёт '+quote(lines[1])+'. Дай прямой ответ в этой строке.'));
     else findings.push(t('Əsas fikri saxla və ayrıca sətirdə göstər. '+quote(anchor),'Keep the main point on its own line. '+quote(anchor),'Оставь основную мысль отдельной строкой. '+quote(anchor)));
     if (longCount>22) findings.push(t(quote(longest)+' cümləsində '+longCount+' söz var. Birinci fikirdən sonra abzas aç.', quote(longest)+' has '+longCount+' words. Break after the first thought.', 'В предложении '+quote(longest)+' слов — '+longCount+'. Раздели его после первой мысли.'));
@@ -195,7 +207,8 @@ export function inspectDraft({text,goal,platform='Instagram',language='az',audie
   const rest=clean.filter(x=>x!==anchor&&x!==existing&&!(actions(x).length&&words(x).length<=6&&!/[0-9@#]|https?:|www\./i.test(x)&&!x.includes('?')&&(busy||!match)&&/^(?:(?:bizi |meni |postu |bu postu )?(?:beyen|paylas|izle|saxla|serh)|follow|save|like|share|comment|подпиш|сохрани|поставь)/.test(fold(x))));
   const stripped=anchor.replace(/^(?:salam(?: dostlar)?|bildiyiniz kimi|bu gün sizə demək istəyirəm ki|as you know|hello(?: friends)?|как вы знаете|всем привет)[,!]\s+/iu,'');
   const intro=stripped?stripped[0].toLocaleUpperCase(language)+stripped.slice(1):anchor;
-  const groups = unique([intro,rest.join('\n'),noLink||anchor===cta?'':cta]);
+  const display=line=>line===exercise?line.replace(/yaz[.!:]?$/iu,'bir-bir yaz.'):line;
+  const groups = unique([display(intro),rest.map(display).join('\n'),noLink||anchor===cta?'':cta]);
   const body=groups.join('\n\n');
   let revised=thin?'':[body,hashtags.filter(h=>!body.includes(h)).join(' ')].filter(Boolean).join('\n\n');
   // A strong either/or poll needs a testable alternative, not a second question.
@@ -286,7 +299,9 @@ export function assess(input,analysis,ai={},history=[]) {
   const weekday=/(?:^|[^\p{L}])(şənbə|bazar|cümə|çərşənbə|monday|tuesday|wednesday|thursday|friday|saturday|sunday|понедельник|вторник|сред[ау]|четверг|пятниц[ау]|суббот[ау]|воскресенье)(?!\p{L})/giu;
   const days=v=>[...v.matchAll(weekday)].map(x=>x[1].toLowerCase()).sort().join('/');
   const protectsDates=days(text)===days(full);
-  const rewrite=!analysis.thin && !(analysis.poll&&analysis.match&&analysis.words<=20) && !analysis.noLink && goalOK && !hasWeakLead &&
+  const repeatsClosing=analysis.match && analysis.cta && full.split('\n').slice(0,-1).includes(analysis.cta) &&
+    actions(full.split('\n').at(-1)).length>0;
+  const rewrite=!repeatsClosing && !analysis.thin && !(analysis.poll&&analysis.match&&analysis.words<=20) && !analysis.noLink && goalOK && !hasWeakLead &&
     protectsDates && meaningfulRewrite(text,full) && full.length<=Math.min(6000,text.length*2+120) &&
     full.length>=text.length*.45 && faithful(full,text,true) && pertains(full) && !full.includes('→') &&
     !(/[\u0400-\u04FF]/.test(text)!==/[\u0400-\u04FF]/.test(full)) &&

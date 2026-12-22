@@ -6,6 +6,8 @@
 :where(.guest-home) :where(button){border:0;background:none}
 .guest-home .hidden,.guest-home #workspace-view.hidden,.guest-home #site-header.hidden,
 .guest-home #landing-view.hidden,.guest-home #site-footer.hidden,.guest-home #auth-modal.hidden {display:none!important}
+.guest-home #site-header>.brand{align-items:center}
+@media(min-width:1261px){.guest-home #site-header .main-nav{margin-left:clamp(10px,1.8vw,38px)}}
 .guest-home #site-header .language-switch{display:flex;align-items:center}
 .guest-home #site-header .language-switch button{padding:0}
 .guest-home #site-header .main-nav .mobile-language-switch{display:none}
