@@ -58,7 +58,7 @@
     clean.searchParams.delete('auth'); clean.searchParams.delete('plan');
     history.replaceState(null,'',clean);
     enter(explicit,params.get('plan'));
-  } else if (['ref','checkout','billing','reset','verifyRecovery','oauth','code','error'].some(k=>params.has(k))) {
+  } else if (['ref','checkout','billing','reset','google','oauth','code','error'].some(k=>params.has(k))) {
     enter();
   } else {
     fetch('/api/me?optional=1').then(r=>r.ok?r.json():null).then(r=>{

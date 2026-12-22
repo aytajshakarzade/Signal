@@ -1,4 +1,6 @@
 import {information, informationPage, infoLinks} from './information.mjs';
+import {readFileSync} from 'node:fs';
+const landing=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 import {front} from './front.mjs';
 import { blog, blogPage } from './blog.mjs';
 import { englishPage, englishPages, toolPages } from './english.mjs';
@@ -28,7 +30,11 @@ export function renderPage(html, path) {
   const english = lang === 'en';
   if (info) html = informationPage(info);
   else if (entry) html = blogPage(entry);
-  else if (english || tool) html = englishPage(path);
+  else if(path==='/en') html=landing.replace('<html lang="az">','<html lang="en">')
+    .replaceAll('href="/az/','href="/en/').replaceAll('class="brand" href="/"','class="brand" href="/en"')
+    .replace('Bu həftə</span>','This week,</span>').replace('nə paylaşaq?</em>','what’s next?</em>')
+    .replace('Mimo ilə profilini təhlil et, uğurlu paylaşımlarını tap və həftəlik kontent planı hazırla.','See how your posts performed, choose a new idea with Mimo and add it to your content calendar.');
+  else if (tool) html = englishPage(path);
   if (path==='/' || path==='/en') html=front(html,english);
   const sections={'/features':'features','/how-it-works':'how','/predictor':'predictor'};
   if (sections[path]) {
@@ -81,5 +87,5 @@ export function renderPage(html, path) {
     }).map(([key, value]) => `<meta ${key.startsWith('og:') ? 'property' : 'name'}="${key}" content="${escape(value)}"/>`),
     `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c')}</script>`
   ];
-  return html.replace('<!-- public metadata -->', () => tags.join('\n'));
+  return html.replace('</head>','<link rel="stylesheet" href="/assets/plus.css?v=1"><script defer src="/assets/plus.js?v=1"></script></head>').replace('<!-- public metadata -->', () => tags.join('\n'));
 }

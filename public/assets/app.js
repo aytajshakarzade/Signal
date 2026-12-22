@@ -215,6 +215,15 @@
     $('#profile-type-read').value = t(profileLabels[state.user.profileType] || 'Məzmun müəllifi');
   }
   let pendingPlan='';
+  try{
+    if(new URLSearchParams(location.search).get('google')==='ok'){
+      const plan=sessionStorage.getItem('ss.googlePlan');
+      if(['go','pro'].includes(plan))pendingPlan=plan;
+    }
+    sessionStorage.removeItem('ss.googlePlan');
+  }catch{}
+  document.addEventListener('click',e=>{if(e.target.closest('.sp-google'))try{sessionStorage.setItem('ss.googlePlan',pendingPlan);}catch{}});
+
   function enter(mode, plan) {
     pendingPlan=['go','pro'].includes(plan)?plan:'';
     if (state.user) { if (pendingPlan) openSelectedPlan(); return; }
@@ -251,11 +260,11 @@
       toast(L('İş məkanının bütün alətləri yüklənmədi. Səhifəni yenilə.', 'Some workspace tools could not load. Refresh the page.', 'Не все инструменты загрузились. Обновите страницу.'));
     } finally { workspace.inert = false; }
     if (state.user?.id !== account) return;
-    showView('overview'); renderRecoveryEmail();
+    showView('overview');
     window.dispatchEvent(new CustomEvent('signal:workspace', { detail: { user: state.user } }));
-    if (state.recoveryEmailToken) void confirmRecoveryEmail();
     void loadWorkspaceData(); window.scrollTo({ top: 0, behavior: 'instant' });
-    if (pendingPlan && !state.recoveryEmailToken) openSelectedPlan();
+    if (pendingPlan) openSelectedPlan();
+    window.dispatchEvent(new Event('signal:ready'));
   }
   function showLanding() {
     document.body.classList.remove('in-workspace'); $('#workspace-view').classList.add('hidden'); $('#landing-view').classList.remove('hidden'); $('#site-header').classList.remove('hidden'); $('#site-footer').classList.remove('hidden'); $('#sidebar').classList.remove('mobile-open'); setHeaderForUser(); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -539,42 +548,6 @@
       const result = await api('/api/auth/reset-password', { method: 'POST', body: JSON.stringify({ token: state.resetToken, password }) });
       state.resetToken = ''; $('#reset-password-form').classList.add('hidden'); openAuth('login'); setAlert(result.message || 'Şifrə yeniləndi.', 'success');
     } catch (error) { setAlert(error.message || 'Şifrəni yeniləmək mümkün olmadı.'); }
-  }
-  function renderRecoveryEmail() {
-    const email = state.user?.recoveryEmail || (state.user?.emailVerified ? state.user.email : '');
-    const invite=$('#recovery-prompt');
-    invite.hidden=!!email;
-    invite.querySelector('span').textContent=L('Şifrən yadından çıxsa, hesabına qayıtmaq üçün e-poçtunu təsdiqlə.','Verify an email so you can recover your account.','Подтвердите почту для восстановления доступа.');
-    invite.querySelector('button').textContent=L('Bərpa e-poçtu əlavə et','Add recovery email','Добавить почту');
-    const current = $('#recovery-email-current');
-    current.textContent = email || 'Şifrəni unutduqda hesabını bu ünvanla bərpa edə bilərsən.';
-    current.toggleAttribute('data-no-translate', Boolean(email));
-  }
-  async function requestRecoveryEmail(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const button = form.querySelector('button[type="submit"]');
-    const status = $('#recovery-email-status');
-    button.disabled = true;
-    try {
-      const result = await api('/api/account/recovery-email', { method: 'POST', body: JSON.stringify({
-        email: $('#recovery-email').value.trim(), currentPassword: $('#recovery-current-password').value
-      }) });
-      form.reset();
-      status.textContent = result.message;
-    } catch (error) { status.textContent = error.message; }
-    finally { $('#recovery-current-password').value = ''; button.disabled = false; }
-  }
-  async function confirmRecoveryEmail() {
-    const token = state.recoveryEmailToken;
-    state.recoveryEmailToken = '';
-    showView('settings');
-    try {
-      const result = await api('/api/account/recovery-email/confirm', { method: 'POST', body: JSON.stringify({ token }) });
-      if (state.user) state.user.recoveryEmail = result.recoveryEmail;
-      renderRecoveryEmail();
-      $('#recovery-email-status').textContent = result.message;
-    } catch (error) { $('#recovery-email-status').textContent = error.message; }
   }
   async function changeAccountPassword(event) {
     event.preventDefault(); const currentPassword = $('#account-current-password').value; const newPassword = $('#account-new-password').value;
@@ -1517,7 +1490,7 @@
     $('#signal-chat-launcher').addEventListener('click', () => { if (window.SignalMimo) window.SignalMimo.toggle(); });
   }
   // Integration surface for Signal Studio 3.0 modules (public/assets/v3.js).
-  window.SignalApp = { enter, api, showView, setReportFilters, state, toast, saveIdea, renderStudioResult, reloadCalendar: () => loadCalendar(), sendAssistantMessage, appendChatMessage, makeElement, formatNumber, formatPercent, safeDate, renderMarkdownLite, escapeHtml: escapeHtmlLite, getBuddyProfile, buddyAvatarSvg, profileLabels };
+  window.SignalApp = { enter, api, showView, reloadMetrics:loadDashboardMetrics, setReportFilters, state, toast, saveIdea, renderStudioResult, reloadCalendar: () => loadCalendar(), sendAssistantMessage, appendChatMessage, makeElement, formatNumber, formatPercent, safeDate, renderMarkdownLite, escapeHtml: escapeHtmlLite, getBuddyProfile, buddyAvatarSvg, profileLabels };
   mountFloatingAssistant();
   bindBuddySettings();
   syncBuddyUI();
@@ -1564,8 +1537,6 @@
   $('#brand-kit-form')?.addEventListener('submit', saveBrandKit); $('#team-create-form')?.addEventListener('submit', createTeam); $('#team-manager')?.addEventListener('submit', teamAction); $('#team-manager')?.addEventListener('click', teamAction); $('#team-manager')?.addEventListener('change', teamAction); $('#export-account-data')?.addEventListener('click', exportAccountData); $('#account-password-form')?.addEventListener('submit', changeAccountPassword); $('#account-delete-form')?.addEventListener('submit', deleteAccount);
   $('#forgot-password-toggle')?.addEventListener('click', () => { authForm.classList.add('hidden'); $('#forgot-password-form').classList.remove('hidden'); $('#forgot-password-toggle').classList.add('hidden'); clearAlert(); $('#forgot-password-email').focus(); });
   $('#forgot-password-cancel')?.addEventListener('click', () => { $('#forgot-password-form').classList.add('hidden'); authForm.classList.remove('hidden'); $('#forgot-password-toggle').classList.remove('hidden'); clearAlert(); $('#auth-username').focus(); });
-  $('#recovery-prompt button').onclick=()=>{showView('settings');$('#recovery-email').focus();};
-  $('#recovery-email-form').addEventListener('submit', requestRecoveryEmail);
   $('#forgot-password-form')?.addEventListener('submit', requestPasswordReset); $('#reset-password-form')?.addEventListener('submit', submitPasswordReset);
   $('#mobile-menu').addEventListener('click',()=>setMobileNav(!$('#sidebar').classList.contains('mobile-open')));$('#sidebar-backdrop')?.addEventListener('click',()=>setMobileNav(false));document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#sidebar').classList.contains('mobile-open')){setMobileNav(false);$('#mobile-menu').focus();}});$('.notice-close').addEventListener('click',()=>$('.workspace-notice').classList.add('hidden'));
   $('#metrics-file').addEventListener('change',event=>{void importMetrics(event.target.files[0]);event.target.value='';});$('#report-periods').addEventListener('click',event=>{const button=event.target.closest('[data-period]');if(button)selectedPeriodButton(button);});$('#download-report').addEventListener('click',downloadReport);$('#print-report').addEventListener('click',()=>window.print());$('#trend-form').addEventListener('submit',event=>{event.preventDefault();void loadTrends();});$('#tailor-trends').addEventListener('click',tailorTrends);$('#analyze-video').addEventListener('click',()=>void analyzeVideo());$('#video-file').addEventListener('change',event=>{const file=event.target.files?.[0];$('#video-file-status').textContent=file?`${file.name} · ${formatNumber(file.size/1024/1024)} MB`:'Video seçilməyib.';});$('#scrape-form').addEventListener('submit',runPublicScrape);$('#scrape-platform').addEventListener('change',updateScrapePlatformCopy);$('#export-scrape-json').addEventListener('click',downloadScrapeJson);$('#export-scrape-csv').addEventListener('click',downloadScrapeCsv);$('#scrape-to-reports').addEventListener('click',()=>showView('reports'));
@@ -1582,15 +1553,9 @@
     });
     const url=new URL(window.location.href), referral=url.searchParams.get('ref');
     const checkoutStatus=url.searchParams.get('checkout'), checkoutSession=url.searchParams.get('session_id'), resetToken=url.searchParams.get('reset');
-    state.recoveryEmailToken = url.searchParams.get('verifyRecovery') || '';
-    if (state.recoveryEmailToken) {
-      url.searchParams.delete('verifyRecovery');
-      history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
-    }
-    if(resetToken){url.searchParams.delete('reset');history.replaceState({},'',`${url.pathname}${url.search}${url.hash}`);state.resetToken=resetToken;}
     if(referral){try{const seen=sessionStorage.getItem(`signal-ref-${referral}`);if(!seen){await api('/api/referrals/click',{method:'POST',body:JSON.stringify({code:referral})});sessionStorage.setItem(`signal-ref-${referral}`,'1');}}catch{} }
+    if(resetToken){url.searchParams.delete('reset');history.replaceState({},'',`${url.pathname}${url.search}${url.hash}`);state.resetToken=resetToken;}
     if(!state.resetToken){try{const result=await api('/api/me?optional=1');state.user=result.user;setHeaderForUser();}catch{state.user=null;setHeaderForUser();}}
-    if (state.recoveryEmailToken && !state.user) { openAuth('login'); $('#auth-description').textContent = 'Bərpa e-poçtunu təsdiqləmək üçün hesabına daxil ol.'; }
     if(state.resetToken){state.user=null;setHeaderForUser();openAuth('login');authForm.classList.add('hidden');$('#forgot-password-toggle')?.classList.add('hidden');$('#reset-password-form').classList.remove('hidden');$('#auth-title').textContent='Yeni şifrə təyin et.';$('#auth-description').textContent='Yeni şifrəni iki dəfə daxil et.';}
     $('#char-count').textContent = `${$('#content-text').value.length} / 1200`;
     if(state.user){await showWorkspace();

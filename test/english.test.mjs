@@ -13,7 +13,7 @@ test('English pages are linked, indexable and rendered without client scripts', 
     assert.match(html, /<html lang="en">/);
     assert.equal(html.match(/<h1>/g).length, 1);
     assert.ok(html.includes('href="https://signalstudio.social' + path + '"'));
-    assert.doesNotMatch(html, /\/assets\/app.js/);
+    assert.doesNotMatch(html, /<script[^>]+src="\/assets\/app\.js/);
     if (path !== '/en') assert.match(html, /<form method="post" id="tool"/);
   }
 });

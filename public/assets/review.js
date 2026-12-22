@@ -28,7 +28,7 @@
         before.append(el('summary','',t('İlkin mətnlə müqayisə et','Compare with original','Сравнить с оригиналом')),el('div','ss-copy',original));
         card.append(before);
       }
-      const group=section(t('Redaktə edilmiş mətn','Revised copy','Новая версия'),r.revised,'ss-rewrite');
+      const group=section(r.layoutOnly?t('Faktlar saxlanıldı · ilkin mətn','Original wording preserved','Исходная формулировка сохранена'):t('Redaktə edilmiş mətn','Revised copy','Новая версия'),r.revised,'ss-rewrite');
       const actions=el('div','ss-actions');
       const copy=el('button','ss-accent',t('Kopyala','Copy','Копировать'));
       copy.type='button';
@@ -59,6 +59,7 @@
         actions.append(apply);
       }
       group.append(actions);
+      globalThis.StudioPlus?.actions(actions,r.revised);
     }
     section(t('Redaktənin səbəbi','Why these changes','Почему так'),r.details?.join('\n\n'));
     section(t('Təqdimat','Presentation','Подача'),r.guidance);
@@ -67,6 +68,7 @@
     card.append(el('div','ss-meta',[r.stats,r.rewriteSource==='groq'?t('AI redaktəsi','AI revision','Редакция ИИ'):t('Mətn qaydaları','Rule-based revision','Проверка по правилам')].join(' · ')));
     vote(card,r.rewriteSource==='groq'?'ai':'rules');
     root.append(card);
+    globalThis.StudioPlus?.event("audit");
     return true;
   }
   function vote(card,source) {

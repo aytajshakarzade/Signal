@@ -37,6 +37,14 @@ function browserCheck() {
       };
       hit(cta);
       hit(trial);
+      hit(visible('.sp-skip'));
+      const sample=find('.sp-accent p').textContent;
+      find('.sp-accent button').click();
+      check(find('.sp-accent p').textContent!==sample,'Before and after');
+      check(find('#pricing .sp-table table').rows.length>=7,'Plan comparison');
+      find('footer .sp-link').click();
+      check(find('dialog.sp-dialog[open] textarea'),'Support form');
+      find('dialog.sp-dialog').close();
       check(!window.SignalApp,'Workspace loaded before signup');
       if(innerWidth<600) {
         const toggle=visible('#mobile-nav-toggle');
@@ -118,4 +126,82 @@ test('mobile and desktop visitors can preview a plan and open the selected offer
       assert.equal(stdout.match(/data-test-status="([^"]*)"/)?.[1],'ok');
     }finally{rmSync(profile,{recursive:true,force:true,maxRetries:3});}
   });
+});
+
+// Use an isolated local instance with no third-party integrations for the signed-in flow.
+function creatorCheck(){
+  window.addEventListener('load',async()=>{
+    const $=s=>document.querySelector(s);
+    async function waitFor(test,label){
+      for(let i=0;i<200;i++){
+        if(test())return;
+        await new Promise(done=>setTimeout(done,25));
+      }
+      throw Error(label);
+    }
+    try{
+      await waitFor(()=>$('#home .ss-start').textContent.includes('Start'),'English intro');
+      $('#home .ss-demo').click();
+      await waitFor(()=>$('#lp-tab-next').textContent.includes('Next'),'English demo');
+      $('#lp-tab-next').click();
+      if(!$('#lp-panel-next').textContent.includes('Reels'))throw Error('Demo format');
+      $('dialog[open]').close();
+      $('#home .ss-start').click();
+      await waitFor(()=>!$('#auth-modal.hidden'),'registration');
+      $('#auth-name').value='Test Studio';
+      $('#auth-username').value='teststudio';
+      $('#auth-password').value=$('#auth-confirm').value='TestExample1234';
+      $('#auth-submit').click();
+      await waitFor(()=>$('#view-overview .sp-card'),'quick tour');
+      await waitFor(()=>$('#view-lab .sp-card'),'cover');
+      const app=window.SignalApp;
+      app.showView('studio');
+      const topic=$('#view-studio .sp-card textarea');
+      topic.closest('details').open=true;
+      topic.value='Pottery in Baku. Clay is included.';
+      topic.closest('.sp-body').querySelector('button').click();
+      await waitFor(()=>document.querySelectorAll('#view-studio .sp-post').length===10,'series');
+      $('#view-studio .sp-post button').click();
+      await waitFor(()=>$('#studio-output').textContent.includes('Clay is included.'),'draft transfer');
+      app.showView('reports');
+      if(!$('#view-reports .sp-card').textContent.includes('PDF'))throw Error('reports');
+      document.documentElement.dataset.creatorStatus='ok';
+    }catch(e){document.documentElement.dataset.creatorStatus=e.message;}
+  });
+}
+test('English demo, username signup, workspace and ten-post series in Chrome',{skip:!existsSync(chrome)},async t=>{
+  const {spawn}=await import('node:child_process');
+  const folder=mkdtempSync(join(tmpdir(),'signal-creator-'));
+  const server=createServer(async(req,res)=>{
+    try{
+      const target=new URL(req.url,'http://127.0.0.1:'+port);
+      const chunks=[];
+      for await(const chunk of req)chunks.push(chunk);
+      const upstream=await fetch(target,{method:req.method,headers:{cookie:req.headers.cookie||'','Content-Type':req.headers['content-type']||'application/json'},body:chunks.length?Buffer.concat(chunks):undefined});
+      const cookie=upstream.headers.get('set-cookie');if(cookie)res.setHeader('Set-Cookie',cookie);
+      res.statusCode=upstream.status;res.setHeader('Content-Type',upstream.headers.get('content-type')||'application/octet-stream');
+      if(target.pathname==='/en')return res.end((await upstream.text()).replace('</head>',()=>'<script>('+creatorCheck.toString()+')()</script></head>'));
+      res.end(Buffer.from(await upstream.arrayBuffer()));
+    }catch{res.writeHead(500).end();}
+  });
+  const probe=createServer();
+  await new Promise(ok=>probe.listen(0,'127.0.0.1',ok));
+  const port=probe.address().port;
+  await new Promise(ok=>probe.close(ok));
+  const env={PATH:process.env.PATH,PORT:String(port),BASE_URL:'http://127.0.0.1:'+port,NODE_ENV:'test',DATA_FILE:join(folder,'data.json'),SIGNAL_STUDIO_SKIP_DOTENV:'true'};
+  const child=spawn(process.execPath,['src/server.mjs'],{env,stdio:'ignore'});
+  t.after(async()=>{
+    server.close();server.closeAllConnections();
+    if(child.exitCode===null){child.kill();await new Promise(ok=>child.once('exit',ok));}
+    rmSync(folder,{recursive:true,force:true,maxRetries:3});
+  });
+  for(let i=0;i<100;i++){
+    try{if((await fetch(env.BASE_URL+'/api/health')).ok)break;}catch{}
+    await new Promise(ok=>setTimeout(ok,60));
+  }
+  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
+  const {stdout}=await promisify(execFile)(chrome,['--headless=new','--disable-gpu','--disable-background-networking','--disable-extensions','--no-first-run',
+    '--user-data-dir='+join(folder,'chrome'),'--window-size=1366,850','--force-prefers-reduced-motion','--virtual-time-budget=25000','--dump-dom',
+    'http://127.0.0.1:'+server.address().port+'/en'],{maxBuffer:3e6,timeout:60000});
+  assert.equal(stdout.match(/data-creator-status="([^"]*)"/)?.[1],'ok');
 });

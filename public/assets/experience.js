@@ -119,6 +119,7 @@
     const target=profile.querySelector('input').value.trim();
     if (!target) {profile.querySelector('input').focus();return;}
     pending=true;
+    delete pop.querySelector(".ss-start").dataset.ticket;
     const submit=profile.querySelector('button');
     submit.disabled=true;
     result.textContent=word('wait');
@@ -138,6 +139,7 @@
         line.textContent=word(k)+' · '+(value.count?value.mean.toLocaleString(root.lang)+' (n='+value.count+')':'—');
         result.append(line);
       }
+      window.StudioPlus?.profile(result,data);
     }catch{result.textContent=word('failed');}
     finally{pending=false;submit.disabled=false;}
   };

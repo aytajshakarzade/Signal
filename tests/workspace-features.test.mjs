@@ -69,6 +69,7 @@ test('Signal Studio 2.0 workspace APIs, password recovery, ownership and account
   const cookie = registration.response.headers.get('set-cookie')?.split(';')[0];
   assert.ok(cookie);
 
+  await checkCreatorTools(cookie);
   const studio = await call('/api/studio/generate', { method: 'POST', cookie, body: { brief: 'Yeni məhsul kolleksiyasının əsas üstünlüklərini auditoriyaya tanıt', platform: 'Instagram', format: 'carousel', goal: 'Awareness', tone: 'Professional', audience: 'Gənc sahibkarlar', language: 'az' } });
   assert.equal(studio.response.status, 200);
   assert.equal(studio.payload.source, 'local-template');
@@ -148,27 +149,13 @@ test('Signal Studio 2.0 workspace APIs, password recovery, ownership and account
   assert.equal(meAfterDelete.response.status, 401);
 });
 
-test('username-only accounts can verify a recovery email and reset their password', async () => {
-  const credentials = { name: 'Recovery Tester', username: 'recovery_tester', password: 'InitialPass123' };
-  const email = 'recovery-fixture@example.test';
-  const register = await call('/api/auth/register', { method: 'POST', body: credentials });
-  const cookie = register.response.headers.get('set-cookie')?.split(';')[0];
-  const request = await call('/api/account/recovery-email', { method: 'POST', cookie, body: { email, currentPassword: credentials.password } });
-  assert.equal(request.response.status, 200);
-  assert.equal((await call('/api/me', { cookie })).payload.user.recoveryEmail, '');
-  const token = await waitForMatch(/recovery-fixture@example\.test: https?:[^\n]*verifyRecovery=([\w-]+)/);
-  const anon = await call('/api/account/recovery-email/confirm', { method: 'POST', body: { token } });
-  assert.equal(anon.response.status, 401);
-  const verified = await call('/api/account/recovery-email/confirm', { method: 'POST', cookie, body: { token } });
-  assert.equal(verified.payload.recoveryEmail, email);
-  const replay = await call('/api/account/recovery-email/confirm', { method: 'POST', cookie, body: { token } });
-  assert.equal(replay.response.status, 400);
-  const forgot = await call('/api/auth/forgot-password', { method: 'POST', body: { email } });
-  assert.equal(forgot.response.status, 200);
-  const reset = await waitForMatch(/recovery-fixture@example\.test: https?:[^\n]*[?]reset=([\w-]+)/);
-  const password = 'RecoveredPass123';
-  assert.equal((await call('/api/auth/reset-password', { method: 'POST', body: { token: reset, password } })).response.status, 200);
-  assert.equal((await call('/api/auth/login', { method: 'POST', body: { username: credentials.username, password } })).response.status, 200);
+test('username registration starts a session without email verification',async()=>{
+  const created=await call('/api/auth/register',{method:'POST',body:{username:'no_email_test',name:'Test account',password:'InitialPass123'}});
+  const cookie=created.response.headers.get('set-cookie')?.split(';')[0];
+  assert.equal(created.response.status,201);
+  assert.equal((await call('/api/me',{cookie})).payload.user.recoveryEmail,'');
+  for(const path of ['/api/account/recovery-email','/api/account/recovery-email/confirm'])
+    assert.equal((await call(path,{method:'POST',cookie,body:{}})).response.status,404);
 });
 
 test('imports distinguish agency clients and use total interactions in competitor reports', async () => {
@@ -294,4 +281,36 @@ async function checkWorkspaceLanguages(cookie) {
     assert.equal(/[а-яА-Я]/.test(output),language==='ru');
     assert.equal(review.score,publicReview.score);
   }
+}
+
+async function checkCreatorTools(cookie){
+  const op=(path,body={},session=cookie)=>call('/api/plus/'+path,{method:'POST',body,cookie:session});
+  assert.equal((await op('admin')).response.status,403);
+  assert.equal((await op('settings',{},'')).response.status,401);
+  assert.equal((await op('settings')).payload.mail,false);
+  assert.equal((await op('weekly',{enable:true})).response.status,409);
+  const series=await op('series',{text:'Bakıda keramika dərsi. Gil qiymətə daxildir.'});
+  assert.equal(series.response.status,200);
+  assert.equal(new Set(series.payload.items).size,10);
+  assert.ok(series.payload.items.every(x=>x.includes('Gil qiymətə daxildir.')));
+  assert.equal((await op('roast')).payload.code,'profile');
+  assert.equal((await op('claim',{ticket:'missing'})).response.status,410);
+  const learned=await op('voice',{text:'Where shall we begin? Let us review your first idea. '.repeat(4)});
+  assert.equal(learned.payload.style.questions,4);
+  assert.equal((await op('settings')).payload.voice.questions,4);
+  await op('voice',{remove:true});
+  assert.equal((await op('settings')).payload.voice,undefined);
+  const {key}= (await op('ticket',{text:'Please help me with a draft.'},'')).payload;
+  assert.ok(key);
+  assert.equal((await op('lookup',{key},'')).payload.reply,'');
+  assert.equal((await op('lookup',{key:'bad'},'')).response.status,404);
+  const review={name:'QA',text:'Example'};
+  assert.equal((await op('review',review)).response.status,400);
+  assert.equal((await op('review',{...review,consent:true})).response.status,200);
+  assert.deepEqual((await call('/api/plus/public')).payload.reviews,[]);
+  assert.equal((await op('review',{remove:true})).response.status,200);
+  const text='Şənbə Bakıda keramika dərsi. Gil qiymətə daxildir. Qiymət 25 AZN.';
+  const audit=await call('/api/analyze-preview',{method:'POST',body:{text,language:'az',platform:'Instagram'}});
+  assert.match(audit.payload.review.revised,/Gil qiymətə daxildir/);
+  assert.match(audit.payload.review.revised,/25 AZN/);
 }

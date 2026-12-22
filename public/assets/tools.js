@@ -41,6 +41,7 @@
       const card = add('div', '');
       card.className = 'draft';
       add('p', text, card);
+      globalThis.StudioPlus?.actions(card,text,data.platform);
       const button = add('button', t('Mətni kopyala','Copy caption','Скопировать текст'), card);
       button.onclick = async () => {
         try { await navigator.clipboard.writeText(text); button.textContent = t('Kopyalandı ✓','Copied ✓','Скопировано ✓'); }
