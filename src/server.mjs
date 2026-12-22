@@ -830,12 +830,78 @@ async function runApifyActor(actorId, input, maxItems) {
 }
 
 let publicProfileActive = 0;
+const profileSlots = new Map();
+function reserveProfile(key, free) {
+  const now = Date.now();
+  const windowMs = free ? 86400000 : 3600000;
+  const limit = (free ? 1 : 3) * (RELAX_RATE_LIMITS ? 50 : 1);
+  if (profileSlots.size >= 20000) {
+    for (const [k,v] of profileSlots) if (v.until <= now) profileSlots.delete(k);
+    if (!profileSlots.has(key) && profileSlots.size >= 20000) return null;
+  }
+  let slot = profileSlots.get(key);
+  if (!slot || slot.until <= now || slot.free !== free) {
+    slot = {free, until:now+windowMs, count:0};
+    profileSlots.set(key, slot);
+  }
+  if (slot.count >= limit) return null;
+  slot.count++;
+  return {release() {
+    if (--slot.count === 0 && profileSlots.get(key) === slot) profileSlots.delete(key);
+  }};
+}
+
+// The public sampler exposes only aggregate counters, never profiles or raw rows.
+async function instagramPreview(req,res) {
+  const input = await bodyJson(req, 4096);
+  const language = ['az','en','ru'].includes(input.language) ? input.language : 'az';
+  const t = (az,en,ru) => ({az,en,ru})[language];
+  const fail = (status,code,...words) => json(res,status,{ok:false,code,message:t(...words)});
+  const raw = normalizeText(input.target, 500);
+  const match = /^(?:@|(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?([a-z0-9_.]{1,30})\/?(?:\?[^\s]*)?$/i.exec(raw);
+  if (!match || ['reels','reel','p','stories','explore','accounts','tv'].includes(match[1].toLowerCase())
+      || /^\.|\.\.|\.$/.test(match[1]))
+    return fail(400,'invalid_profile','Açıq Instagram profilinin adını yaz.','Enter a public Instagram username.','Введите имя открытого профиля Instagram.');
+  const target=match[1].toLowerCase();
+  const budget = Number(process.env.PUBLIC_PROFILE_DAILY_BUDGET ?? 20);
+  if (!APIFY_API_TOKEN || !Number.isSafeInteger(budget) || budget < 1)
+    return fail(503,'not_ready','Profil sınağı hazırda əlçatan deyil. Demoya baxa bilərsən.','Profile preview is unavailable. Try the demo.','Анализ временно недоступен. Откройте демо.');
+  const limited=()=>fail(429,'preview_limit','Pulsuz sınaq limiti bitib. Sabah yenidən sına.','Preview limit reached. Try again tomorrow.','Лимит исчерпан. Попробуйте завтра.');
+  if (publicProfileActive >= 4) return fail(503,'busy','Bir az sonra yenidən sına.','Please try again shortly.','Попробуйте чуть позже.');
+  const slot=reserveProfile('trial:'+req.socket.remoteAddress,true);
+  if (!slot) return limited();
+  if (rateLimited(req,'profile-preview-attempt',3,3600000) || !takePreviewBudget(budget)) { slot.release(); return limited(); }
+  publicProfileActive++;
+  let success=false;
+  try {
+    const rows=await runApifyActor(APIFY_ACTORS.instagram,{username:[target],resultsLimit:5,includeTranscript:false,includeSharesCount:false,skipPinnedPosts:true},5);
+    const values=normalizeApifyRows('instagram',rows,'preview').filter(row=>
+      row.details?.url && row.details.author?.replace(/^@/,'').toLowerCase()===target);
+    if (!values.length) return fail(404,'no_data','Açıq Reels tapılmadı. Profil adını yoxla.','No public Reels found. Check the handle.','Открытые Reels не найдены. Проверьте имя.');
+    const stats={};
+    for (const k of ['views','likes','comments']) {
+      const counts=values.filter(r=>r.metricAvailability[k]).map(r=>r[k]);
+      stats[k]={mean:counts.length ? Math.round(counts.reduce((a,b)=>a+b,0)/counts.length) : null, count:counts.length};
+    }
+    success=true;
+    return json(res,200,{ok:true,target,count:values.length,stats});
+  } catch {
+    return fail(503,'source_busy','Məlumat alınmadı. Sonra yenidən sına.','No data returned. Please retry later.','Данные недоступны. Попробуйте позже.');
+  } finally { publicProfileActive--; if (!success) slot.release(); }
+}
+let trialDay='', trialCalls=0;
+function takePreviewBudget(max) {
+  const today=new Date().toISOString().slice(0,10);
+  if (trialDay!==today) { trialCalls=0; trialDay=today; }
+  if (trialCalls>=max) return false;
+  trialCalls++; return true;
+}
+
 async function handleSocialScrape(req, res) {
   const auth = v3.internal.auth(req, res, 'content.create'); if (!auth) return;
   const { user, ws, member } = auth;
   const isFree = !['go','pro'].includes(user.plan);
   if (!APIFY_API_TOKEN) return json(res, 503, { ok: false, code: 'apify_not_configured', message: 'Açıq profil mənbəyi hazırda konfiqurasiya edilməyib.' });
-  if (rateLimited(req, `apify-scrape:${user.id}`, isFree ? 1 : 3, isFree ? 86400000 : 3600000)) return json(res, 429, { ok: false, code: 'apify_rate_limited', message: 'Profil analizi limitinə çatdın. Free: gündə 1; Go/Pro: saatda 3 sorğu.' });
   const input = await bodyJson(req, 24 * 1024);
   const platform = normalizeText(input.platform, 30).toLowerCase();
   if (!Object.hasOwn(APIFY_ACTORS, platform)) return json(res, 400, { ok: false, code: 'invalid_platform', message: 'Dəstəklənən platformanı seç: Instagram, Facebook, TikTok, YouTube və ya LinkedIn.' });
@@ -864,6 +930,11 @@ async function handleSocialScrape(req, res) {
           ? { channels: [target], maxResultsShorts: limit, oldestPostDate: '2020-01-01' }
           : { profileUrls: [`https://www.linkedin.com/in/${target}/`], maxPostsPerSource: limit, includeReposts: false, includeTopComments: false };
   if (publicProfileActive >= 4) return json(res,429,{ok:false,code:'profile_busy',message:'Profil analizi hazırda məşğuldur. Bir az sonra yenidən yoxla.'});
+  // Validate and check capacity before reserving a plan allowance. A provider
+  // failure or an empty response releases it. Concurrent requests share a slot.
+  const reservation = reserveProfile(user.id, isFree);
+  if (!reservation) return json(res, 429, { ok:false, code:'apify_rate_limited', message:'Profil analizi limitinə çatdın. Free: gündə 1. Go/Pro: saatda 3 sorğu.' });
+  let consumed = false;
   publicProfileActive++;
   try {
     const rows = await runApifyActor(APIFY_ACTORS[platform], actorInput, limit);
@@ -881,7 +952,7 @@ async function handleSocialScrape(req, res) {
       if (old) { Object.assign(old, item, { id: old.id, createdAt: old.createdAt }); duplicates++; continue; }
       existing.set(url, item); db.metrics.push(item); imported++;
     }
-    if (imported || duplicates) persist();
+    if (imported || duplicates) { persist(); consumed = true; }
     return json(res, 200, {
       ok: true, platform, source: `apify:${platform}`, sourceLabel: `Apify · ${platform}`,
       fetchedAt: new Date().toISOString(), target, requested: limit, resultCount: normalized.length,
@@ -890,7 +961,7 @@ async function handleSocialScrape(req, res) {
   } catch (error) {
     console.error(`Apify ${platform} scrape failed (HTTP ${error.status || 'network'}; code ${error.code || 'unknown'}):`, error.message);
     return json(res, error.status || 502, { ok: false, code: error.code || 'apify_actor_failed', message: error.message || 'Apify məlumatı əldə etmək mümkün olmadı.' });
-  } finally { publicProfileActive--; }
+  } finally { publicProfileActive--; if (!consumed) reservation.release(); }
 }
 
 async function readRawBody(req, maxBytes = 1024 * 1024) {
@@ -1196,6 +1267,7 @@ async function handleApi(req, res, url) {
     return json(res, 200, { ok: true });
   }
 
+  if (req.method === 'POST' && path === '/api/instagram-preview') return await instagramPreview(req,res);
   if (req.method === 'POST' && path === '/api/analyze-preview') {
     if (rateLimited(req, 'analyze-preview', 12, 10 * 60 * 1000)) return json(res, 429, { ok: false, code: 'preview_rate_limited', message: 'Bir neçə dəqiqə sonra yenidən analiz et.' });
     const input = await bodyJson(req, 16 * 1024);

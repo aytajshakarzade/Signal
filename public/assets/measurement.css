@@ -6,7 +6,7 @@
   border: 1px solid #393e35; border-radius: 18px; box-shadow: 0 10px 35px #0002;
   font-size: 14px; line-height: 1.45;
 }
-#ga-choice p { margin: 6px 0 14px; color: #e1e5dc; }
+#ga-choice p { margin: 6px 0 14px; color: inherit; }
 #ga-choice button {
   padding: 10px 14px; border-radius: 24px; background: #ceff70;
   color: #10160d; cursor: pointer; border: none; font: inherit; font-weight: 600;
