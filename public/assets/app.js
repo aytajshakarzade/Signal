@@ -574,7 +574,15 @@
     $('#score-number').textContent = result.score; $('#score-ring').style.setProperty('--score', result.score); $('#score-heading').textContent = result.score >= 75 ? 'Aydın struktur' : result.score >= 55 ? 'İnkişaf potensialı' : 'Təkmilləşdirmə lazımdır';
     $('#score-description').textContent = 'Mətn keyfiyyəti — gələcək auditoriya əhatəsinin proqnozu deyil';
     [['hook', result.hook], ['readability', result.readability], ['engagement', result.engagement]].forEach(([key, value]) => { $(`#${key}-value`).textContent = `${value}%`; $(`#${key}-progress`).style.width = `${value}%`; });
-    $('#analysis-advice').textContent = `↳ Tövsiyə: ${result.recommendations?.[0] || 'Məzmununu real nəticələrlə müqayisə et.'}`;
+    const advice = $('#analysis-advice');
+    advice.replaceChildren();
+    for (const change of (result.recommendations || []).slice(0, 3)) {
+      const [revision, why] = change.split('\n');
+      const row = dataElement('div','',revision);
+      if (why) row.append(dataElement('div','',why));
+      if (advice.childElementCount) row.style.marginTop = '0.8em';
+      advice.append(row);
+    }
   }
   async function onAnalyze(event) {
     event.preventDefault(); const text = $('#content-text').value.trim();
@@ -586,7 +594,6 @@
       $('#result-title').textContent = result.title || 'Məzmun təhlili';
       $('#result-subtitle').textContent = `${result.words} söz · ${result.platform} · ${result.engine === 'groq' ? 'Süni intellekt təhlili' : 'Mətn strukturu təhlili'}`;
       $('#score-description').textContent = result.engine === 'groq' ? 'Süni intellektlə məzmun təhlili' : 'Mətn strukturunun qiymətləndirilməsi';
-      $('#analysis-advice').textContent = `Tövsiyə: ${result.recommendations?.[0] || 'Mətnini nəzərdən keçir və məqsədinə uyğunlaşdır.'}`;
       toast('Məzmun təhlili tamamlandı.');
     } catch (error) { toast(error.message || 'Məzmunu təhlil etmək mümkün olmadı.'); }
     finally { button.disabled = false; button.innerHTML = 'Mətni analiz et <span>↗</span>'; }
@@ -957,7 +964,7 @@
       const score=Number(result.score||0); $('#workspace-score').textContent=Number.isFinite(score)?String(score):'—'; $('#workspace-score-ring').style.setProperty('--score',Math.max(0,Math.min(100,score))); $('#workspace-score-kind').textContent=result.scoreKind||'Məzmun keyfiyyəti'; $('#workspace-score-label').textContent=result.scoreLabel||'Təhlil tamamlandı'; $('#workspace-confidence').textContent=result.confidenceLabel||'Etibarlılıq: ilkin';
       const metrics=$('#workspace-metrics'); metrics.replaceChildren(); const pairs=[['Diqqətçəkən giriş',result.hook],['Oxunaqlılıq',result.readability],['Çağırış / əlaqə',result.engagement]];
       pairs.forEach(([label,value])=>{if(!Number.isFinite(Number(value)))return; const row=makeElement('div','bar-row'); row.append(makeElement('span','',label)); const bar=makeElement('div','progress'),fill=document.createElement('i');fill.style.width=`${Math.max(0,Math.min(100,Number(value)))}%`;bar.append(fill);row.append(bar,makeElement('b','',`${Math.round(Number(value))}`));metrics.append(row);});
-      const rec=$('#workspace-recommendations'); (result.recommendations||[]).forEach((message,i)=>{const item=makeElement('div','recommendation-item');item.append(makeElement('span','recommendation-index',String(i+1).padStart(2,'0')),makeElement('p','',message));rec.append(item);});
+      const rec=$('#workspace-recommendations'); (result.recommendations||[]).forEach((message,i)=>{const item=makeElement('div','recommendation-item');item.append(makeElement('span','recommendation-index',String(i+1).padStart(2,'0')),dataElement('p','',message));rec.append(item);});
       $('#workspace-disclaimer').textContent=result.disclaimer||'Bu nəticə gələcək baxış və viral olma zəmanəti deyil. Hesab tarixçəsi yoxdursa, yalnız məzmun quruluşunu qiymətləndirir.'; $('#save-analysis-idea').disabled=false; $('#plan-analysis').disabled=false; window.dispatchEvent(new CustomEvent('signal:analysis',{detail:{kind:'text',result,request}})); toast(result.engine==='groq'?'Süni intellekt və məlumat təhlili tamamlandı.':'Qayda əsaslı ilkin təhlil tamamlandı.');
     } catch(error) { $('#workspace-result-title').textContent='Analizi tamamlamaq olmadı'; $('#workspace-result-copy').textContent=error.message; toast(error.message); }
     finally { button.disabled=false; button.textContent='Kontenti analiz et ↗'; }
@@ -1127,7 +1134,7 @@
       $('#video-result-title').textContent=result.title||'Video analizi tamamlandı';$('#video-result-copy').textContent=result.summary||`${file.name} · ${result.frameCount||0} kadr`;
       $('#video-score').textContent=String(result.score??'—');$('#video-score-ring').style.setProperty('--score',Math.max(0,Math.min(100,Number(result.score)||0)));$('#video-score-kind').textContent=result.scoreKind||'Video keyfiyyət balı';$('#video-score-label').textContent=result.scoreLabel||'Kreativ struktur qiymətləndirildi';$('#video-confidence').textContent=result.confidenceLabel||'Gələcək performans proqnozu deyil';
       const metrics=$('#video-metrics');metrics.replaceChildren();[['Diqqətçəkən giriş',result.hook],['Vizual aydınlıq',result.readability],['Montaj / temp',result.engagement],['Ekran mətni',result.onScreenText]].forEach(([label,value])=>{if(value===null||value===undefined||!Number.isFinite(Number(value)))return;const row=makeElement('div','bar-row');row.append(makeElement('span','',label));const bar=makeElement('div','progress'),fill=document.createElement('i');fill.style.width=`${Math.max(0,Math.min(100,Number(value)))}%`;bar.append(fill);row.append(bar,makeElement('b','',String(Math.round(Number(value)))));metrics.append(row);});
-      const rec=$('#video-recommendations');rec.replaceChildren();(result.recommendations||[]).forEach((message,i)=>{const item=makeElement('div','recommendation-item');item.append(makeElement('span','recommendation-index',String(i+1).padStart(2,'0')),makeElement('p','',message));rec.append(item);});if(result.transcript){const transcript=makeElement('div','insight-card');transcript.append(makeElement('b','','Videodan tanınan danışıq mətni'),makeElement('p','',result.transcript));rec.append(transcript);}
+      const rec=$('#video-recommendations');rec.replaceChildren();(result.recommendations||[]).forEach((message,i)=>{const item=makeElement('div','recommendation-item');item.append(makeElement('span','recommendation-index',String(i+1).padStart(2,'0')),dataElement('p','',message));rec.append(item);});if(result.transcript){const transcript=makeElement('div','insight-card');transcript.append(makeElement('b','','Videodan tanınan danışıq mətni'),makeElement('p','',result.transcript));rec.append(transcript);}
       $('#video-disclaimer').textContent=result.disclaimer||'Video icmalı gələcək baxış və viral olma zəmanəti deyil.';$('#save-video-analysis-idea').disabled=false;status.textContent=`Tamamlandı: ${result.frameCount||0} kadr analiz olundu${result.audioAnalyzed?' və audio transkripsiyası alındı':''}. Yüklənmiş video emaldan sonra silindi.`;$('#video-analysis-results').scrollIntoView({behavior:'smooth',block:'start'});window.dispatchEvent(new CustomEvent('signal:analysis',{detail:{kind:'video',result,request:{fileName:file.name,platform:$('#workspace-platform').value}}}));toast('Video analizi tamamlandı.');
     }catch(error){status.textContent=error.message||'Video analizində xəta baş verdi.';toast(error.message||'Video analizində xəta baş verdi.');}
     finally{button.disabled=false;button.textContent='Videonu analiz et ↗';}

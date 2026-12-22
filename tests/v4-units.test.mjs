@@ -112,3 +112,17 @@ test('agent intent detection (AZ/EN/RU); "why/how" questions stay conversational
   assert.equal(detectIntent('Niyə bu video zəif oldu?'), null);
   assert.equal(detectIntent('salam'), null);
 });
+
+test('draft feedback verifies source quotes and drops unrelated tips and fabricated numeric claims', async () => {
+  const {draftFeedback} = await import('../src/v4/evidence.mjs');
+  const draft = 'CV-ni necə hazırlayırsan? Öz layihələrindən nümunə göstər.';
+  const edits = [
+    {before:'Başqa mətn',after:'Başqa cümlə',why:'Sınaq'},
+    {before:'CV-ni',after:'90% uğurlu CV',why:'Yeni rəqəm'},
+    {before:'CV-ni necə hazırlayırsan?',after:'CV-də layihələrini necə göstərirsən?',why:'Mövzunu ilk cümlədə dəqiqləşdirir.'}
+  ];
+  const answer = draftFeedback(draft,'az',edits,[]);
+  assert.equal(answer.length,1);
+  assert.match(answer[0],/CV-ni necə hazırlayırsan.*→.*CV-də layihələrini/);
+  assert.match(draftFeedback(draft,'az',[],[])[0],/CV-ni necə hazırlayırsan/);
+});
