@@ -9,7 +9,11 @@
   const remember = lang => { try { localStorage.setItem(key,lang); } catch {} };
   const pages = document.body?.hasAttribute?.('data-localized-page');
   const native = root?.lang || 'az';
-  const initial = codes.includes(requested) ? requested : pages ? native : saved();
+  // Old terms and privacy bookmarks used #az, #en and #ru as section IDs.
+  const info = document.body?.hasAttribute?.('data-information-page');
+  const legacy = info && location.hash?.slice(1);
+  const explicit = codes.includes(requested) ? requested : legacy;
+  const initial = codes.includes(explicit) ? explicit : pages ? native : saved();
   let desired = codes.includes(initial) ? initial : native;
 
   // Some browsers resolve az to English, even with an Azerbaijani document.
@@ -22,7 +26,7 @@
   if (pages) {
     if (desired !== native) {
       const alternate = document.querySelector('a[data-locale="'+desired+'"]');
-      if (alternate) { location.replace(alternate.href + location.hash); return; }
+      if (alternate) { location.replace(alternate.href + (codes.includes(legacy) ? '' : location.hash)); return; }
     }
     remember(native);
     return;
@@ -43,6 +47,9 @@
       url.searchParams.set('lang',lang);
       history.replaceState(history.state,'',url);
     }
+    document.querySelectorAll('a[data-info]').forEach(a => {
+      a.href = (lang === 'az' ? '' : '/' + lang) + a.dataset.info;
+    });
     document.querySelectorAll('a[data-blog]').forEach(a => { a.href = lang === 'az' ? '/blog' : '/'+lang+'/blog'; });
     document.querySelectorAll('a[data-tool]').forEach(a => { a.href = '/'+lang+'/'+a.dataset.tool; });
     document.querySelectorAll('a[data-route-link], a.brand[href^="/"], a[href^="/#"], a[href^="/?lang="]').forEach(a => {
