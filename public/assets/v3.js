@@ -11,7 +11,7 @@
   // Leave the source on each node. The shared renderer can then switch
   // previously mounted controls again, including those added after login.
   const t = v => String(v ?? '');
-  const locale = () => ({ en:'en-GB',ru:'ru-RU' })[document.documentElement.lang] || 'az-AZ';
+  const locale = () => window.SignalLocale?.numberLocale?.() || document.documentElement.lang;
   const LS = { get(k, d = '') { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } } };
 
   // h('div', {class:'x', onclick}, 'text', child) — safe DOM builder (text via textContent).

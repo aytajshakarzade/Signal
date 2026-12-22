@@ -105,3 +105,27 @@ test('all rendered Azerbaijani page labels and prompts have complete translation
     assert.deepEqual([...new Set(leftovers)],[]);
   }
 });
+
+test('number formatting tracks language and handles browsers with incomplete Azerbaijani data', async()=>{
+  const p=visit('','az');
+  p.buttons[1].click();
+  p.load();
+  for(const [i,decimal] of [[1,'5.25'],[2,'5,25'],[0,'5,25']]){
+    p.buttons[i].click();
+    assert.equal((5.25).toLocaleString(p.window.SignalLocale.numberLocale()),decimal);
+  }
+  const form={dataset:{mode:'rate'},querySelector:()=>({}),addEventListener(){}};
+  const output={append(node){this.nodes.push(node);},replaceChildren(){this.nodes=[];},focus(){}};
+  const document={documentElement:{lang:'az'},body:{hasAttribute:()=>true},querySelectorAll:()=>[],
+    getElementById:id=>id==='tool'?form:output,createElement:()=>({})};
+  class FormData { constructor(){return Object.entries({base:2000, likes:100, basis:'Followers'});} }
+  const browser={document,FormData,URLSearchParams,location:{search:''},
+    Intl:{NumberFormat:class extends Intl.NumberFormat{constructor(locale,opts){super(locale==='az-AZ'?'en-US':locale,opts);}}}};
+  browser.window=browser;
+  runInNewContext(read('assets/languages.js'),browser);
+  assert.equal(new browser.Intl.NumberFormat(browser.SignalLocale.numberLocale()).format(1234.5),'1.234,5');
+  runInNewContext(read('assets/tools.js'),browser);
+  await form.onsubmit({preventDefault(){}});
+  assert.equal(output.nodes[0].textContent,'5,00%');
+  assert.equal(output.nodes[1].textContent,'100 qarşılıqlı əlaqə ÷ 2.000 izləyici × 100');
+});

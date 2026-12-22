@@ -165,8 +165,9 @@
   let numberFormat, percentFormat, dateFormat;
   function updateFormats() {
     const locale = L('az-AZ','en-GB','ru-RU');
-    numberFormat = new Intl.NumberFormat(locale, {maximumFractionDigits:1});
-    percentFormat = new Intl.NumberFormat(locale, {maximumFractionDigits:2});
+    const numbers = window.SignalLocale?.numberLocale?.() || locale;
+    numberFormat = new Intl.NumberFormat(numbers, {maximumFractionDigits:1});
+    percentFormat = new Intl.NumberFormat(numbers, {maximumFractionDigits:2});
     dateFormat = new Intl.DateTimeFormat(locale);
   }
   updateFormats();
@@ -1125,7 +1126,7 @@
   async function loadTrends() {
     const status=$('#trend-message'),button=$('#refresh-trends');button.disabled=true;button.textContent='Yoxlanılır…';status.textContent='Trend mənbəyinə sorğu göndərilir…';$('#trend-source-status').textContent='Yüklənir';
     const query=$('#trend-query').value.trim(),geo=$('#trend-region').value,sector=$('#trend-sector').value;
-    try { const result=await api(`/api/trends?geo=${encodeURIComponent(geo)}&q=${encodeURIComponent(query)}&sector=${encodeURIComponent(sector)}`);state.trends=result.items||[];$('#trend-source-status').textContent=result.sourceLabel||'Canlı mənbə';$('#trend-source-status').classList.toggle('status-error',!result.live);status.textContent=result.message||`${state.trends.length} nəticə alındı. Məlumat yenilənməsi: ${result.fetchedAt?new Date(result.fetchedAt).toLocaleString('az-AZ'):'—'}.`;
+    try { const result=await api(`/api/trends?geo=${encodeURIComponent(geo)}&q=${encodeURIComponent(query)}&sector=${encodeURIComponent(sector)}`);state.trends=result.items||[];$('#trend-source-status').textContent=result.sourceLabel||'Canlı mənbə';$('#trend-source-status').classList.toggle('status-error',!result.live);status.textContent=result.message||`${state.trends.length} nəticə alındı. Məlumat yenilənməsi: ${result.fetchedAt?new Date(result.fetchedAt).toLocaleString(L('az-AZ','en-GB','ru-RU')):'—'}.`;
       renderTrends(result);
     } catch(error){state.trends=[];$('#trend-source-status').textContent='Mənbə əlçatan deyil';status.textContent=error.message;renderTrends({items:[],live:false});}
     finally{button.disabled=false;button.textContent='Aktual trendləri yoxla ↗';}
@@ -1145,7 +1146,7 @@
       const capability=await api('/api/video/status');
       if(!capability.aiConfigured)throw new Error('Video analizi hazırda əlçatan deyil. Bir az sonra yenidən cəhd et.');
       if(!capability.ffmpegAvailable)throw new Error('Video emalı hazırda əlçatan deyil. Bir az sonra yenidən cəhd et.');
-      status.textContent=`${file.name} (${(file.size/1024/1024).toFixed(1)} MB) serverə göndərilir və emal edilir. Bu pəncərəni bağlama.`;
+      status.textContent=`${file.name} (${formatNumber(file.size/1024/1024)} MB) serverə göndərilir və emal edilir. Bu pəncərəni bağlama.`;
       const response=await fetch(`/api/video/analyze?filename=${encodeURIComponent(file.name)}`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream','X-UI-Language':window.SignalI18n?.getLanguage?.()||'az','X-Video-Platform':$('#workspace-platform').value,'X-Video-Sector':$('#workspace-sector').value.trim(),'X-Video-Audience':$('#workspace-audience').value.trim(),'X-Video-Goal':$('#workspace-goal').value},body:file});
       const result=await response.json().catch(()=>({ok:false,message:'Server cavabını oxumaq olmadı.'}));if(!response.ok||result.ok===false)throw new Error(result.message||'Video analizi alınmadı.');
       state.lastVideoAnalysis={...result,text:`Video: ${file.name}\n${result.transcript||''}`,platform:$('#workspace-platform').value};
@@ -1479,7 +1480,7 @@
   $('#recovery-email-form').addEventListener('submit', requestRecoveryEmail);
   $('#forgot-password-form')?.addEventListener('submit', requestPasswordReset); $('#reset-password-form')?.addEventListener('submit', submitPasswordReset);
   $('#mobile-menu').addEventListener('click',()=>setMobileNav(!$('#sidebar').classList.contains('mobile-open')));$('#sidebar-backdrop')?.addEventListener('click',()=>setMobileNav(false));document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('#sidebar').classList.contains('mobile-open')){setMobileNav(false);$('#mobile-menu').focus();}});$('.notice-close').addEventListener('click',()=>$('.workspace-notice').classList.add('hidden'));
-  $('#metrics-file').addEventListener('change',event=>{void importMetrics(event.target.files[0]);event.target.value='';});$('#report-periods').addEventListener('click',event=>{const button=event.target.closest('[data-period]');if(button)selectedPeriodButton(button);});$('#download-report').addEventListener('click',downloadReport);$('#print-report').addEventListener('click',()=>window.print());$('#trend-form').addEventListener('submit',event=>{event.preventDefault();void loadTrends();});$('#tailor-trends').addEventListener('click',tailorTrends);$('#analyze-video').addEventListener('click',()=>void analyzeVideo());$('#video-file').addEventListener('change',event=>{const file=event.target.files?.[0];$('#video-file-status').textContent=file?`${file.name} · ${(file.size/1024/1024).toFixed(1)} MB`:'Video seçilməyib.';});$('#scrape-form').addEventListener('submit',runPublicScrape);$('#scrape-platform').addEventListener('change',updateScrapePlatformCopy);$('#export-scrape-json').addEventListener('click',downloadScrapeJson);$('#export-scrape-csv').addEventListener('click',downloadScrapeCsv);$('#scrape-to-reports').addEventListener('click',()=>showView('reports'));
+  $('#metrics-file').addEventListener('change',event=>{void importMetrics(event.target.files[0]);event.target.value='';});$('#report-periods').addEventListener('click',event=>{const button=event.target.closest('[data-period]');if(button)selectedPeriodButton(button);});$('#download-report').addEventListener('click',downloadReport);$('#print-report').addEventListener('click',()=>window.print());$('#trend-form').addEventListener('submit',event=>{event.preventDefault();void loadTrends();});$('#tailor-trends').addEventListener('click',tailorTrends);$('#analyze-video').addEventListener('click',()=>void analyzeVideo());$('#video-file').addEventListener('change',event=>{const file=event.target.files?.[0];$('#video-file-status').textContent=file?`${file.name} · ${formatNumber(file.size/1024/1024)} MB`:'Video seçilməyib.';});$('#scrape-form').addEventListener('submit',runPublicScrape);$('#scrape-platform').addEventListener('change',updateScrapePlatformCopy);$('#export-scrape-json').addEventListener('click',downloadScrapeJson);$('#export-scrape-csv').addEventListener('click',downloadScrapeCsv);$('#scrape-to-reports').addEventListener('click',()=>showView('reports'));
   $('#business-profile-form').addEventListener('submit',saveBusinessProfile);$('#refresh-partners').addEventListener('click',()=>void loadPartners());$('#copy-referral').addEventListener('click',async()=>{const text=$('#referral-link').value;try{await navigator.clipboard.writeText(text);toast('Dəvət linki köçürüldü.');}catch{const input=$('#referral-link');input.select();document.execCommand('copy');toast('Dəvət linki seçildi.');}});
   const logOut=async()=>{try{await api('/api/auth/logout',{method:'POST',body:'{}'});}catch{}state.user=null;state.ideas=[];state.metricOverview=null;state.reportSnapshot=null;state.lastAnalysis=null;$('#save-analysis-idea').disabled=true;$('#plan-analysis').disabled=true;state.reportPlatform='';state.reportFrom='';state.reportTo='';state.mimoConversationId='';state.mimoContextId='';window.dispatchEvent(new CustomEvent('signal:logout'));setHeaderForUser();showLanding();toast('Hesabdan çıxış edildi.');};$('#sign-out')?.addEventListener('click',logOut);
 

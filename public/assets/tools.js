@@ -1,5 +1,6 @@
 (() => {
   const language = document.documentElement?.lang || 'en';
+  const numberLocale = globalThis.SignalLocale?.numberLocale?.() || language;
   const t = (az,en,ru) => ({az,en,ru})[language];
   const form = document.getElementById('tool');
   const mode = form.dataset.mode;
@@ -17,8 +18,8 @@
     const size = Number(data.base);
     if (!Number.isFinite(total) || !(size > 0)) return add('p', t('Sıfırdan böyük auditoriya sayı yaz.','Enter a positive audience size.','Укажи размер аудитории больше нуля.'));
     const rate = total / size * 100;
-    add('strong', rate > 0 && rate < .005 ? t('<0,01%','<0.01%','<0,01%') : rate.toLocaleString(language,{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false}) + '%').className = 'rate';
-    add('p', total.toLocaleString(language) + t(' qarşılıqlı əlaqə ÷ ',' interactions ÷ ',' взаимодействий ÷ ') + size.toLocaleString(language) + ' ' +
+    add('strong', rate > 0 && rate < .005 ? t('<0,01%','<0.01%','<0,01%') : rate.toLocaleString(numberLocale,{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false}) + '%').className = 'rate';
+    add('p', total.toLocaleString(numberLocale) + t(' qarşılıqlı əlaqə ÷ ',' interactions ÷ ',' взаимодействий ÷ ') + size.toLocaleString(numberLocale) + ' ' +
       (data.basis === 'Reach' ? t('əhatə olunan hesab','accounts reached','охваченных аккаунтов') : t('izləyici','followers','подписчиков')) + ' × 100');
     add('p', t('Eyni üsulla son beş paylaşımınla müqayisə et.','Compare this result with your last five posts using the same calculation.','Сравни с последними пятью публикациями по той же формуле.'));
   }

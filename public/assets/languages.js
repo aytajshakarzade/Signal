@@ -12,6 +12,12 @@
   const initial = codes.includes(requested) ? requested : pages ? native : saved();
   let desired = codes.includes(initial) ? initial : native;
 
+  // Some browsers resolve az to English, even with an Azerbaijani document.
+  // Use the same decimal/grouping symbols for numbers only, never for text.
+  const azNumbers = new Intl.NumberFormat('az-AZ').format(1234.5) === '1.234,5' ? 'az-AZ' : 'de-DE';
+  const numberLocale = () => desired === 'az' ? azNumbers : desired === 'ru' ? 'ru-RU' : 'en-GB';
+  window.SignalLocale = { getLanguage: () => desired, numberLocale, apply };
+
   // Standalone pages have native translations, including the equivalent article.
   if (pages) {
     if (desired !== native) {
@@ -46,7 +52,6 @@
       a.href = dest.pathname + dest.search + dest.hash;
     });
   }
-  window.SignalLocale = { getLanguage: () => desired, apply };
   // The app may start making requests before the dictionaries arrive.
   window.SignalI18n = { getLanguage: () => desired, setLanguage: choose, t: value => value };
   let loading = false;

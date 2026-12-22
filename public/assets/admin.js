@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const A=window.SignalApp,V=window.SignalV3;if(!A||!V)return;
-  const {h}=V,$=s=>document.querySelector(s), n=v=>new Intl.NumberFormat(document.documentElement.lang).format(v||0);
+  const {h}=V,$=s=>document.querySelector(s), n=v=>new Intl.NumberFormat(window.SignalLocale?.numberLocale?.() || document.documentElement.lang).format(v||0);
   const date=v=>v?new Date(v).toLocaleString(document.documentElement.lang):'—';
   const duration=s=>s>=3600?`${n(Math.floor(s/3600))} saat ${Math.floor(s%3600/60)} dəq`:s>=60?`${Math.floor(s/60)} dəq ${s%60} san`:`${s||0} san`;
   const btn=(text,fn,props={})=>h('button',{type:'button',class:'btn btn-outline',onclick:fn,...props},text);
