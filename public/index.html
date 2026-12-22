@@ -19,6 +19,8 @@
 <script defer src="/assets/languages.js?v=1"></script>
 <script defer src="/assets/measurement.js?v=1"></script>
 <link rel="stylesheet" href="/assets/measurement.css?v=1"/>
+<link href="/assets/review.css?v=1" rel="stylesheet"/>
+<script defer src="/assets/review.js?v=1"></script>
 <script defer="" src="/assets/app.js?v=stats1"></script>
 <meta data-workspace-script="/assets/v3.js?v=v62"/>
 <meta data-workspace-script="/assets/v3-mimo.js?v=stats1"/>
@@ -138,7 +140,7 @@
 <form class="panel content-form" id="analyzer-form">
 <div class="field"><label for="content-text">Paylaşım mətnin</label><textarea id="content-text" maxlength="1200" placeholder="Paylaşım mətnini bura əlavə et..."></textarea><div class="field-note"><span>Şəxsi məlumat və parol əlavə etmə.</span><span id="char-count">0 / 1200</span></div></div>
 <fieldset class="field"><legend>Platforma</legend><div class="choice-row" id="platform-choices"><button aria-pressed="true" class="choice is-selected" data-platform="Instagram" type="button">◎ Instagram</button><button aria-pressed="false" class="choice" data-platform="TikTok" type="button">♪ TikTok</button><button aria-pressed="false" class="choice" data-platform="LinkedIn" type="button">in LinkedIn</button><button aria-pressed="false" class="choice" data-platform="YouTube" type="button">▶ YouTube</button></div></fieldset>
-<div class="field"><label for="content-goal">Əsas məqsədin</label><select id="content-goal"><option value="engagement">Qarşılıqlı əlaqə</option><option value="reach">Auditoriya əhatəsi</option><option value="clicks">Keçidlərə kliklər</option><option value="awareness">Brendin tanınması</option></select></div>
+<div class="field"><label for="content-goal">Əsas məqsədin</label><select id="content-goal"><option value="engagement">Qarşılıqlı əlaqə</option><option value="reach">Auditoriya əhatəsi</option><option value="leads">Müştəri müraciətləri</option><option value="clicks">Keçidlərə kliklər</option><option value="awareness">Brendin tanınması</option></select></div>
 <button class="btn btn-primary btn-full" type="submit">Mətni təhlil et <span>↗</span></button><p class="quiet-note">Bu bal mətn quruluşunu qiymətləndirir; viral olacağına zəmanət vermir.</p>
 </form>
 <section aria-labelledby="result-title" aria-live="polite" class="result-card"><div class="eyebrow">MƏZMUN BAXIŞI</div><h3 id="result-title">Məzmun göstəricilərin</h3><p class="result-subtitle" id="result-subtitle">Başlamaq üçün mətni analiz et.</p><div class="score-area"><div class="score-ring" id="score-ring" style="--score:0"><span id="score-number">—</span></div><div><span class="mini-label">Keyfiyyət göstəricisi</span><strong class="score-heading" id="score-heading">Təhlil gözlənilir</strong><span class="mini-label" id="score-description">Mətn strukturu üzrə göstərici</span></div></div>

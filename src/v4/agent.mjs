@@ -40,13 +40,15 @@ export function detectIntent(message) {
   const text = String(message || '').trim().toLowerCase().replaceAll('i\u0307','i');
   const plain = text.replaceAll('ə','e').replaceAll('ı','i').replaceAll('ş','s').replaceAll('ç','c').replaceAll('ğ','g').replaceAll('ü','u').replaceAll('ö','o');
   const options = { period: /30\s*(gun|day|дн)|ayliq/.test(plain) ? 'month' : PERIOD(text) };
+  if (/^(?:bu )?(?:metni|paylasimi|captionu?|kontenti|this (?:caption|post|text)|этот текст).{0,40}(?:analiz|yoxla|redakte|duzelt|tehlil|review|улучш)|(?:review|rewrite|improve|critique|проверь|улучши|разбери).{0,30}(?:caption|text|post|текст|пост)/.test(plain)) return null;
+  if (/ne paylasim|ne paylasaq|what (should|can) i post|что опубликовать/.test(plain)&&!/plan|план/.test(plain)) return {tool:'performance',options:{...options,next:true}};
   if (/hesabat|report|отч[её]т/.test(plain)) return { tool:'build_report', options };
   if (/heftelik (kontent )?plan|ayliq (kontent )?plan/.test(plain)) return { tool:'content_plan', options };
   const question = /hansi|ne vaxt|ne zaman|en yaxsi|en ugurlu|muqayise|analiz et|best|which|when|compare|лучш|како|когда|сравн/.test(plain);
   if (question && !/hazirla|yaz|generate|write|создай/.test(plain)) {
     const dimension = /hook|giris|начал|хук/.test(plain) ? 'hooks' :
       /ne vaxt|saat|vaxt|gunu|when|time|когда|время/.test(plain) ? 'time' :
-      /format|формат|karusel|carousel/.test(plain) ? 'formats' :
+      /format|формат|karusel|carousel|reel|рилс/.test(plain) ? 'formats' :
       /movzu|topic|тем[аыу]/.test(plain) ? 'categories' : '';
     if (dimension) return { tool:'performance', options:{...options,dimension} };
   }

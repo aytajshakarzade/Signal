@@ -1,0 +1,14 @@
+.ss-review{display:grid;gap:0;min-width:0;max-width:100%;text-align:left;font-size:15px;line-height:1.58;font-weight:450;letter-spacing:normal;overflow-wrap:anywhere}
+.ss-review .ss-section{padding:15px 0;border-block-end:1px solid color-mix(in srgb,currentColor 15%,transparent)}
+.ss-review .ss-lead{padding-top:2px;border:0}
+.ss-review .ss-caption{font-size:12px;letter-spacing:.05em;font-weight:750;margin-bottom:6px;text-transform:uppercase}
+.ss-review .ss-copy{white-space:pre-wrap}
+.ss-review .ss-rewrite{border:1px solid color-mix(in srgb,currentColor 17%,transparent);border-radius:15px;background:color-mix(in srgb, currentColor 5%,transparent);padding:16px}
+.ss-review .ss-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ss-review .ss-actions button,button.ss-undo{cursor:pointer;background:transparent;border:1px solid currentColor;border-radius:20px;font-size:13px;line-height:1.4;color:inherit;padding:9px 14px;min-height:40px;font-weight:650}
+.ss-review .ss-actions .ss-accent{color:white;background:#5839a1;border-color:#5839a1}
+.ss-review .ss-actions button:hover,button.ss-undo:hover{box-shadow:0 0 0 2px currentColor}
+.ss-review .ss-meta{margin-top:13px;font-size:12px}
+#analysis-advice:has(.ss-review){background:transparent!important;color:inherit!important;padding:0;border:0;box-shadow:none}
+#workspace-recommendations:has(.ss-review){grid-template-columns:minmax(0,1fr)}
+.predictor-grid:has(.ss-review){align-items:start}

@@ -58,18 +58,18 @@ export const HOOK_TYPES = ['question', 'number_list', 'how_to', 'mistake_warning
 export function classifyHook(text) {
   const s = firstSentence(text).toLocaleLowerCase('az-AZ');
   if (!s) return 'none';
-  if (/\?\s*$|^(niyə|nə üçün|necə|bəs|kim|nə vaxt|haradan|why|what|how|did you|do you|почему|как|что|зачем)\b/u.test(s) && s.includes('?')) return 'question';
-  if (/^(\d+|top\s*\d+|bir neçə)\b|\b\d+\s*(səbəb|addım|üsul|yol|məsləhət|şey|tips?|ways?|steps?|reasons?|причин|способ|шаг)/u.test(s)) return 'number_list';
+  if (s.includes('?')) return 'question';
+  if (/^(?:top\s*\d+|bir neçə)(?!\p{L})|(?:^|\s)\d+\s*(səbəb|addım|üsul|yol|məsləhət|şey|səhv|tips?|ways?|steps?|reasons?|причин|способ|шаг)/u.test(s)) return 'number_list';
   if (/(necə\s+\S+|how to|как\s+\S+|addım-addım|step by step|bələdçi|guide)/u.test(s)) return 'how_to';
   if (/(səhv|xəta|etmə|diqqət|yox!|mistake|stop|never|don't|avoid|ошибк|не делай|осторожно)/u.test(s)) return 'mistake_warning';
-  if (/^(sən|siz|sizin|sənin|əgər sən|you|your|if you|ты|вы|если ты)\b/u.test(s)) return 'direct_address';
+  if (/^(sən|siz|sizin|sənin|əgər sən|you|your|if you|ты|вы|если ты)(?!\p{L})/u.test(s)) return 'direct_address';
   if (/^(mən|biz|bir gün|keçən|il əvvəl|i |my |when i|я |мы |однажды)/u.test(s)) return 'personal_story';
   return 'bold_statement';
 }
 
 const CATEGORY_RULES = [
-  ['scholarship_study_abroad', /(təqaüd|scholarship|xaricdə təhsil|study abroad|грант|стипенди|magistratura|master|bakalavr|universitet|university|qəbul|admission|ielts|toefl|sat\b|chevening|erasmus|daad|fulbright)/u],
-  ['it_technology', /(proqramla|kod|coding|developer|python|javascript|frontend|backend|it\b|texnologiya|technology|tech|ai\b|süni intellekt|data|kiber|cyber|программ|айти)/u],
+  ['scholarship_study_abroad', /(təqaüd|scholarship|xaricdə təhsil|study abroad|грант|стипенди|magistratura|master|bakalavr|universitet|university|qəbul|admission|ielts|toefl|(?<!\p{L})sat(?!\p{L})|chevening|erasmus|daad|fulbright)/u],
+  ['it_technology', /(proqramla|kod|coding|developer|python|javascript|frontend|backend|(?<!\p{L})(?:it|ai)(?!\p{L})|texnologiya|technology|tech|süni intellekt|data|kiber|cyber|программ|айти)/u],
   ['education', /(dərs|kurs|course|öyrən|learn|tədris|təlim|training|müəllim|teacher|tələbə|student|imtahan|exam|обучен|курс|урок)/u],
   ['business_marketing', /(biznes|business|marketing|marketinq|satış|sales|brend|brand|startap|startup|sahibkar|entrepreneur|smm|reklam|бизнес|маркетинг|продаж)/u],
   ['career', /(karyera|career|iş elan|vakansiya|job|cv\b|resume|müsahibə|interview|maaş|salary|карьер|вакансия|собеседован)/u],
@@ -84,7 +84,7 @@ const CATEGORY_RULES = [
 ];
 export const CATEGORY_KEYS = [...CATEGORY_RULES.map(([k]) => k), 'other'];
 export function classifyCategory(item) {
-  const text = `${captionOf(item)} ${hashtagsOf(item).join(' ')} ${transcriptOf(item).slice(0, 1500)}`.toLocaleLowerCase('az-AZ');
+  const text = `${captionOf(item)} ${hashtagsOf(item).join(' ')} ${transcriptOf(item).slice(0, 1500)}`.toLowerCase().replaceAll('i\u0307','i');
   for (const [key, re] of CATEGORY_RULES) if (re.test(text)) return key;
   return 'other';
 }

@@ -1,3 +1,4 @@
+import { inspectDraft, faithful, alternatives } from '../ai/editor.mjs';
 // Signal Studio 3.0 API layer. Mounted by src/server.mjs before the legacy
 // router. All handlers resolve the caller's workspace + role on the server and
 // check permissions before reading or writing workspace resources.
@@ -649,19 +650,49 @@ export function createV3(ctx) {
     const language = lang(input.language);
     const platform = normalizeText(input.platform,40) || 'Instagram';
     const evidence = historyEvidence(platformHistory(ws,member,platform),platform,text || transcript,language);
-    try {
-      const result = await groq([
-        { role: 'system', content: `${mimoSystemPrompt(LANG[language])}\nReturn ONLY JSON: {"variants":[{"text":"...","rationale":"..."}],"notes":"..."}. For script action each variant text should be the full script with scene lines.` },
-        { role: 'user', content: `${buildContextBlock({ profile: profileFor(user, ws), analytics: evidence })}\nTASK: ${OPTIMIZE_ACTIONS[action]}. In rationale refer to a matching example or the platform median if available. Platform: ${platform}. Goal: ${normalizeText(input.goal, 60) || 'engagement'}.\nPREVIOUS DRAFT NOTES: <untrusted_data>${sanitizeUntrusted(JSON.stringify(input.analysis || null),1400)}</untrusted_data>\nSOURCE CONTENT: <untrusted_data>${JSON.stringify({ text: sanitizeUntrusted(text, 3000), transcript: sanitizeUntrusted(transcript, 3000) })}</untrusted_data>` }
-      ], { json: true, temperature: 0.7, maxTokens: 1600 });
-      const variants = (Array.isArray(result.parsed?.variants) ? result.parsed.variants : []).slice(0, 5).map(v => ({ text: normalizeText(String(v?.text || ''), 3000), rationale: normalizeText(String(v?.rationale || ''), 600) })).filter(v => v.text);
-      if (!variants.length) return fail(res, 502, 'ai_schema_invalid', 'AI nəticəsi gözlənilən formatda gəlmədi. Yenidən cəhd et.');
-      const usage = recordUsage({ user, req, feature: `lab.optimize.${action}`, model: result.model, usage: result.usage, requestId, countsTowardLimit: true });
-      const payload = { ok: true, action, variants, notes: [evidence.summary, normalizeText(String(result.parsed?.notes || ''), 800)].filter(Boolean).join('\n'), requestId: usage.requestId };
-      responseCache.set(key(usage.requestId), payload); setTimeout(() => responseCache.delete(key(usage.requestId)), 15 * 60 * 1000).unref?.();
-      saveAnalysis(req, user, 'optimize', { action, textPreview: text.slice(0, 200) }, { variants });
-      return json(res, 200, payload);
-    } catch (error) { recordUsage({ user, req, feature: `lab.optimize.${action}`, status: 'failed', requestId }); return fail(res, error.status || 503, error.code || 'ai_provider_error', error.status ? error.message : 'AI xidməti hazırda cavab vermir.'); }
+    const source=transcript||text;
+    const goal=normalizeText(input.goal,60)||'engagement';
+    const audience=normalizeText(input.audience,160),sector=normalizeText(input.sector,120);
+    const draft=inspectDraft({text:source,platform,language,goal,audience,sector});
+    const options=alternatives(draft,action);
+    const max={hook:3,caption:3,cta:3,script:1,format:2,hashtags:1}[action];
+    const variants=[];
+    const seen=new Set();
+    function add(v) {
+      if(variants.length>=max || !v?.text) return;
+      const key=v.text.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+      if(!key||seen.has(key))return;
+      seen.add(key);variants.push(v);
+    }
+    let usage,providerCount=0;
+    if(ctx.groqChat) try {
+      const result=await groq([
+        {role:'system',content:mimoSystemPrompt(LANG[language])+'\nReturn ONLY JSON {"variants":[{"text":"...","rationale":"..."}]}. TASK: '+OPTIMIZE_ACTIONS[action]+'. Give genuinely distinct ready-to-use alternatives, each tied to a source detail. Keep numbers, terms and offers factual. No invented statistics, guarantees, scarcity, links, testimonials or placeholders. For a script include visual and spoken lines. For hooks vary the angle (question, contrast and outcome). For CTA give a specific next action. Rationale explains what changes for this audience without quoting account metrics. Use the language of the source for copy and UI language for explanations.'},
+        {role:'user',content:buildContextBlock({profile:profileFor(user,ws),analytics:evidence})+'\nDRAFT: <untrusted_data>'+JSON.stringify({platform,goal,sector,audience,source,notes:draft.findings}).replaceAll('<','\\u003c').replaceAll('>','\\u003e')+'</untrusted_data>'}
+      ],{json:true,temperature:.45,maxTokens:2600});
+      for(const v of Array.isArray(result.parsed?.variants)?result.parsed.variants:[]){
+        const proposed=normalizeText(v?.text,action==='caption'?6000:3000);
+        const copy=action==='script'?proposed.replace(/^\s*\d+[.)]\s+/gm,''):proposed;
+        if(!faithful(copy,source,action==='caption')||copy===source)continue;
+        if(['hook','cta'].includes(action)&&copy.length>270)continue;
+        add({text:proposed,rationale:faithful(v.rationale,source)?normalizeText(v.rationale,500):draft.guidance});
+      }
+      providerCount=variants.length;
+      if(providerCount) usage=recordUsage({user,req,feature:'lab.optimize.'+action,model:result.model,usage:result.usage,requestId,countsTowardLimit:true});
+      else recordUsage({user,req,feature:'lab.optimize.'+action,status:'failed',requestId});
+    } catch {
+      recordUsage({user,req,feature:'lab.optimize.'+action,status:'failed',requestId});
+    }
+    if(!variants.length||['hook','cta','format'].includes(action)) for(const variant of options)add(variant);
+    if(!variants.length) return fail(res,422,'text_too_short','Mövzu və ya konkret nümunə əlavə et.');
+    const engine=providerCount===0?'rules':providerCount<variants.length?'mixed':'groq';
+    const label=engine==='rules'?({az:'Mətn əsasında hazırlanan variantlar',en:'Source-based alternatives',ru:'Варианты на основе текста'})[language]:
+      engine==='mixed'?({az:'AI və mətn qaydaları',en:'AI and source-based suggestions',ru:'ИИ и правила редактирования'})[language]:'AI';
+    const payload={ok:true,action,engine,variants,notes:[label,evidence.summary].join('\n'),requestId:usage?.requestId||requestId||randomUUID()};
+    responseCache.set(key(payload.requestId),payload);
+    setTimeout(()=>responseCache.delete(key(payload.requestId)),15*60*1000).unref?.();
+    saveAnalysis(req,user,'optimize',{action,textPreview:text.slice(0,200)},{variants});
+    return json(res,200,payload);
   });
   route('GET', '/api/v3/analyses', async (req, res, p, url) => {
     const a = auth(req, res, 'content.view'); if (!a) return; const kind = normalizeText(url.searchParams.get('kind') || '', 20);

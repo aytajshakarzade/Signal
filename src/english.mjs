@@ -143,7 +143,7 @@ export function englishPage(path) {
     <link rel="stylesheet" href="/assets/measurement.css?v=1">
     <script defer src="/assets/languages.js?v=2"></script>
     <script defer src="/assets/measurement.js?v=1"></script>
-    ${path === '/en' ? '<link href="/assets/experience.css?v=3" rel="stylesheet"><script defer src="/assets/experience.js?v=journey3" data-art="/assets/signal-3d.js?v=3"></script>' : '<script defer src="/assets/tools.js?v=1"></script>'}<link rel="stylesheet" href="/assets/orbit.css?v=1">
+    ${path === '/en' ? '<link href="/assets/experience.css?v=3" rel="stylesheet"><script defer src="/assets/experience.js?v=journey3" data-art="/assets/signal-3d.js?v=3"></script>' : '<link href="/assets/review.css?v=1" rel="stylesheet"><script defer src="/assets/review.js?v=1"></script><script defer src="/assets/tools.js?v=1"></script>'}<link rel="stylesheet" href="/assets/orbit.css?v=1">
     <script defer src="/assets/orbit.js?v=1"></script>
     </head>
     <body data-localized-page${path === '/en' ? ' class="ss-english"' : ''}><header>${logo}<nav><a href="${blogRoot(lang)}">${t('Bloq','Blog','Блог')}</a><a href="${root}#tools">${t('Pulsuz alətlər','Free tools','Инструменты')}</a>${languageLinks(lang,item?.routes || {az:'/?lang=az',en:'/en',ru:'/?lang=ru'})}${studioLink}</nav></header>

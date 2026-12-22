@@ -37,7 +37,7 @@
   function drafts(data, result) {
     const ai = result?.engine === 'groq' && result.captions?.length === 3;
     add('small', ai ? t('AI qaralamaları','AI drafts','Черновики ИИ') : t('AI əlçatan deyil · Şablonlar','AI unavailable · Template drafts','ИИ недоступен · Шаблоны'));
-    for (const text of ai ? result.captions : templates(data)) {
+    for (const text of result?.captions?.length ? result.captions : templates(data)) {
       const card = add('div', '');
       card.className = 'draft';
       add('p', text, card);
@@ -63,6 +63,7 @@
       line.className = 'score';
       add('b', result[key] + ' / 100', line);
     }
+    if (window.SignalReview?.render(output,result,form.elements.namedItem('copy'))) return;
     for (const tip of result.recommendations || []) add('p', tip);
   }
   example.onclick = () => {

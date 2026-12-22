@@ -14,13 +14,13 @@ function openAiCompatible({ name, baseUrl, apiKey, model, fetchImpl }) {
   const base = String(baseUrl || '').replace(/\/+$/, '');
   return {
     name, model, configured: Boolean(base && apiKey && model),
-    async chat({ messages, json: wantJson = false, temperature = 0.4, maxTokens = 1400, model: override, tools } = {}) {
+    async chat({ messages, json: wantJson = false, temperature = 0.4, maxTokens = 1400, model: override, tools, timeoutMs=60000 } = {}) {
       let response;
       try {
         response = await fetchImpl(`${base}/chat/completions`, {
           method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: override || model, messages, ...(tools?.length ? { tools, tool_choice: "auto" } : {}), ...(wantJson ? { response_format: { type: 'json_object' } } : {}), temperature, max_completion_tokens: maxTokens }),
-          signal: AbortSignal.timeout(60000)
+          body: JSON.stringify({ model: override || model, messages, ...(tools?.length ? { tools, tool_choice: "auto" } : {}), ...(wantJson ? { response_format: { type: 'json_object' } } : {}), ...(name === "groq" && /gpt-oss/.test(override || model) ? { reasoning_effort: "low" } : {}), temperature, max_completion_tokens: maxTokens }),
+          signal: AbortSignal.timeout(timeoutMs)
         });
       } catch { throw Object.assign(new Error('AI xidmətinə qoşulmaq mümkün olmadı.'), { status: 503, code: 'ai_provider_unreachable', retryable: true }); }
       const body = await response.json().catch(() => ({}));

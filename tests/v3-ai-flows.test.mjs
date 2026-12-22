@@ -117,7 +117,10 @@ test('guided creation asks, then generates validated content with data-based pos
 test('content optimisation returns variants and voice transcription stores no audio', async () => {
   const cookie = await register('aioptimize');
   const opt = await call('/api/v3/lab/optimize', { method: 'POST', cookie, body: { action: 'hook', text: 'Təqaüd müraciəti haqqında video ssenarisi', platform: 'Instagram' } });
-  assert.equal(opt.response.status, 200); assert.equal(opt.payload.variants.length, 1);
+  assert.equal(opt.response.status, 200); assert.equal(opt.payload.variants.length, 3);
+  assert.equal(opt.payload.engine, 'rules');
+  assert.doesNotMatch(JSON.stringify(opt.payload.variants), /90%/,'discard fabricated rejection rate from mock model');
+  assert.match(opt.payload.variants[0].text, /Təqaüd/);
   const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(4000, 1)]);
   const stt = await call('/api/v3/mimo/transcribe?language=az', { method: 'POST', cookie, headers: { 'content-type': 'audio/webm' }, raw: webm });
   assert.equal(stt.response.status, 200, JSON.stringify(stt.payload)); assert.match(stt.payload.text, /Salam Mimo/); assert.equal(stt.payload.stored, false);

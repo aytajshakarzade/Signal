@@ -76,6 +76,11 @@ export function describeAnalytics(analytics, lang, { dimension, comparison } = {
     const prev = comparison?.platforms.find(r => r.platform === name)?.previous;
     lines.push(`**${name}** · ${p.sampleSize} ${t('paylaşım','posts','публикаций')} · ${baselineLine(p,lang)}`);
     if (prev?.posts) lines.push(`- ${t('Əvvəlki dövr','Previous period','Предыдущий период')} · ${prev.posts} ${t('paylaşım','posts','публикаций')}${prev.erAvailable ? ` · median ER ${prev.medianEngagementRate}%` : ''}`);
+    if (prev?.erAvailable && p.engagementRate.basedOn) {
+      const delta=Math.round((p.engagementRate.median-prev.medianEngagementRate)*100)/100;
+      lines.push('- '+t('Median ER fərqi','Median ER change','Изменение медианы ER')+' · '+(delta>0?'+':'')+delta.toLocaleString(lang)+' '+t('faiz bəndi','percentage points','п. п.')+' (n='+prev.erAvailable+' → '+p.engagementRate.basedOn+')');
+    }
+    if(p.engagementRate.basedOn<p.sampleSize) lines.push('- '+t('ER hesabından kənarda qalan paylaşımlar','Posts excluded from ER','Публикаций без данных для ER')+' · '+(p.sampleSize-p.engagementRate.basedOn));
     const keys = dimension === 'time' ? ['hours','weekdays'] : dimension ? [dimension] :
       ['formats','hooks','categories'].filter(k => evidenceGroups(p[k]).length >= 2).slice(0,2);
     for (const key of keys) {
@@ -86,7 +91,8 @@ export function describeAnalytics(analytics, lang, { dimension, comparison } = {
     if (p.top.length) lines.push(`- ${t('Nümunə','Example','Пример')} — ${metricLine(p.top[0],lang)}`);
     if (!dimension && p.bottom.length) lines.push(`- ${t('Müqayisə üçün','For comparison','Для сравнения')} — ${metricLine(p.bottom[0],lang)}`);
     const base = p.engagementRate.median;
-    const options = keys.length === 1 ? evidenceGroups(p[keys[0]]) : [];
+    const groups=keys.map(k=>evidenceGroups(p[k])).filter(g=>g.length>=2);
+    const options=groups.sort((a,b)=>(b[0].medianEngagementRate-b[1].medianEngagementRate)-(a[0].medianEngagementRate-a[1].medianEngagementRate))[0]||[];
     if (options.length >= 2 && options[0].medianEngagementRate > options[1].medianEngagementRate) {
       const first = groupName(options[0].key,lang), second = groupName(options[1].key,lang);
       const gap = Math.round((options[0].medianEngagementRate - options[1].medianEngagementRate) * 100) / 100;
@@ -113,7 +119,7 @@ export function selectMetric(message) {
   if (/saxlan|saxlama|save|сохран/iu.test(message)) return 'saves';
   if (/bəyən|beyen|likes?|лайк/iu.test(message)) return 'likes';
   if (/şərh|serh|comments?|комментар/iu.test(message)) return 'comments';
-  if (/shares?|репост/iu.test(message)) return 'shares';
+  if (/yenidən paylaş|yeniden paylas|paylaşma|paylasma|shares?|репост/iu.test(message)) return 'shares';
   return null;
 }
 export function metricLeaders(items, metric, weak, lang) {

@@ -231,9 +231,19 @@
     $('#lab-active-content')?.classList.toggle('has-content', Boolean(content));
   }
   const textArea = $('#workspace-content-text');
-  let typingTimer;
-  textArea?.addEventListener('input', () => { clearTimeout(typingTimer); typingTimer = setTimeout(() => { const v = textArea.value.trim(); if (v.length >= 8) setActive({ kind: 'text', text: v, platform: $('#workspace-platform')?.value, analysis: lab.active?.kind === 'text' && lab.active.text === v ? lab.active.analysis : null }); }, 350); });
+  let draftVersion=0;
+  function updateSource() {
+    draftVersion++;
+    lab.lastForecast=lab.lastOptimize=null;
+    $('#lab-optimize-result')?.replaceChildren();
+    $('#lab-forecast-result')?.replaceChildren();
+    const text=textArea?.value.trim();
+    setActive(text?.length>=8 ? {kind:'text',text,platform:$('#workspace-platform')?.value,analysis:null}:null);
+  }
+  window.addEventListener('signal:draft-change',updateSource);
+  $('#workspace-analyzer')?.addEventListener('input',updateSource);
   window.addEventListener('signal:analysis', ({ detail }) => {
+    draftVersion++; lab.lastForecast=lab.lastOptimize=null; $('#lab-optimize-result')?.replaceChildren(); $('#lab-forecast-result')?.replaceChildren();
     if (detail.kind === 'text') setActive({ kind: 'text', text: detail.request.text, platform: detail.request.platform, analysis: detail.result, analysisId: detail.result.analysisId });
     if (detail.kind === 'video') setActive({ kind: 'video', fileName: detail.request.fileName, platform: detail.result.platform || detail.request.platform, transcript: detail.result.transcript || '', text: detail.result.transcript || '', durationSeconds: detail.result.durationSeconds, analysis: detail.result, analysisId: detail.result.analysisId });
     renderLabNextSteps();
@@ -258,12 +268,14 @@
   $('#forecast-platform')?.addEventListener('change', populateForecastSources);
   $('#lab-forecast-form')?.addEventListener('submit', async event => {
     event.preventDefault();
+    const version=draftVersion;
     const out = $('#lab-forecast-result'); const btn = $('#lab-forecast-run');
     const text = lab.active?.text || textArea?.value.trim() || '';
     if (!text) { put(out, stateBox('info', 'Aktiv kontent yoxdur', 'Əvvəlcə 1-ci addımda mətn yaz və ya video yüklə.', ['1-ci addım', () => activateLabTab('text')])); return; }
     btn.disabled = true; put(out, skeleton(4));
     try {
       const r = await App.api('/api/v3/lab/forecast', { method: 'POST', body: JSON.stringify({ platform: $('#forecast-platform').value, source: $('#forecast-source').value, text, durationSeconds: Number($('#forecast-duration').value) || lab.active?.durationSeconds || null, weekday: $('#forecast-weekday').value, format: lab.active?.kind === 'video' ? ((lab.active.durationSeconds || 0) > 90 ? 'long_video' : 'short_video') : '' }) });
+      if(version!==draftVersion)return;
       lab.lastForecast = r; renderForecast(r);
     } catch (e) { put(out, errorBox(e)); }
     finally { btn.disabled = false; }
@@ -290,23 +302,31 @@
   $('#optimize-actions')?.addEventListener('click', async event => {
     const btn = event.target.closest('[data-optimize]'); if (!btn) return;
     const out = $('#lab-optimize-result');
-    const text = lab.active?.kind === 'text' ? lab.active.text : (textArea?.value.trim() || '');
+    const version=draftVersion;
+    const text = lab.active?.kind === 'video' ? '' : (textArea?.value.trim() || '');
     const transcript = lab.active?.kind === 'video' ? lab.active.transcript : '';
     if ((text + transcript).length < 8) { put(out, stateBox('info', 'Aktiv kontent yoxdur', 'Əvvəlcə mətn yaz və ya video analiz et.', ['Mətnə keç', () => activateLabTab('text')])); return; }
     $$('#optimize-actions [data-optimize]').forEach(b => { b.disabled = true; b.classList.toggle('is-busy', b === btn); });
     put(out, skeleton(3));
     const requestId = rid();
     try {
-      const r = await App.api('/api/v3/lab/optimize', { method: 'POST', body: JSON.stringify({ action: btn.dataset.optimize, text, transcript, platform: lab.active?.platform || $('#workspace-platform')?.value, goal: $('#workspace-goal')?.value, analysis: lab.active?.analysis || null, requestId, language: window.SignalI18n?.getLanguage?.() || 'az' }) });
+      const r = await App.api('/api/v3/lab/optimize', { method: 'POST', body: JSON.stringify({ action: btn.dataset.optimize, text, transcript, platform: lab.active?.platform || $('#workspace-platform')?.value, goal: $('#workspace-goal')?.value, sector:$('#workspace-sector')?.value, audience:$('#workspace-audience')?.value, requestId, language: window.SignalI18n?.getLanguage?.() || 'az' }) });
+      if(version!==draftVersion)return;
       lab.lastOptimize = r;
       put(out, h('h4', { class: 'v3-subhead' }, `${btn.querySelector('b').textContent} · ${r.variants.length} ${t('variant')}`), ...r.variants.map((v, i) => h('article', { class: 'variant-card' },
         h('span', { class: 'variant-index' }, String(i + 1).padStart(2, '0')),
-        h('div', {}, h('p', { class: 'variant-text', 'data-no-translate': '' }, v.text), v.rationale ? h('small', {}, v.rationale) : null),
+        h('div', {}, h('p', { class: 'variant-text', 'data-no-translate': '' }, v.text), v.rationale ? h('small', {'data-no-translate':''}, v.rationale) : null),
         h('div', { class: 'variant-actions' },
           h('button', { type: 'button', class: 'btn btn-outline btn-small', onclick: async () => { try { await navigator.clipboard.writeText(v.text); App.toast('Kopyalandı.'); } catch { App.toast('Kopyalama mümkün olmadı.'); } } }, t('Kopyala')),
-          ['hook', 'caption', 'cta', 'script'].includes(btn.dataset.optimize) && lab.active?.kind === 'text' ? h('button', { type: 'button', class: 'btn btn-outline btn-small', onclick: () => { textArea.value = btn.dataset.optimize === 'hook' ? `${v.text}\n\n${textArea.value}` : btn.dataset.optimize === 'cta' ? `${textArea.value}\n\n${v.text}` : v.text; textArea.dispatchEvent(new Event('input')); activateLabTab('text'); App.toast('Mətnə tətbiq edildi.'); } }, t('Mətnə tətbiq et')) : null,
+          ['hook', 'caption', 'cta', 'script'].includes(btn.dataset.optimize) && lab.active?.kind === 'text' ? h('button', { type: 'button', class: 'btn btn-outline btn-small', onclick: () => { const kind=btn.dataset.optimize;
+            const current=textArea.value.trim();
+            if(current!==text||version!==draftVersion)return;
+            const updated=kind==='hook' ? (current.startsWith(v.text)?current:v.text+'\n\n'+current)
+              : kind==='cta' ? (current.endsWith(v.text)?current:current+'\n\n'+v.text) : v.text;
+            if(updated.length>textArea.maxLength){App.toast('Mətn çox uzundur.');return;}
+            textArea.value=updated; textArea.dispatchEvent(new Event('input')); activateLabTab('text'); App.toast('Mətnə tətbiq edildi.'); } }, t('Mətnə tətbiq et')) : null,
           h('button', { type: 'button', class: 'btn btn-outline btn-small', onclick: () => App.saveIdea(v.text.split('\n')[0].slice(0, 120) || 'Optimallaşdırılmış kontent', v.text, lab.active?.platform || 'Instagram', 'Kontent Laboratoriyası') }, t('Kitabxanada saxla'))))),
-      r.notes ? h('p', { class: 'quiet-note' }, r.notes) : null);
+      r.notes ? h('p', { class: 'quiet-note','data-no-translate':'' }, r.notes) : null);
     } catch (e) { put(out, errorBox(e)); }
     finally { $$('#optimize-actions [data-optimize]').forEach(b => { b.disabled = false; b.classList.remove('is-busy'); }); }
   });

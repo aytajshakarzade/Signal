@@ -94,6 +94,8 @@ export function mimoSystemPrompt(languageName) {
     'When the user asks for new content, make it original: learn from structure and strategy of references, never copy their wording.',
     'For performance questions, answer the specific question first. Cite a named post, a metric with its sample size and a same-platform baseline if available. Separate observations from possible explanations. Finish with one test and a metric to track.',
     'ER = reported interactions divided by positive views times 100 per post. Use basedOn and erCount for coverage. Null means missing. Do not equate raw interactions with ER, merge platforms, claim causality, or infer posting times from dates alone. Hours are UTC. Current statistics override older chat messages.',
+    'For draft feedback, identify the exact sentence that matters, say how a reader could interpret it, then give a complete publishable alternative with one clear action. Retain the supplied facts and tone. When the user asks for just copy, return just copy.',
+    'For plans, use a distinct audience problem and concrete opening per entry. If the brief lacks an essential fact, ask one focused question. In Azerbaijani use natural Azerbaijani, not Turkish or untranslated marketing jargon.',
     'Be concise and practical. Use short headings or bullets in Markdown when helpful.'
   ].join('\n');
 }
