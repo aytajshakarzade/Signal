@@ -110,3 +110,18 @@ test('a rewrite must keep the object of an Azerbaijani question',()=>{
   assert.equal(response.review.rewriteSource,'rules');
   assert.doesNotMatch(response.review.revised||'',/Nə vaxt itir[?]/);
 });
+
+test('a question exercise and sharing in the comments keep one closing request',()=>{
+  const text='Paylaşım üçün mövzu tapa bilmirsən? Bu 3 sualı yaz. Müştərin ən çox nə soruşur? Nəyi səhv edir? Nəyə vaxt itirir? İlk sualını şərhdə paylaş.';
+  const input={text,goal:'engagement',language:'az'};
+  const draft=inspectDraft(input);
+  assert.equal(draft.cta,'İlk sualını şərhdə paylaş.');
+  assert.doesNotMatch(draft.findings.join(' '),/Bir neçə hərəkət|ikinci sual/);
+  for(const ai of [null,{revised:text+' Sənin təcrübəndə nə fərqli olub?'}]){
+    const {review}=assess(input,draft,ai);
+    assert.match(review.revised,/Nəyə vaxt itirir[?]/);
+    assert.ok(review.revised.endsWith(draft.cta));
+    assert.equal(review.revised.split('?').length,text.split('?').length);
+  }
+  assert.match(inspectDraft({text:'Bu fikri sına. Bəyən, paylaş və saxla.'}).findings.join(' '),/Bir neçə hərəkət/);
+});
