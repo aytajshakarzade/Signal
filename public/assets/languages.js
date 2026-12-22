@@ -13,7 +13,7 @@
   const info = document.body?.hasAttribute?.('data-information-page');
   const legacy = info && location.hash?.slice(1);
   const explicit = codes.includes(requested) ? requested : legacy;
-  const initial = codes.includes(explicit) ? explicit : pages ? native : saved();
+  const initial = codes.includes(explicit) ? explicit : (pages || location.pathname==='/en') ? native : saved();
   let desired = codes.includes(initial) ? initial : native;
 
   // Some browsers resolve az to English, even with an Azerbaijani document.
@@ -43,6 +43,9 @@
     });
     if (!root) return;
     const url = new URL(location.href);
+    if(url.pathname==='/en' && lang!=='en'){
+      url.pathname='/';url.searchParams.set('lang',lang);history.replaceState(history.state,'',url);
+    }
     if (url.searchParams.has('lang') && url.searchParams.get('lang') !== lang) {
       url.searchParams.set('lang',lang);
       history.replaceState(history.state,'',url);
@@ -54,6 +57,7 @@
     document.querySelectorAll('a[data-tool]').forEach(a => { a.href = '/'+lang+'/'+a.dataset.tool; });
     document.querySelectorAll('a[data-route-link], a.brand[href^="/"], a[href^="/#"], a[href^="/?lang="]').forEach(a => {
       const dest = new URL(a.href);
+      if(dest.pathname==='/en')dest.pathname='/';
       if (lang === 'az') dest.searchParams.delete('lang');
       else dest.searchParams.set('lang',lang);
       a.href = dest.pathname + dest.search + dest.hash;

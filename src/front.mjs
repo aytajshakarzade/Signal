@@ -22,7 +22,7 @@ export function front(html, english) {
     [label('Mimo mənim adımdan paylaşır?','Does Mimo post for me?','Мимо публикует за меня?'),label('Mimo qaralama hazırlayır. Paylaşım vaxtını seçib mətni özün yayımlayırsan.','Mimo prepares a draft. You pick a time and publish it yourself.','Мимо готовит черновик. Вы выбираете время и публикуете текст сами.')],
     [label('Məlumat az olduqda nə baş verir?','What if there is little data?','А если данных мало?'),label('Fərdi tövsiyə üçün ən azı üç açıq paylaşım lazımdır. Ümumi məsləhətlər ayrıca göstərilir.','Personalized suggestions require at least three public posts. General advice is labeled separately.','Для персональных советов нужны три открытые публикации. Общие рекомендации отмечены отдельно.')],
     [label('Hansı dillər var?','Which languages are supported?','Какие языки доступны?'),label('Azərbaycan, ingilis və rus dilləri.','Azerbaijani, English and Russian.','Азербайджанский, английский и русский.')],
-    [label('Şifrəmi necə bərpa edə bilərəm?','How do I recover my account?','Как восстановить доступ?'),label('Qeydiyyatdan sonra ayarlarda bərpa e-poçtunu təsdiqlə. Sonra giriş pəncərəsində “Şifrəni unutdum?” seç.','Verify a recovery email in Settings after signup. Then use Forgot password on the login screen.','Подтвердите почту в настройках после регистрации. Затем выберите «Забыли пароль?» при входе.')]
+    [label('E-poçt lazımdır?','Do I need email?','Нужна ли почта?'),label('İstifadəçi adı və şifrə kifayətdir. Giriş məlumatlarını təhlükəsiz yerdə saxla.','A username and password are enough. Keep your login details safe.','Достаточно имени пользователя и пароля. Храни их в надёжном месте.')]
   ];
   const details=`<div class="after-tour" data-no-translate>
     <section id="pricing" aria-labelledby="prices-title">
@@ -38,7 +38,7 @@ export function front(html, english) {
   // Native anchors for the last two sections and no duplicate targets.
   html=html.replace(/<section [^>]*id="(?:pricing|faq)"[^>]*>[\s\S]*?<\/section>/g,'');
   html=html.replace('</main>',details+'</main>');
-  if (!english) {
+  {
     // Load the dashboard's theme and scripts only once a visitor needs the app.
     html=html.replace(/<link [^>]*href="(\/assets\/(?:styles|enhancements|shared|orbit|review)\.css[^"]*)"[^>]*>/g,'<meta data-shell-style="$1">')
       .replace(/<script [^>]*src="(\/assets\/(?:review|app|orbit)\.js[^"]*)"[^>]*><\/script>/g,'<meta data-shell-script="$1">')

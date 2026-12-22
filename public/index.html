@@ -27,6 +27,7 @@
 <meta data-workspace-script="/assets/v3-insights.js?v=v62"/>
 <meta data-workspace-script="/assets/v4.js?v=stats1"/>
 <meta data-workspace-script="/assets/admin.js?v=v64"/>
+<meta data-workspace-script="/assets/creator.js?v=1"/>
 <meta data-workspace-style="/assets/admin.css?v=v64"/>
 <script defer="" src="/assets/interactions.js?v=v62"></script>
 <link href="/assets/landing.css?v=v62" rel="stylesheet"/>
@@ -214,7 +215,7 @@
 <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
 <section class="workspace-main">
 <header class="workspace-topbar"><div class="workspace-title-area"><button aria-label="Menyunu aç" aria-expanded="false" aria-controls="sidebar" class="icon-button mobile-menu" id="mobile-menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="workspace-title-text"><span class="breadcrumb sr-only">Signal Studio / <span id="breadcrumb-label">İcmal</span></span><h2 id="workspace-title">İcmal</h2><p class="workspace-purpose sr-only" id="workspace-purpose"></p></div></div><div class="topbar-user"><div aria-label="Dil" class="language-switch workspace-language-switch" role="group"><button aria-label="Azərbaycan dili" data-language="az" type="button">AZ</button><button aria-label="English" data-language="en" type="button">EN</button><button aria-label="Русский язык" data-language="ru" type="button">RU</button></div><button aria-label="Qaranlıq rejimə keç" class="theme-toggle workspace-theme-toggle" data-theme-toggle="" title="Görünüşü dəyiş" type="button">☾ <span>Qaranlıq rejim</span></button><div class="notif-wrap"><button type="button" class="icon-button notif-button" id="notif-button" aria-label="Bildirişlər" aria-haspopup="dialog" aria-expanded="false" aria-controls="notif-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><span class="notif-count hidden" id="notif-count"></span></button><div class="notif-panel hidden" id="notif-panel" role="dialog" aria-label="Bildirişlər"></div></div><details class="v3-menu account-menu"><summary class="avatar account-avatar" id="user-avatar" aria-label="Hesab menyusu">S</summary><div class="v3-menu-panel" role="menu"><button type="button" class="v3-menu-item" role="menuitem" data-view="settings">Tənzimləmələr</button><button type="button" class="v3-menu-item hidden" role="menuitem" data-view="admin" id="admin-menu-item">Admin panel</button><button type="button" class="v3-menu-item" role="menuitem" data-signout="">Hesabdan çıxış</button></div></details></div></header>
-<section class="workspace-page is-active" id="view-overview"><div id="recovery-prompt" class="workspace-card" hidden data-no-translate><span></span><button type="button" class="btn btn-outline btn-small"></button></div><section id="activity-notice" class="hidden" aria-label="İstəyə bağlı analitika"></section>
+<section class="workspace-page is-active" id="view-overview"><section id="activity-notice" class="hidden" aria-label="İstəyə bağlı analitika"></section>
 <div class="overview-welcome"><div class="overview-welcome-copy"><h2 id="overview-greeting">Salam!</h2></div><div class="overview-welcome-actions"><button class="btn btn-primary" data-view="predictor" data-scroll-target="#workspace-content-text" type="button">İlk kontentini analiz et</button></div></div>
 <section class="workspace-card v4-next" id="v4-next" aria-labelledby="v4-next-title" aria-busy="true"><div class="v3-skeleton"><i></i><i></i><i></i></div></section>
 <div class="kpi-grid data-kpis overview-kpis"><article class="kpi-card"><span class="kpi-label">Kontent</span><strong id="kpi-posts">0</strong><small>analiz edilib</small></article><article class="kpi-card"><span class="kpi-label">Median ER</span><strong id="kpi-engagement">—</strong><small>orta göstərici</small></article><article class="kpi-card"><span class="kpi-label">Platforma</span><strong id="kpi-platform">—</strong><small>ən çox ölçülən paylaşım</small></article><article class="kpi-card"><span class="kpi-label">İdeyalar</span><strong id="kpi-count">0</strong><small>qaralamalarda</small></article></div>
@@ -444,13 +445,7 @@
         <div class="field"><label for="account-confirm-password">Yeni şifrənin təsdiqi</label><input id="account-confirm-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required/></div>
         <button class="btn btn-primary" type="submit">Şifrəni yenilə <span aria-hidden="true">↗</span></button><span id="account-password-status" class="quiet-note" role="status"></span>
       </form>
-      <form id="recovery-email-form" class="account-security-form">
-        <div class="account-form-title"><div><h4>Bərpa e-poçtu</h4><p id="recovery-email-current"></p></div></div>
-        <div class="field"><label for="recovery-email">E-poçt ünvanı</label><input id="recovery-email" type="email" autocomplete="email" maxlength="254" required/></div>
-        <div class="field"><label for="recovery-current-password">Cari şifrə</label><input id="recovery-current-password" type="password" autocomplete="current-password" maxlength="128" required/></div>
-        <button class="btn btn-outline" type="submit">Təsdiq keçidi göndər</button>
-        <p class="quiet-note" id="recovery-email-status" role="status"></p>
-      </form>
+
       <form id="account-delete-form" class="account-security-form danger-zone">
         <div class="account-form-title"><span class="account-form-icon danger-icon" aria-hidden="true">!</span><div><h4>Hesabı sil</h4><p>Bu əməliyyat geri qaytarılmır.</p></div></div>
         <p class="quiet-note">Hesabına bağlı lokal kontent, təqvim, kampaniya və profil məlumatları silinəcək.</p>

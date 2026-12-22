@@ -37,6 +37,14 @@ function browserCheck() {
       };
       hit(cta);
       hit(trial);
+      hit(visible('.sp-skip'));
+      const sample=find('.sp-accent p').textContent;
+      find('.sp-accent button').click();
+      check(find('.sp-accent p').textContent!==sample,'Before and after');
+      check(find('#pricing .sp-table table').rows.length>=7,'Plan comparison');
+      find('footer .sp-link').click();
+      check(find('dialog.sp-dialog[open] textarea'),'Support form');
+      find('dialog.sp-dialog').close();
       check(!window.SignalApp,'Workspace loaded before signup');
       if(innerWidth<600) {
         const toggle=visible('#mobile-nav-toggle');
