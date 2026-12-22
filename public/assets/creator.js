@@ -214,6 +214,8 @@
     const quick=panel('overview',t('3 addımda başla','Quick start in 3 steps','Старт за 3 шага'),true);
     [t('Profil əlavə et','Add a profile','Добавить профиль'),t('Mətn yarat','Create a post','Создать пост'),t('Planlaşdır','Schedule','Запланировать')].forEach((label,i)=>button(quick,(i+1)+' · '+label,()=>app.showView(['connections','studio','calendar'][i])));
     button(quick,t('Tam tur','Full tour','Полный тур'),()=>$('#restart-tour').click(),'sp-link');
+    const help=panel('settings',t('Dəstək','Support','Поддержка'));
+    button(help,t('Müraciət et və ya cavabı yoxla','Contact support or check a reply','Написать или проверить ответ'),window.StudioPlus.support);
     reviews();series();roast();
     if($('#view-admin.is-active'))admin();
     if(ready){

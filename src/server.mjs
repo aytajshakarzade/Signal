@@ -271,6 +271,18 @@ async function askGroq(messages, opts = {}) {
   return r.parsed;
 }
 
+// Only public audits without account context may share a short-lived result.
+const publicAudits=new Map();
+async function publicReview(input){
+  const key=createHash('sha256').update(JSON.stringify(input)).digest('hex');
+  const now=Date.now();
+  for(const [id,entry] of publicAudits)if(entry.until<=now)publicAudits.delete(id);
+  if(publicAudits.has(key))return publicAudits.get(key).result;
+  if(publicAudits.size>=100)publicAudits.delete(publicAudits.keys().next().value);
+  const result=reviewText(input).catch(e=>{publicAudits.delete(key);throw e;});
+  publicAudits.set(key,{until:now+300000,result});
+  return result;
+}
 async function reviewText(input, history, identity) {
   const {text,platform,sector,goal,language}=input;
   const t=translator(language);
@@ -1360,7 +1372,7 @@ async function handleApi(req, res, url) {
       const captions=alternatives(draft,'caption').map((v,i)=>faithful(v.text,text,true)&&preservesFacts(text,v.text)?v.text:leads[i]+' ↘\n'+text);
       return json(res,200,{ok:true,engine:'rule_based',captions});
     }
-    return json(res,200,await reviewText({text,platform,goal,language}));
+    return json(res,200,await publicReview({text,platform,goal,language}));
   }
 
   if (req.method === 'POST' && path === '/api/ai/chat') {

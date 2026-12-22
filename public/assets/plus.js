@@ -88,7 +88,7 @@
     const btn=$('.trial-window .ss-start');
     btn.dataset.ticket=data.ticket;event('profile');
   }
-  window.StudioPlus={$,lang,t,add,button,field,post,event,take,transfer,actions,profile,fail};
+  window.StudioPlus={support,$,lang,t,add,button,field,post,event,take,transfer,actions,profile,fail};
   function support(){
     const d=add(document.body,'dialog','','sp-dialog');d.dataset.noTranslate='';
     d.onclose=()=>d.remove();

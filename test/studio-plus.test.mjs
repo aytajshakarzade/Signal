@@ -20,7 +20,7 @@ test('only compare visible metrics with a sufficient sample',()=>{
   const r=profileNotes(rows,'en');
   assert.match(r.findings.join(' '),/1.5 \/ 3.5/);
   assert.equal(r.ideas.length,3);
-  assert.ok(r.ideas.every(x=>x.includes('New topic')));
+  assert.ok(r.ideas[0].includes('New topic'));assert.ok(r.ideas[1].includes('Why now?'));
   assert.equal(profileNotes(rows.slice(0,1),'ru').findings.length,1);
 });
 test('guest transfer is one time and review publication requires approval',async()=>{

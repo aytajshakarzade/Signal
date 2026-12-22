@@ -18,6 +18,25 @@ export function profileNotes(items,lang){
   const mean=a=>a.reduce((s,r)=>s+r.comments,0)/a.length;
   const a=withComments.filter(question),b=withComments.filter(r=>!question(r));
   if(a.length>=2&&b.length>=2)findings.push(t('Orta şərh sayı · sualla başlayan / digər','Average comments · question / other','В среднем комментариев · с вопросом / другие')+' '+mean(a).toFixed(1)+' / '+mean(b).toFixed(1));
+  const formats=new Map();
+  for(const row of rows){
+    const kind=row.details?.type||row.format;
+    if(!kind)continue;
+    if(!formats.has(kind))formats.set(kind,[]);
+    formats.get(kind).push(row.views);
+  }
+  const ranked=[...formats].filter(([,v])=>v.length>=2).map(([k,v])=>[k,Math.round(v.reduce((s,x)=>s+x,0)/v.length),v.length]).sort((a,b)=>b[1]-a[1]);
+  if(ranked.length>1&&ranked[0][1]>ranked[1][1]){
+    findings.push(t('Orta baxış üzrə lider','Highest mean views','Лидер по средним просмотрам')+' · '+ranked[0][0]+' · '+ranked[0][1]+' (n='+ranked[0][2]+')');
+  }
+  if(rows.length>=3&&title(top)&&title(last)&&title(top)!==title(last)){
+    const low=title(last);
+    return {findings,ideas:[
+      t('Ən çox baxılan videonun davamı. İlk addımı göstər','Follow up on the top video. Show the first step','Продолжи самое популярное видео. Покажи первый шаг')+' — '+subject,
+      t('Daha az baxılan videonu yeni girişlə sına. Əvvəl nəticəni göstər','Retest the lower-view video. Show the outcome first','Пересними менее популярное видео. Начни с результата')+' — '+low,
+      t('İki mövzunu müqayisə et. İzləyicidən seçim etməsini istə','Compare both topics and ask viewers to choose','Сравни обе темы и предложи выбрать')+' — '+subject+' / '+low
+    ]};
+  }
   return {findings,ideas:[t('Addım-addım izah','Step-by-step guide','Пошаговый разбор'),t('Əvvəl və sonra','Before and after','До и после'),t('İzləyicinin sualına cavab','Answer a viewer question','Ответ подписчику')].map(x=>x+' — '+subject)};
 }
 export function digest(rows,lang){
