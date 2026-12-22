@@ -87,3 +87,16 @@ test('Mimo distinguishes reviews, follow-ups and performance, and each editor lo
     assert.match(page,/review\.css\?v=/);
   }
 });
+test('reject cosmetic rewrites, anonymous registration instructions and altered event days',()=>{
+  const d=inspectDraft(brief);
+  for(const revised of [brief.text.replace('!','.'),d.revised.replace(/Bizə.*/,'İndi qeydiyyatdan keçin!'),d.revised.replace('Şənbə günü','Bazar günü')]){
+    assert.equal(assess(brief,d,{revised}).review.rewriteSource,'rules');
+  }
+  const poll={text:'Menyuda limonlu tart qalsın, yoxsa püstəli tort? Cüməyədək şərhdə seçimini yaz.',language:'az',goal:'engagement'};
+  const answer=assess(poll,inspectDraft(poll),{revised:poll.text.replace(/\.$/,'!')});
+  assert.match(answer.review.revised,/A · limonlu tart\nB · püstəli tort/);
+  assert.match(answer.review.revised,/Cüməyədək şərhdə A və ya B yaz/);
+  assert.equal(answer.engine,'rule_based');
+  const other=inspectDraft({...poll,text:'Kanalda səyahət olsun, yoxsa kulinariya? Şərhdə seçimini yaz.'});
+  assert.match(other.revised,/A · səyahət\nB · kulinariya/);
+});

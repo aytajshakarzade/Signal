@@ -611,10 +611,12 @@
 
   function applyLandingAnalysis(result) {
     if (!result) return;
-    $('#result-subtitle').textContent = `${result.words} söz · ${result.platform || state.platform} · ${result.engine === 'groq' ? 'AI redaktəsi' : 'Mətn strukturu'}`;
-    $('#score-number').textContent = result.score; $('#score-ring').style.setProperty('--score', result.score); $('#score-heading').textContent = result.score >= 75 ? 'Aydın struktur' : result.score >= 55 ? 'İnkişaf potensialı' : 'Təkmilləşdirmə lazımdır';
-    $('#score-description').textContent = 'Bal girişə, oxunaqlılığa və çağırışa əsaslanır.';
-    [['hook', result.hook], ['readability', result.readability], ['engagement', result.engagement]].forEach(([key, value]) => { $(`#${key}-value`).textContent = `${value}%`; $(`#${key}-progress`).style.width = `${value}%`; });
+    $('#result-subtitle').textContent = [result.summary,result.engine==='groq'?L('AI redaktəsi','AI review','Редакция ИИ'):L('Mətn strukturu','Structure check','Структура текста')].join(' · ');
+    $('#score-number').textContent = result.score;
+    $('#score-ring').style.setProperty('--score',result.score);
+    $('#score-heading').textContent = result.scoreLabel;
+    $('#score-description').textContent = result.confidenceLabel;
+    [['hook', result.hook], ['readability', result.readability], ['engagement', result.engagement]].forEach(([key, value]) => { $(`#${key}-value`).textContent = String(value)+' / 100'; $(`#${key}-progress`).style.width = `${value}%`; });
     const advice = $('#analysis-advice');
     advice.replaceChildren();
     if (window.SignalReview?.render(advice,result,$('#content-text'))) return;
@@ -628,7 +630,7 @@
   }
   async function onAnalyze(event) {
     event.preventDefault(); const text = $('#content-text').value.trim();
-    if (text.length < 8) return toast('Daha dolğun analiz üçün bir neçə cümlə daxil et.');
+    if (text.length < 8) return toast(L('Ən azı 8 simvol yaz.','Enter at least 8 characters.','Введи хотя бы 8 символов.'));
     invalidate(false);const version=++publicVersion;
     const button = $('#analyzer-form button[type="submit"]'); button.disabled = true; button.textContent = 'Təhlil edilir…';
     try {
@@ -637,7 +639,7 @@
       state.lastLandingAnalysis = result; applyLandingAnalysis(result);
       $('#result-title').textContent = result.title || 'Məzmun təhlili';
       toast('Məzmun təhlili tamamlandı.');
-    } catch (error) { toast(error.message || 'Məzmunu təhlil etmək mümkün olmadı.'); }
+    } catch (error) { if(version!==publicVersion)return;toast(error.message || 'Məzmunu təhlil etmək mümkün olmadı.'); }
     finally { button.disabled = false; button.innerHTML = 'Mətni analiz et <span>↗</span>'; }
   }
 
@@ -804,7 +806,7 @@
     try {
       const brand = state.brandKit || {};
       const result = await api('/api/studio/generate', { method: 'POST', body: JSON.stringify({ brief: $('#studio-brief').value.trim(), platform: $('#studio-platform').value, format: $('#studio-format').value, goal: $('#studio-goal').value, tone: $('#studio-tone').value, audience: $('#studio-audience').value.trim() || brand.audience || '', brandVoice: [brand.brandName, brand.sector, brand.voice, brand.preferredWords ? `İstifadə et: ${brand.preferredWords}` : '', brand.avoidWords ? `Qaçın: ${brand.avoidWords}` : ''].filter(Boolean).join('. '), language: window.SignalI18n?.getLanguage?.() || 'az' }) });
-      renderStudioResult(result); $('#studio-source-note').textContent = result.source === 'groq' ? 'Groq AI cavabı alındı. Yayımdan əvvəl faktları yoxla.' : 'AI açarı qoşulmadığı üçün lokal şablon yaradıldı.'; toast('Kontent hazırdır.');
+      renderStudioResult(result); $('#studio-source-note').textContent = result.source === 'groq' ? L('AI variantını yayımdan əvvəl yoxla.','Review the AI draft before posting.','Проверь текст ИИ перед публикацией.') : L('Mövzu əsasında redaktə edilə bilən qaralama hazırlandı.','An editable draft was built from your brief.','Черновик составлен на основе твоего описания.'); toast('Kontent hazırdır.');
     } catch (error) { toast(error.message || 'Kontent yaratmaq mümkün olmadı.'); }
     finally { button.disabled = false; button.textContent = 'Kontent yarat ✳'; }
   }
@@ -1010,7 +1012,7 @@
       pairs.forEach(([label,value])=>{if(!Number.isFinite(Number(value)))return; const row=makeElement('div','bar-row'); row.append(makeElement('span','',label)); const bar=makeElement('div','progress'),fill=document.createElement('i');fill.style.width=`${Math.max(0,Math.min(100,Number(value)))}%`;bar.append(fill);row.append(bar,makeElement('b','',`${Math.round(Number(value))}`));metrics.append(row);});
       const rec=$('#workspace-recommendations'); if(!window.SignalReview?.render(rec,result,$('#workspace-content-text'))) (result.recommendations||[]).forEach((message,i)=>{const item=makeElement('div','recommendation-item');item.append(makeElement('span','recommendation-index',String(i+1).padStart(2,'0')),dataElement('p','',message));rec.append(item);});
       $('#workspace-disclaimer').textContent=result.disclaimer||'Bu nəticə gələcək baxış və viral olma zəmanəti deyil. Hesab tarixçəsi yoxdursa, yalnız məzmun quruluşunu qiymətləndirir.'; $('#save-analysis-idea').disabled=false; $('#plan-analysis').disabled=false; window.dispatchEvent(new CustomEvent('signal:analysis',{detail:{kind:'text',result,request}})); toast(result.engine==='groq'?'Süni intellekt və məlumat təhlili tamamlandı.':'Qayda əsaslı ilkin təhlil tamamlandı.');
-    } catch(error) { $('#workspace-result-title').textContent='Analizi tamamlamaq olmadı'; $('#workspace-result-copy').textContent=error.message; toast(error.message); }
+    } catch(error) { if(version!==workspaceVersion)return;$('#workspace-result-title').textContent='Analizi tamamlamaq olmadı'; $('#workspace-result-copy').textContent=error.message; toast(error.message); }
     finally { button.disabled=false; button.textContent='Kontenti analiz et ↗'; }
   }
 

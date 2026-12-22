@@ -148,7 +148,7 @@ export const editInstructions = [
 
 // Strip the shared prefix and suffix so a one-word swap, insertion or
 // deletion cannot pass as a rewrite just by changing punctuation or case.
-function meaningfulRewrite(before, after) {
+export function meaningfulRewrite(before, after) {
   const words = value => value.normalize('NFC').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
   const a = words(before), b = words(after);
   if (!a.length || !b.length) return false;
