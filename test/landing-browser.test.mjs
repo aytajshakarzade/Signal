@@ -76,6 +76,16 @@ function browserCheck() {
       check(vote.disabled && vote.getAttribute('aria-pressed')==='true','Review vote');
       window.SignalReview.vote(result,'mimo');
       check(result.querySelectorAll('.review-vote').length===2,'Mimo vote');
+      for(const [lang,terms,privacy] of [['en','Terms of use','Privacy'],['ru','Условия использования','Конфиденциальность'],['az','İstifadə şərtləri','Məxfilik']]){
+        find('[data-language="'+lang+'"]').click();
+        for(let i=0;i<100 && find('footer [data-info="/terms"]').textContent!==terms;i++) await new Promise(done=>setTimeout(done,30));
+        for(const parent of ['footer','#auth-modal']){
+          for(const [path,label] of [['/terms',terms],['/privacy',privacy]]){
+            const link=find(parent+' [data-info="'+path+'"]');
+            check(link.textContent===label && link.pathname===(lang==='az'?'':'/'+lang)+path, parent+' '+lang+path);
+          }
+        }
+      }
       report('ok');
     } catch (error) {report(error.message);}
   });

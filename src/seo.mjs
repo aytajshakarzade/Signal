@@ -5,7 +5,7 @@ import { englishPage, englishPages, toolPages } from './english.mjs';
 const origin = 'https://signalstudio.social';
 export const pages = new Map([
   ...englishPages,
-  ...information,
+  ...Array.from(information, ([path,item]) => [path,item.meta]),
   ...Array.from(toolPages, ([path,item]) => [path,item.meta]),
   ...Array.from(blog, ([path,p]) => [path, [p.title + ' | Signal Studio', p.description]]),
   ['/', ['Signal Studio — AI kontent və sosial media analitikası',
@@ -22,9 +22,11 @@ export function renderPage(html, path) {
   const [title, description] = pages.get(path);
   const entry = blog.get(path);
   const tool = toolPages.get(path);
-  const lang = entry?.lang || tool?.lang || (path === '/en' ? 'en' : 'az');
+  const info = information.get(path);
+  const localized = entry || tool || info;
+  const lang = localized?.lang || (path === '/en' ? 'en' : 'az');
   const english = lang === 'en';
-  if (information.has(path)) html=informationPage(path);
+  if (info) html = informationPage(info);
   else if (entry) html = blogPage(entry);
   else if (english || tool) html = englishPage(path);
   if (path==='/' || path==='/en') html=front(html,english);
@@ -34,7 +36,7 @@ export function renderPage(html, path) {
     const heading=new RegExp('(<section [^>]*id="'+id+'"[^>]*>\\s*<div class="lp-head">[^\\n]*?)<h2([^>]*)>(.*?)</h2>');
     html=html.replace(/<h1>(.*?)<\/h1>/,'<h2>$1</h2>').replace(heading,'$1<h1$2>$3</h1>');
   }
-  if (!information.has(path)) {
+  if (!info) {
     const links=infoLinks(lang);
     html=html.replace('</footer>',links+'</footer>')
       .replace('<p class="auth-switch">','<p class="auth-terms">'+links+'</p><p class="auth-switch">');
@@ -66,7 +68,7 @@ export function renderPage(html, path) {
       `<link rel="alternate" hreflang="en" href="${origin}/en"/>`,
       `<link rel="alternate" hreflang="x-default" href="${origin}/"/>`
     ] : []),
-    ...Object.entries(entry?.routes || tool?.routes || {}).map(([code,route]) =>
+    ...Object.entries(localized?.routes || {}).map(([code,route]) =>
       `<link rel="alternate" hreflang="${code}" href="${origin+route}"/>`),
     ...Object.entries({
       'og:type': entry?.data ? 'article' : 'website', 'og:site_name': 'Signal Studio', 'og:locale': ({en:'en_US',ru:'ru_RU',az:'az_AZ'})[lang],

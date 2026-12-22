@@ -32,7 +32,10 @@ test('public features, steps and caption checker have a visible route heading',(
   }
   for (const lang of ['/','/en']){
     const html=renderPage(read('index.html'),lang);
-    for(const link of ['/privacy','/terms']) assert.ok(html.includes('href="'+link));
+    for (const slug of ['privacy', 'terms']) {
+      const link = (lang === '/' ? '' : lang) + '/' + slug;
+      assert.ok(html.includes('href="' + link + '"'), link);
+    }
     assert.equal(html.match(/id="pricing"/g).length,1);
     assert.equal(html.match(/id="faq"/g).length,1);
     assert.equal(html.match(/data-offer="(go|pro)"/g).length,2);

@@ -1,4 +1,4 @@
-import {languages, translated} from './locales.mjs';
+import {appHome, languageLinks, languages, routesFor, translated} from './locales.mjs';
 
 const topics={
   '/privacy':[
@@ -32,26 +32,38 @@ const topics={
       'Цены и лимиты указаны на главной странице. Бесплатная регистрация не оформляет платную подписку. Проверьте сумму и условия продления перед оплатой. Управлять подпиской можно в разделе оплаты аккаунта.']
   ]
 };
-export const information = new Map(Object.entries(topics).map(([url,[title,,description]])=>[url,[title[0]+' | Signal Studio',description[0].split('. ')[0]+'.']]));
+const infoPath = (lang, path) => lang === 'az' ? path : '/' + lang + path;
 
-export function infoLinks(lang) {
-  return Object.entries(topics).map(([path,[title]])=>
-    `<a href="${path}${lang==='az'?'':'#'+lang}">${translated(lang,...title)}</a>`).join(' ');
+export const information = new Map();
+for (const [path, rows] of Object.entries(topics)) {
+  const routes = routesFor(lang => infoPath(lang, path));
+  for (const lang of languages) {
+    const [title, ...items] = rows.map(row => translated(lang, ...row));
+    information.set(routes[lang], {
+      lang, routes, title, items,
+      meta: [title + ' | Signal Studio', items[1].split('. ')[0] + '.']
+    });
+  }
 }
 
-export function informationPage(path) {
-  const [title,...items]=topics[path];
-  return `<!doctype html><html lang="az"><head>
+export function infoLinks(lang) {
+  return Object.entries(topics).map(([path, [title]]) =>
+    `<a data-info="${path}" href="${infoPath(lang, path)}">${translated(lang, ...title)}</a>`).join(' ');
+}
+
+export function informationPage({lang, routes, title, items}) {
+  const home = appHome(lang);
+  return `<!doctype html><html lang="${lang}"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <!-- public metadata --><link rel="icon" href="/assets/favicon.svg">
   <link rel="stylesheet" href="/assets/english.css?v=1">
-  <link rel="stylesheet" href="/assets/blog.css?v=1"></head>
-  <body><header><a class="brand" href="/"><img src="/assets/favicon.svg" width="35" height="35" alt="">signal<span>/</span>studio</a>
-  <nav><a href="#az">AZ</a><a href="#en">EN</a><a href="#ru">RU</a></nav></header>
-  <main>${languages.map((lang,i)=>{
-    const h=i===0?'h1':'h2';
-    return `<article lang="${lang}" id="${lang}"><div class="intro"><${h}>${title[i]}</${h}></div>
-    <div class="copy">${items.map((row,index)=>index%2?`<p>${row[i]}</p>`:`<h3>${row[i]}</h3>`).join('')}
-    <a class="action" href="${i===1?'/en':'/'}#pricing">${translated(lang,'Planlar','Plans','Планы')} ↗</a></div></article>`;
-  }).join('')}</main><footer><a href="/">↖ Signal Studio</a></footer></body></html>`;
+  <link rel="stylesheet" href="/assets/blog.css?v=1">
+  <script defer src="/assets/languages.js?v=3"></script></head>
+  <body data-localized-page data-information-page>
+  <header><a class="brand" href="${home}"><img src="/assets/favicon.svg" width="35" height="35" alt="">signal<span>/</span>studio</a>
+  <nav>${languageLinks(lang, routes)}</nav></header>
+  <main><article><div class="intro"><h1>${title}</h1></div>
+    <div class="copy">${items.map((text, index) => index % 2 ? `<p>${text}</p>` : `<h2>${text}</h2>`).join('')}
+    <a class="action" href="${home}#pricing">${translated(lang, 'Planlar', 'Plans', 'Планы')} ↗</a></div>
+  </article></main><footer><a href="${home}">↖ Signal Studio</a></footer></body></html>`;
 }
