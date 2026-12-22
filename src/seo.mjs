@@ -1,3 +1,4 @@
+import {front} from './front.mjs';
 import { blog, blogPage } from './blog.mjs';
 import { englishPage, englishPages, toolPages } from './english.mjs';
 const origin = 'https://signalstudio.social';
@@ -23,6 +24,7 @@ export function renderPage(html, path) {
   const english = lang === 'en';
   if (entry) html = blogPage(entry);
   else if (english || tool) html = englishPage(path);
+  if (path==='/' || path==='/en') html=front(html,english);
   const url = origin + path;
   const image = origin + (path === '/' ? '/assets/mimo-az.jpg' : path === '/en' ? '/assets/mimo-en.jpg' :
     english ? '/assets/english-preview.png' : '/assets/signal-preview.png');

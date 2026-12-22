@@ -889,6 +889,15 @@
     ["Əvvəlki səhifə","Previous page","Предыдущая страница"],
     ["Növbəti səhifə","Next page","Следующая страница"],
     ["Mimo seçimlərini qur","Set Mimo preferences","Настроить параметры Mimo"]);
+  entries.push(
+    ['Mimo ilə profilini təhlil et, uğurlu paylaşımlarını tap və həftəlik kontent planı hazırla.','Analyze your public profile with Mimo and turn your strongest posts into a weekly plan.','Мимо поможет найти удачные публикации и составить контент-план на неделю.'],
+    ['AZ · Hazır mətn şablonları','AZ · Caption templates','AZ · Шаблоны текстов'],
+    ['Mövzu seç','Choose a topic','Выберите тему'],
+    ['Məhsul təqdimatı','Product launch','Презентация продукта'],
+    ['Tədbir dəvəti','Event invitation','Приглашение на мероприятие'],
+    ['Mətnə əlavə et','Add to draft','Добавить в черновик'],
+    ['Profil müqayisəsi','Compare profiles','Сравнение профилей']
+  );
   // 3.0 modules register extra phrases in i18n-v3.js (loaded first).
   if (Array.isArray(window.SignalI18nExtra)) entries.push(...window.SignalI18nExtra.filter(row => Array.isArray(row) && row.length === 3));
   const uniqueEntries = [...new Map(entries.map(entry => [entry[0], entry])).values()];

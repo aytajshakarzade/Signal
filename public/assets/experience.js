@@ -46,14 +46,7 @@
     ['home','studio','week','share',''],
     ['platforms','profiles','one','place','sources'],
     ['demo','analysis','what','saved','compare'],
-    ['features','Mimo AI','ask','mimo','brief'],
-    ['studio-feature','Content Studio','idea','video','script'],
-    ['calendar-feature','calendar','plan','schedule','agenda'],
-    ['use-cases','teams','together','brand','clients'],
     ['tools','tools','before','publish','check'],
-    ['pricing','plans','choose','level',''],
-    ['faq','FAQ','common','questions',''],
-    ['access','Signal Studio','first','second','']
   ];
   const last=chapters.length-1;
   const words={
@@ -85,27 +78,36 @@
     price0:['Gündə 10 AI sorğusu · Kontent Lab, qaralamalar, hesabatlar və CSV idxalı.','10 AI requests a day · Content Lab, drafts, reports and CSV import.','10 запросов в день · Лаборатория, черновики, отчёты и импорт CSV.'],
     price1:['Ayda $9 · Gündə 100 AI sorğusu, video analizi və platformalardan kontent idxalı.','$9/month · 100 AI requests daily, video analysis and content imports.','$9 в месяц · 100 запросов в день, анализ видео и импорт контента.'],
     price2:['Ayda $19 · Gündə 400 AI sorğusu, komanda, biznes profilləri və agentlik iş məkanı.','$19/month · 400 AI requests daily, team access, business profiles and agency tools.','$19 в месяц · 400 запросов в день, команда, бизнес-профили и агентство.'],
-    q0:['Mimo mənim adımdan paylaşır?','Can Mimo publish for me?','Мимо публикует за меня?'],
-    a0:['Hazırladığın kontenti ixrac edib özün paylaşırsan.','You export the finished content and publish it yourself.','Ты экспортируешь готовый контент и публикуешь его сам.'],
-    q1:['Məlumat az olsa necə?','What if I have little data?','Если данных мало?'],
-    a1:['Mimo bunu qeyd edir və ümumi məsləhəti şəxsi statistikan kimi göstərmir.','Mimo flags limited data and separates general advice from your own results.','Мимо предупреждает о нехватке данных и отделяет общие советы от твоих результатов.'],
-    q2:['Hansı dillərdə işləyir?','Which languages are supported?','Какие языки доступны?'],
-    a2:['Azərbaycan, ingilis və rus dillərində.','Azerbaijani, English and Russian.','Азербайджанский, английский и русский.'],
-    q3:['Hansı hesablar dəstəklənir?','Which profiles can I analyze?','Какие профили доступны?'],
-    a3:['Instagram, TikTok, YouTube, Facebook və LinkedIn açıq profilləri.','Public Instagram, TikTok, YouTube, Facebook and LinkedIn profiles.','Открытые профили Instagram, TikTok, YouTube, Facebook и LinkedIn.']
+    close:['Bağla','Close','Закрыть'],
+    close:['Bağla','Close','Закрыть'],
+    trial:['Profili sına','Try a profile','Проверить профиль'],
+    analyze:['Təhlil et','Analyze','Анализ'],
+    handle:['Instagram istifadəçi adı','Instagram handle','Имя в Instagram'],
+    trialHint:['Gündə 1 sınaq · 5 açıq Reels videosunadək. Məlumat Apify vasitəsilə alınır.','One daily trial · up to 5 public Reels via Apify.','Одна проверка в день · до 5 открытых Reels через Apify.'],
+    wait:['Reels yoxlanılır…','Checking Reels…','Проверяем Reels…'],
+    stats:['Hər video üzrə orta göstərici','Average per video','В среднем за видео'],
+    views:['Baxış','Views','Просмотры'],likes:['Bəyənmə','Likes','Отметки «Нравится»'],comments:['Şərh','Comments','Комментарии'],
+    failed:['Sorğu alınmadı. Yenidən sına.','Could not load. Please retry.','Не удалось загрузить. Попробуйте ещё раз.'],
+    newIdea:['Ssenarini aç','View script','Открыть сценарий'],
+    sampleScript:['İlk 10 saniyədə CV-də nəyə baxırlar? Vakansiyaya uyğun bir nəticəni ilk sətrə yaz. Sonra həmin nəticəni necə əldə etdiyini göstər.','What stands out on a CV in ten seconds? Open with one relevant result. Then show how you achieved it.','Что заметят в резюме за десять секунд? Начните с результата, затем покажите, как его добились.'],
+    addPlan:['Nümunə plana əlavə et','Add to sample plan','В пример плана'],
+    added:['Plana əlavə edildi ✓','Added to plan ✓','Добавлено ✓'],
+    planItem:['Cümə axşamı · Reels · CV-də ilk 10 saniyə','Thursday · Reels · The first ten seconds of your CV','Четверг · Reels · Первые десять секунд резюме'],
   };
   Object.assign(copy,words);
   const keyText=k=>copy[k]?word(k):k;
-  const colors=['#e3d8ff','#b6f7ea','#30185d','#ffe1f1','#241541','#d8fbb9','#f9d9bb','#c7eaff','#2b195b','#f5dbff','#241241'];
-  const dark=[2,4,8,10];
-  const poster=i=>'/assets/'+({0:'mimo-0',2:'mimo-1',5:'mimo-2'}[i]||'stop-'+i)+'.webp';
+  const colors=['#e3d8ff','#b6f7ea','#30185d','#c7eaff'];
+  const poses=[0,1,2,7];
+  const dark=[2];
+  const poster=i=>'/assets/'+({0:'mimo-0',2:'mimo-1',5:'mimo-2'}[poses[i]]||'stop-'+poses[i])+'.webp';
   root.classList.add('tour-only','journey');
   story.style.setProperty('--count',chapters.length);
   const wrap=select('.ss-captions');
   const original=select('.ss-copy');
-  // Keep the server-rendered heading, but remove the initial call to action.
-  original.querySelector('.ss-actions')?.remove();
-  original.querySelector('p')?.remove();
+  const main=story.parentElement;
+  const originalIntro=original.querySelector('p');
+  copy.intro=['Mimo ilə profilini təhlil et, uğurlu paylaşımlarını tap və həftəlik kontent planı hazırla.','Analyze your public profile with Mimo and turn your strongest posts into a weekly plan.','Мимо поможет найти удачные публикации и составить контент-план на неделю.'];
+  originalIntro.dataset.copy='intro';
   const label=k=>'<span data-copy="'+k+'"></span>';
   for(const [index,[id,tag,a,b,desc]] of chapters.entries()){
     if(!index)continue;
@@ -116,101 +118,107 @@
     el.innerHTML='<div class="ss-label"><i></i>'+label(tag)+'</div><h2>'+label(a)+' <em>'+label(b)+'</em></h2>'+(desc?'<p>'+label(desc)+'</p>':'');
     wrap.append(el);
   }
-  const final=select('.journey-access');
-  final.classList.add('ss-finish');
-  final.insertAdjacentHTML('beforeend','<div class="ss-actions"></div>');
-  for(const [mode,style] of [['login','ss-demo'],['register','ss-start']]){
-    const button=document.createElement(enPage?'a':'button');
-    button.className=style;
-    button.innerHTML=label(mode)+arrow;
-    if(enPage)button.href='/?lang=en&auth='+mode;
-    else {
-      button.type='button';
-      button.onclick=()=>document.querySelector('#site-header [data-auth="'+mode+'"]').click();
-    }
-    final.lastElementChild.append(button);
-  }
+  const profile=document.createElement('form');
+  profile.className='trial';
+  profile.innerHTML='<label><span class="trial-label" data-copy="handle"></span><input type="text" maxlength="160" required autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="Instagram · @username"></label><button type="submit">'+label('analyze')+' ↗</button>';
+  original.append(profile);
+  const pop=document.createElement('dialog');
+  pop.className='journey-demo-window trial-window';
+  pop.setAttribute('data-no-translate','');
+  pop.innerHTML='<form method="dialog"><button type="submit" data-close>×</button></form><h2>Instagram · Reels</h2><p data-copy="trialHint"></p><div role="status"></div><div class="trial-links"><button type="button" data-open-demo data-copy="demo"></button></div>';
+  main.append(pop);
+  const result=pop.querySelector('[role=status]');
+  let pending=false;
+  profile.onsubmit=async e=>{
+    e.preventDefault();
+    if (pending) return;
+    const target=profile.querySelector('input').value.trim();
+    if (!target) {profile.querySelector('input').focus();return;}
+    pending=true;
+    const submit=profile.querySelector('button');
+    submit.disabled=true;
+    result.textContent=word('wait');
+    pop.showModal();
+    try {
+      const response=await fetch('/api/instagram-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target,language:root.lang})});
+      const data=await response.json();
+      if(!response.ok || !data.ok){result.textContent=data.message||word('failed');return;}
+      const title=document.createElement('strong');
+      title.textContent='@'+data.target+' · '+data.count+' Reels';
+      const caption=document.createElement('p');
+      caption.textContent=word('stats');
+      result.replaceChildren(title,caption);
+      for(const k of ['views','likes','comments']){
+        const line=document.createElement('div');
+        const value=data.stats[k];
+        line.textContent=word(k)+' · '+(value.count?value.mean.toLocaleString(root.lang)+' (n='+value.count+')':'—');
+        result.append(line);
+      }
+    }catch{result.textContent=word('failed');}
+    finally{pending=false;submit.disabled=false;}
+  };
+  const register=original.querySelector('.ss-start').cloneNode(true);
+  register.removeAttribute('id');
+  pop.querySelector('.trial-links').append(register);
+  pop.onclick=e=>{if(e.target===pop || e.target.closest('.ss-start'))pop.close();};
+  pop.onclose=()=>wake();
   const append=(selector,html)=>select(selector).insertAdjacentHTML('beforeend','<div class="journey-options">'+html+'</div>');
   append('.journey-tools',[['try',enPage?'/en/ai-caption-checker':'/predictor'],['generate','/en/ai-caption-generator'],['rate','/en/instagram-engagement-rate-calculator']].map(([k,href])=>'<a href="'+href+'">'+label(k)+' ↗</a>').join(''));
-  Object.assign(copy,{
-    creators:['Yaradıcılar','Creators','Авторы'],business:['Biznes','Business','Бизнес'],agency:['Agentlik','Agency','Агентство'],
-    solo:['Ən yaxşı videolarını müqayisə et və növbəti Reels üçün mövzu seç.','Compare top videos and choose a topic for your next Reel.','Сравни лучшие видео и выбери тему следующего ролика.'],
-    company:['Brend kitabçanı Mimo ilə paylaş. Həftəlik planın və mətnlərin eyni üslubda olsun.','Give Mimo your brand guide for a consistent weekly plan and captions.','Добавь брендбук, чтобы Мимо составлял план и тексты в твоём стиле.'],
-    agencyInfo:['Müştəriləri ayrı idarə et, komanda rollarını seç, hesabatları və kreditləri izlə.','Manage clients separately, assign team roles and track reports and credits.','Управляй клиентами отдельно, назначай роли и следи за отчётами и кредитами.'],
-    close:['Bağla','Close','Закрыть']
-  });
-  append('.journey-use-cases',['creators','business','agency'].map(k=>'<button type="button" aria-pressed="false">'+label(k)+'</button>').join(''));
-  select('.journey-use-cases').querySelectorAll('button').forEach((button,i,list)=>button.onclick=()=>{
-    list.forEach((b,k)=>b.setAttribute('aria-pressed',i===k));
-    select('.journey-use-cases p span').dataset.copy=['solo','company','agencyInfo'][i];
-    translate();burst=1;request();
-  });
-  const preview=document.querySelector('#demo .lp-preview');
-  if(preview){
-    const dialog=document.createElement('dialog');
-    dialog.className='journey-demo-window ss-product';
-    dialog.innerHTML='<form method="dialog"><button type="submit" aria-label="Close">×</button></form>';
-    dialog.append(preview);
-    story.parentElement.append(dialog);
-    append('.journey-demo','<button type="button">'+label('demo')+' ↗</button>');
-    select('.journey-demo button').onclick=()=>{
-      dialog.querySelector('button').setAttribute('aria-label',word('close'));
-      dialog.setAttribute('aria-label',word('demo'));
-      dialog.showModal();
-    };
-    dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
-    dialog.onclose=()=>request();
-  }
-  let choice=1;
-  append('.journey-pricing',['$0','Go · $9','Pro · $19'].map((n,i)=>'<button type="button" aria-pressed="'+(i===choice)+'">'+n+'</button>').join(''));
-  select('.journey-pricing').insertAdjacentHTML('beforeend','<p aria-live="polite" data-copy="price1"></p>');
-  select('.journey-pricing').querySelectorAll('button').forEach((button,i,list)=>button.onclick=()=>{
-    choice=i;
-    list.forEach((b,k)=>b.setAttribute('aria-pressed',i===k));
-    select('.journey-pricing p').dataset.copy='price'+choice;
-    translate();burst=1;request();
-  });
-  select('.journey-faq').insertAdjacentHTML('beforeend','<div class="qa" aria-live="polite"><b data-copy="q0"></b><p data-copy="a0"></p></div>');
-  append('.journey-faq',[0,1,2,3].map(i=>'<button type="button" aria-pressed="'+(!i)+'">0'+(i+1)+'</button>').join(''));
-  select('.journey-faq').querySelectorAll('button').forEach((button,i,list)=>button.onclick=()=>{
-
-    list.forEach((b,k)=>b.setAttribute('aria-pressed',i===k));
-    select('.qa b').dataset.copy='q'+i;select('.qa p').dataset.copy='a'+i;
-    translate();burst=1;request();
-  });
-  const mode=new URLSearchParams(location.search).get('auth');
-  const indexForHash=()=>{
-    const id=location.hash.slice(1);
-    const aliases={how:1,'signal-approach':2,predictor:7,'free-tools-title':7};
-    return aliases[id]??chapters.findIndex(c=>c[0]===id);
+  append('.journey-platforms','<button type="button">'+label('trial')+' ↗</button>');
+  select('.journey-platforms button').onclick=()=>{go(0,true);profile.querySelector('input').focus({preventScroll:true});};
+  append('.journey-demo','<button data-open-demo type="button">'+label('demo')+' ↗</button>');
+  const preview=document.querySelector('#demo .lp-preview') || document.querySelector('#demo .sample');
+  const dialog=document.createElement('dialog');
+  dialog.className='journey-demo-window ss-product';
+  dialog.innerHTML='<form method="dialog"><button type="submit" data-close>×</button></form>';
+  if(preview) dialog.append(preview);
+  main.append(dialog);
+  const openDemo=e=>{
+    e?.preventDefault();
+    if(pop.open)pop.close();
+    if(!dialog.open)dialog.showModal();
   };
+  document.querySelectorAll('[data-open-demo],.ss-actions .ss-demo').forEach(b=>b.onclick=openDemo);
+  dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
+  dialog.onclose=()=>wake();
+  const demoActions=dialog.querySelector('.lp-mini-actions') || preview;
+  if(demoActions) {
+    if(demoActions.classList.contains('lp-mini-actions'))demoActions.replaceChildren();
+    const actions=document.createElement('div');
+    actions.className='try-actions';
+    actions.setAttribute('data-no-translate','');
+    actions.innerHTML='<button type="button" aria-expanded="false">'+label('newIdea')+'</button><button type="button">'+label('addPlan')+'</button><p hidden data-copy="sampleScript"></p>';
+    demoActions.append(actions);
+    const [show,add]=actions.querySelectorAll('button');
+    const sample=actions.querySelector('p');
+    show.onclick=()=>{sample.hidden=!sample.hidden; show.setAttribute('aria-expanded',!sample.hidden);};
+    add.onclick=()=>{
+      const list=dialog.querySelector('.lp-agenda');
+      const line=document.createElement(list?'li':'p');
+      line.dataset.copy='planItem'; line.dataset.noTranslate='';
+      (list||actions).append(line);add.disabled=true;
+      add.firstChild.dataset.copy='added';translate();
+      dialog.querySelector('[data-lp-tab="plan"]')?.click();
+    };
+  }
+  const aliases={how:1,'signal-approach':2,predictor:3,'free-tools-title':3,features:2,'studio-feature':2,'calendar-feature':2,'use-cases':2};
   function followHash(){
-    const i=indexForHash();
+    const id=location.hash.slice(1);
+    const i=aliases[id]??chapters.findIndex(c=>c[0]===id);
     if(i>=0)go(i,true);
+    else if(['pricing','faq','access'].includes(id)) document.getElementById(id)?.scrollIntoView({behavior:'instant'});
   }
   addEventListener('hashchange',followHash);
-  document.querySelectorAll('#site-header a,.ss-english>header a').forEach(a=>{
-    const routes={'/how-it-works':1,'/features':3,'/predictor':7};
-    const i=routes[a.pathname]??chapters.findIndex(c=>c[0]===a.hash.slice(1));
-    if(i<0)return;
-    a.onclick=e=>{
-      if(e.ctrlKey||e.metaKey||e.shiftKey)return;
-      e.preventDefault();
-      history.pushState(null,'','#'+chapters[i][0]);
-      go(i);
-    };
-  });
-  requestAnimationFrame(()=>{
-    if(!enPage&&['login','register'].includes(mode)){
-      const destination=new URL(location.href);
-      destination.searchParams.delete('auth');
-      history.replaceState(null,'',destination);
-      go(last,true);final.querySelector(mode==='login'?'.ss-demo':'.ss-start').click();
-    }else followHash();
-  });
+  requestAnimationFrame(followHash);
+  function navigate(i) {
+    const id=chapters[i]?.[0]||'pricing';
+    if(location.hash!=='#'+id)history.pushState(null,'','#'+id);
+    if(i>last)document.getElementById('pricing').scrollIntoView({behavior:paused?'instant':'smooth'});
+    else go(i);
+  }
   const captions=[...story.querySelectorAll('.ss-copy')];
   stage.insertAdjacentHTML('beforeend',`<div class="ss-controls" data-no-translate>
-    <div class="ss-path" role="group"><strong>01</strong>${chapters.map(([id,key])=>'<button type="button" data-tip="'+key+'"><i></i></button>').join('')}<span>11</span></div>
+    <div class="ss-path" role="group"><strong>01</strong>${chapters.map(([id,key])=>'<button type="button" data-tip="'+key+'"><i></i></button>').join('')}<span>0${chapters.length}</span></div>
     <button type="button" class="ss-next"><b>${arrow}</b><span data-copy="next"></span></button>
     <div class="ss-switches">
       <button type="button" class="ss-sound" aria-pressed="false"><i></i><i></i><i></i><i></i><i></i></button>
@@ -220,8 +228,8 @@
   const hint=select('.ss-hint');
   const dots=[...story.querySelectorAll('[data-tip]')];
   const motion=select('.ss-motion'),sound=select('.ss-sound'),next=select('.ss-next');
-  let silent=true, audio, paused=reduced.matches;
-  let scene=-1, progress=0, target=0, tick=0, before=0, visible=true, draw, loading=false;
+  let silent=true, audio, paused=reduced.matches || !!navigator.connection?.saveData;
+  let activeUntil=0,scene=-1, progress=0, target=0, tick=0, before=0, visible=true, draw, loading=false;
   let time=0, turn=0, pitch=0, spin=0, tilt=0, x=0, y=0, tx=0, ty=0, burst=0, drag, timer;
   const clamp=(n,min=0,max=1)=>Math.min(max,Math.max(min,n));
   const setLabel=(el,k)=>{el.title=keyText(k);el.setAttribute('aria-label',keyText(k));};
@@ -229,8 +237,15 @@
     if(document.querySelector('#demo.ss-product')){
       document.querySelectorAll('.ss-product [data-copy]').forEach(s=>s.textContent=keyText(s.dataset.copy));
     }
-    next.querySelector('span').dataset.copy=scene===last?'again':scene===last-1?'access':'next';
-    story.querySelectorAll('[data-copy]').forEach(s=>{
+    next.querySelector('span').dataset.copy=scene===last?'plans':'next';
+    main.querySelectorAll('.after-tour [data-az]').forEach(el=>{
+      const nextValue=el.dataset[root.lang]||el.dataset.az;
+      if (el.textContent!==nextValue) el.textContent=nextValue;
+    });
+    dialog.setAttribute('aria-label',word('demo'));
+    pop.setAttribute('aria-label',word('trial'));
+    main.querySelectorAll('[data-close]').forEach(b=>setLabel(b,'close'));
+    main.querySelectorAll('.ss-story [data-copy],dialog [data-copy]').forEach(s=>{
       if(s.textContent!==keyText(s.dataset.copy))s.textContent=keyText(s.dataset.copy);
     });
     story.querySelectorAll('.journey-tools a').forEach(a=>{
@@ -238,7 +253,7 @@
       else a.search='?lang='+root.lang;
     });
     setLabel(sound,'audio');setLabel(motion,paused?'play':'pause');
-    setLabel(next,scene===last?'again':scene===last-1?'access':'next');
+    setLabel(next,scene===last?'plans':'next');
     motion.setAttribute('aria-pressed',paused);
     select('.ss-path').setAttribute('aria-label',word('title'));
     dots.forEach(el=>setLabel(el,el.dataset.tip));
@@ -297,8 +312,12 @@
     stage.style.setProperty('--progress',(f/last*100)+'%');
     stage.style.setProperty('--light-at',i%2?'26%':'74%');
   }
-  const background=()=>document.hidden||!!document.querySelector('.journey-demo-window[open]')||document.body.classList.contains('in-workspace')||document.body.classList.contains('auth-is-open');
+  const background=()=>document.hidden||pop.open||!!document.querySelector('.journey-demo-window[open]')||document.body.classList.contains('in-workspace')||document.body.classList.contains('auth-is-open');
   function request(){if(!tick&&visible&&!background())tick=requestAnimationFrame(frame);}
+  function wake() {
+    activeUntil=performance.now()+4200;
+    request();
+  }
   function frame(now){
     tick=0;
     if(!visible||background())return;
@@ -311,12 +330,14 @@
     x+=(tx-x)*follow;y+=(ty-y)*follow;
     spin+=(turn-spin)*follow;tilt+=(pitch-tilt)*follow;
     if(draw){
-      draw({trip:paused?scene:progress,choice,t:time,spin,tilt,x:paused?0:x,y:paused?0:y,burst:paused?0:burst,quiet:paused,elapsed});
-      if(!paused)request();
+      const prev=Math.floor(progress), nextPose=Math.min(prev+1,last);
+      const trip=poses[prev]+(poses[nextPose]-poses[prev])*(progress-prev);
+      draw({trip:paused?poses[scene]:trip,choice:1,t:time,spin,tilt,x:paused?0:x,y:paused?0:y,burst:paused?0:burst,quiet:paused,elapsed});
+      if(!paused && (now<activeUntil || target!==progress || drag))request();
     }
   }
   async function load(){
-    if(!visible||loading||draw||background())return;
+    if(!visible||loading||draw||background()||paused)return;
     loading=true;
     try{
       const {createStudio}=await import(path);
@@ -325,12 +346,14 @@
       if(draw){
         frameOnce();
         surface.classList.add('ss-ready');
-        request();
+        wake();
       }else motion.hidden=true;
     }catch(err){motion.hidden=true;console.warn('Using illustrated tour',err.message);}
   }
   function frameOnce(){
-    draw({trip:paused?scene:progress,choice,t:time,spin,tilt,x,y,quiet:paused});
+    const prev=Math.floor(progress), nextPose=Math.min(prev+1,last);
+      const trip=poses[prev]+(poses[nextPose]-poses[prev])*(progress-prev);
+      draw({trip:paused?poses[scene]:trip,choice:1,t:time,spin,tilt,x,y,quiet:paused});
   }
   art.addEventListener('webglcontextlost',()=>{
     draw=null;
@@ -346,7 +369,7 @@
     const from=Math.floor(target),u=clamp((target-from-.17)/.66);
     target=from+u*u*(3-2*u);
     if(scene<0||paused||!draw||Math.abs(progress-target)>1.25)pose(target);
-    load();request();
+    load();wake();
   }
   function go(i,instant=false){
     const top=story.getBoundingClientRect().top+scrollY+stage.offsetHeight*i;
@@ -366,10 +389,10 @@
       if(fraction>.37&&fraction<.63)go(forward?Math.ceil(position):Math.floor(position));
     },460);
   },{passive:true});
-  dots.forEach((el,i)=>el.onclick=()=>go(i));
-  next.onclick=()=>go((scene+1)%chapters.length);
+  dots.forEach((el,i)=>el.onclick=()=>navigate(i));
+  next.onclick=()=>navigate(scene+1);
 
-  const pause=value=>{paused=value;hint.hidden=true;before=0;pose(target);translate();request();};
+  const pause=value=>{paused=value;hint.hidden=true;before=0;pose(target);translate();load();wake();};
   motion.onclick=()=>pause(!paused);
   reduced.addEventListener('change',e=>pause(e.matches));
   art.onpointerdown=e=>{
@@ -392,16 +415,16 @@
       hint.style.transform='translate('+Math.min(e.clientX-r.left+16,r.width-118)+'px,'+(e.clientY-r.top+16)+'px)';
       clearTimeout(timer);timer=setTimeout(()=>hint.hidden=true,1250);
     }
-    request();
+    wake();
   };
   art.onpointerup=art.onpointercancel=art.onlostpointercapture=e=>{
     if(drag?.id===e.pointerId){
       if(drag.total<.009&&!paused&&e.type==='pointerup')turn+=Math.PI*2;
-      drag=null;request();
+      drag=null;wake();
     }
   };
-  art.ondblclick=()=>{turn=pitch=0;request();};
-  art.onpointerleave=()=>{tx=ty=0;hint.hidden=true;request();};
+  art.ondblclick=()=>{turn=pitch=0;wake();};
+  art.onpointerleave=()=>{tx=ty=0;hint.hidden=true;wake();};
   new MutationObserver(measure).observe(document.body,{attributes:true,attributeFilter:['class']});
   addEventListener('scroll',measure,{passive:true});
   addEventListener('resize',measure);
@@ -410,4 +433,5 @@
   new MutationObserver(()=>pose(progress)).observe(root,{attributes:true,attributeFilter:['data-theme']});
   translate();
   measure();
+  if(!paused && !draw && !loading)load();
 })();

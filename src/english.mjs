@@ -32,8 +32,8 @@ function home() {
     <div class="ss-visual"><img class="ss-poster" src="/assets/mimo-0.webp" width="1280" height="1024" fetchpriority="high" alt=""><canvas class="ss-art" aria-hidden="true"></canvas></div>
     <div class="ss-captions"><div class="ss-copy"><div class="ss-label"><i></i>Social media studio</div>
     <h1>What should you <em>post next?</em></h1>
-    <p>Use last week’s posts to plan the next ones. Mimo, your AI assistant, helps you compare formats, find promising topics and draft a weekly calendar.</p>
-    <div class="ss-actions"><a class="ss-start" href="/?lang=en">Open Signal Studio</a><a class="ss-demo" href="#tools">Free tools</a></div></div></div>
+    <p>Analyze your public profile with Mimo and turn your strongest posts into a weekly plan.</p>
+    <div class="ss-actions"><a class="ss-start" href="/?lang=en&amp;auth=register">Start free ↗</a><a class="ss-demo" href="#demo"><i></i>View demo</a></div></div></div>
     </div></div></section>
     <section class="hero" id="demo"><div><small>Social media analytics &amp; planning</small><h2>See what your audience saves</h2>
     <p>Compare the results of two formats. Mimo uses those differences to suggest a new post for your calendar.</p></div>
@@ -134,7 +134,7 @@ export function englishPage(path) {
   const t = (...words) => translated(lang,...words);
   const root = appHome(lang);
   const logo = brand.replace('href="/en"','href="'+root+'"');
-  const studioLink = `<a class="action" href="/?lang=${lang}">${t('Studiyaya keç','Open Signal Studio','Открыть студию')}</a>`;
+  const studioLink = path==='/en' ? `<a href="/?lang=en&amp;auth=login">Log in</a><a class="action" href="/?lang=en&amp;auth=register">Start free</a>` : `<a class="action" href="/?lang=${lang}">${t('Studiyaya keç','Open Signal Studio','Открыть студию')}</a>`;
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <!-- public metadata -->
