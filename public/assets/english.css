@@ -68,3 +68,15 @@ form .row{margin-top:0}
   form{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:390px){.two{grid-template-columns:1fr}}
+.locale-links{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:22px;background:white}
+.locale-links a{font:650 13px/1.2 system-ui;padding:7px 9px;border-radius:20px;color:var(--purple)}
+.locale-links a[aria-current]{background:var(--purple);color:white}
+header nav{flex-wrap:wrap;row-gap:9px}
+.intro h1,.work label,.cards h3,.output,.guide{overflow-wrap:anywhere}
+@media(max-width:700px){header nav{gap:12px;max-width:100%}header{gap:12px}header .locale-links a{padding-inline:7px}}
+.ss-english>header nav .locale-links{background:color-mix(in srgb,var(--ink3) 6%,transparent);border-color:transparent}
+.ss-english>header nav .locale-links a[aria-current]{background:var(--ink3);color:var(--on3)!important}
+@media(max-width:480px){
+  .ss-english>header nav{margin-inline-start:auto;justify-content:flex-end}
+  .ss-english>header .locale-links{gap:1px}
+}

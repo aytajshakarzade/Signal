@@ -54,7 +54,7 @@
     if (!r.recommendation) {
       const btn = h('button', { type: 'button', class: 'btn btn-primary' }, t('Tövsiyə hazırla'));
       btn.addEventListener('click', () => generateNext(btn));
-      put(root, head(), h('div', { class: 'v4-next-empty' }, h('p', {'data-no-translate':''}, r.evidence || t('Mimo datanı analiz edib növbəti paylaşım üçün konkret təklif hazırlayacaq.')), h('small', { class: 'quiet-note' }, `${t(LEVEL[r.sufficiency.level])} · ${r.sufficiency.sample} ${t('kontent')}${r.aiAvailable ? '' : ` · ${t('AI əlçatan deyil — şablon istifadə olunacaq')}`}`), btn));
+      put(root, head(), h('div', { class: 'v4-next-empty' }, h('p', {'data-no-translate':r.evidence?'':null}, r.evidence || t('Mimo datanı analiz edib növbəti paylaşım üçün konkret təklif hazırlayacaq.')), h('small', { class: 'quiet-note' }, `${t(LEVEL[r.sufficiency.level])} · ${r.sufficiency.sample} ${t('kontent')}${r.aiAvailable ? '' : ` · ${t('AI əlçatan deyil — şablon istifadə olunacaq')}`}`), btn));
       root.removeAttribute('aria-busy'); return;
     }
     const rec = r.recommendation; const c = rec.content; const b = rec.basis || {};
@@ -122,7 +122,7 @@
       case 'performance': return [`${x.platform}: ${d.posts} ${t('paylaşım son 7 gündə')}`, d.medianEngagementRate !== null ? `median ER ${pct(d.medianEngagementRate)}${d.changeER !== null && d.changeER !== undefined ? ` (${signed(d.changeER)})` : ''}` : t('ER əlçatan deyil')].join(' · ');
       case 'history': return [x.platform, `${d.posts} ${t('kontent')}`, d.baseline.erCount ? `Median ER ${pct(d.baseline.medianEngagementRate)}` : t('ER əlçatan deyil'), d.example?.title].filter(Boolean).join(' · ');
       case 'today': return `${x.platform} · ${t('Bu gün üçün')}: ${[d.format && d.category && fmtLabel('category', d.category), d.hook && `${t('hook')}: ${fmtLabel('hook', d.hook)}`, d.group && `${fmtLabel(d.format ? 'format' : 'category',d.group.key)} · median ER ${pct(d.group.medianEngagementRate)} (n=${d.group.erCount})`].filter(Boolean).join(' · ')}`;
-      case 'upcoming': return `${t('Qarşıdakı 3 gün')}: ${d.items.map(i => `${dtStr(i.scheduledAt)} — ${i.title}`).join('; ')}`;
+      case 'upcoming': return `${window.SignalI18n?.t('Qarşıdakı 3 gün') || 'Qarşıdakı 3 gün'}: ${d.items.map(i => `${dtStr(i.scheduledAt)} — ${i.title}`).join('; ')}`;
       case 'overdue': return `${d.count} ${t('planlanmış paylaşımın vaxtı keçib')}`;
       case 'weak_format': return `${t('Zəif nəticə')}: ${fmtLabel('format', d.key) !== d.key ? fmtLabel('format', d.key) : fmtLabel('category', d.key)} — median ER ${pct(d.medianEngagementRate)} (${t('baza')} ${pct(d.baseline)})`;
       case 'opportunity': return `${t('Az istifadə olunan imkan')}: ${fmtLabel(d.kind, d.key)} — median ER ${pct(d.medianEngagementRate)}`;
@@ -451,6 +451,12 @@
     if (detail.name === 'overview') { void renderNext(); void renderBrief(); }
     if (detail.name === 'reports') void renderAnalytics();
     if (detail.name === 'admin') { if (V3.boot?.superAdmin) void renderAdmin(); else App.showView('overview'); }
+  });
+  window.addEventListener('signal-language-change', () => {
+    if (!App.state.user || !document.body.classList.contains('in-workspace')) return;
+    // Only refresh read-only summaries. Never submit a new AI request on a language change.
+    if ($('#view-overview')?.classList.contains('is-active')) { void renderNext(); void renderBrief(); }
+    if ($('#view-reports')?.classList.contains('is-active')) void renderAnalytics();
   });
   window.addEventListener('signal:scope', event => {
     if (!event.detail?.overviewAlreadyLoaded && $('#view-overview')?.classList.contains('is-active')) { void renderNext(); void renderBrief(); }

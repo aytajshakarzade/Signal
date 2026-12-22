@@ -8,6 +8,7 @@
   const { h, put, t, rid, friendly, label, dateStr } = V3;
   const $ = (s, b = document) => b.querySelector(s);
   const $$ = (s, b = document) => [...b.querySelectorAll(s)];
+  const message = value => window.SignalI18n?.t(value) || value;
   const list = () => $('#assistant-messages');
   const mimo = V3.mimo = { context: null, guided: null };
 
@@ -176,7 +177,7 @@
   }
   function clearContext() { App.state.mimoUseHistory = false; mimo.context = null; App.state.mimoContextId = ''; App.state.mimoConversationId = ''; renderContextBar(); App.toast('Mimo artıq bu datadan istifadə etmir.'); }
 
-  function aiNote(text) { const node = App.appendChatMessage('assistant', text, list()); core?.classList.add('has-messages'); return node; }
+  function aiNote(text) { const node = App.appendChatMessage('assistant', text, list(), true); core?.classList.add('has-messages'); return node; }
   window.addEventListener('signal:mimo-context', ({ detail }) => {
     newChat({ silent: true });
     App.state.mimoContextId = detail.context.id;
@@ -185,7 +186,7 @@
       const node = aiNote(`${t('Data hazırdır')}: ${detail.context.label}.`);
       const chips = h('div', { class: 'quick-replies' },
         h('button', { type: 'button', class: 'chip chip-primary', onclick: () => startGuided() }, t('Kontent yarat')),
-        ['Ən uğurlu kontentlərimin ortaq xüsusiyyətləri nədir?', 'Hansı hook formatı daha yaxşı nəticə göstərib?', 'Hansı mövzular üzrə yeni kontent yaratmaq olar?', 'Zəif kontentlərin mümkün səbəbləri nədir?'].map(q => h('button', { type: 'button', class: 'chip', onclick: () => App.sendAssistantMessage(t(q)) }, t(q))));
+        ['Ən uğurlu kontentlərimin ortaq xüsusiyyətləri nədir?', 'Hansı hook formatı daha yaxşı nəticə göstərib?', 'Hansı mövzular üzrə yeni kontent yaratmaq olar?', 'Zəif kontentlərin mümkün səbəbləri nədir?'].map(q => h('button', { type: 'button', class: 'chip', onclick: () => App.sendAssistantMessage(message(q)) }, t(q))));
       node?.querySelector('div')?.append(chips);
     }
     if (detail.guided) startGuided();
@@ -219,7 +220,7 @@
   function startGuided() {
     if (!App.state.user) return;
     open({ focus: false });
-    App.appendChatMessage('user', t('Videolarımdan yeni kontent yarat'), list()); core?.classList.add('has-messages');
+    App.appendChatMessage('user', message('Videolarımdan yeni kontent yarat'), list()); core?.classList.add('has-messages');
     const body = { contextId: mimo.context?.id || App.state.mimoContextId || undefined };
     void guidedCall(body, body);
   }
@@ -236,7 +237,7 @@
       void guidedCall(body, body);
     };
     const chipBox = h('div', { class: 'quick-replies', role: 'group', 'aria-label': t(q.question) },
-      (q.options || []).map(o => { const text = q.step === 'topic' && V3.LABELS.category[o.value] ? label('category', o.value) : (q.step === 'account' ? o.label : t(o.label)); return h('button', { type: 'button', class: 'chip', onclick: () => answer(o.value, text) }, text); }));
+      (q.options || []).map(o => { const text = q.step === 'topic' && V3.LABELS.category[o.value] ? label('category', o.value) : (q.step === 'account' ? o.label : t(o.label)); return h('button', { type: 'button', class: 'chip', onclick: event => answer(o.value, event.currentTarget.textContent) }, text); }));
     if (q.freeText || q.step === 'topic') {
       const input = h('input', { type: 'text', maxlength: 200, placeholder: t('Öz variantını yaz…'), 'aria-label': t('Öz variantını yaz') });
       const go = h('button', { type: 'button', class: 'btn btn-primary btn-small' }, t('Göndər'));
@@ -256,7 +257,7 @@
   }
   function renderResult(result) {
     mimo.result = result;
-    const node = App.appendChatMessage('assistant', t('Hazırdır:'), list());
+    const node = aiNote('Hazırdır:');
     const host = node?.querySelector('div'); if (!host) return;
     const editable = [];
     const field = (key, title) => {
@@ -280,7 +281,7 @@
         h('button', { type: 'button', class: 'btn btn-primary btn-small', onclick: () => V3.openPlanDialog({ title: result.title || result.idea?.slice(0, 120), caption: [result.hook, result.caption, result.cta, (result.hashtags || []).join(' ')].filter(Boolean).join('\n\n'), origin: 'mimo' }) }, t('Plana əlavə et')),
         h('button', { type: 'button', class: 'btn btn-outline btn-small', onclick: () => refinePrompt() }, t('Təkmilləşdir')),
         h('button', { type: 'button', class: 'btn btn-outline btn-small', onclick: e => { const on = !card.classList.contains('is-editing'); card.classList.toggle('is-editing', on); editable.forEach(p => { p.contentEditable = on ? 'true' : 'false'; }); e.target.textContent = t(on ? 'Yadda saxla' : 'Redaktə et'); if (!on) { editable.forEach(p => { result[p.dataset.field] = p.textContent.trim(); }); App.toast('Dəyişikliklər saxlanıldı.'); } else editable[0]?.focus(); } }, t('Redaktə et')),
-        V3.menu(t('Digər'), [[t('Kopyala'), async () => { try { await navigator.clipboard.writeText(plainText(result)); App.toast('Kopyalandı.'); } catch { App.toast('Kopyalama mümkün olmadı.'); } }], [t('Yenidən yarat'), () => { App.appendChatMessage('user', t('Yenidən yarat'), list()); const b = { conversationId: mimo.guided?.conversationId, action: 'regenerate', requestId: rid() }; void guidedCall(b, b); }], [t('Qaralamalarda saxla'), () => App.saveIdea(result.title || result.idea?.slice(0, 120) || 'Mimo kontenti', plainText(result), 'Instagram', result.format || 'Mimo')], [t('Kampaniyaya ötür'), () => { App.showView('campaigns'); const brief = $('#campaign-brief'); if (brief) { brief.value = `${result.idea}\n\n${result.strategy || ''}`.trim().slice(0, 1200); brief.focus(); } App.toast('Kontent kampaniya brief-inə ötürüldü.'); }]])));
+        V3.menu(t('Digər'), [[t('Kopyala'), async () => { try { await navigator.clipboard.writeText(plainText(result)); App.toast('Kopyalandı.'); } catch { App.toast('Kopyalama mümkün olmadı.'); } }], [t('Yenidən yarat'), () => { App.appendChatMessage('user', message('Yenidən yarat'), list()); const b = { conversationId: mimo.guided?.conversationId, action: 'regenerate', requestId: rid() }; void guidedCall(b, b); }], [t('Qaralamalarda saxla'), () => App.saveIdea(result.title || result.idea?.slice(0, 120) || 'Mimo kontenti', plainText(result), 'Instagram', result.format || 'Mimo')], [t('Kampaniyaya ötür'), () => { App.showView('campaigns'); const brief = $('#campaign-brief'); if (brief) { brief.value = `${result.idea}\n\n${result.strategy || ''}`.trim().slice(0, 1200); brief.focus(); } App.toast('Kontent kampaniya brief-inə ötürüldü.'); }]])));
     host.append(card);
     list().scrollTop = list().scrollHeight;
   }

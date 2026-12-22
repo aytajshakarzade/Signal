@@ -57,6 +57,9 @@
   ];
   const last=chapters.length-1;
   const words={
+    login:['Daxil ol','Log in','Войти'],register:['Pulsuz başla','Start free','Начать бесплатно'],
+    'Content Studio':['Kontent studiyası','Content Studio','Студия контента'],
+    FAQ:['Suallar','FAQ','Вопросы'],
     profiles:['Profil analizi','Profile analysis','Анализ профиля'],
     one:['5 platforma.','5 platforms.','5 платформ.'],
     place:['Bir studiya.','One studio.','Одна студия.'],
@@ -116,10 +119,10 @@
   const final=select('.journey-access');
   final.classList.add('ss-finish');
   final.insertAdjacentHTML('beforeend','<div class="ss-actions"></div>');
-  for(const [mode,title,style] of [['login','Login','ss-demo'],['register','Get Started','ss-start']]){
+  for(const [mode,style] of [['login','ss-demo'],['register','ss-start']]){
     const button=document.createElement(enPage?'a':'button');
     button.className=style;
-    button.innerHTML=title+arrow;
+    button.innerHTML=label(mode)+arrow;
     if(enPage)button.href='/?lang=en&auth='+mode;
     else {
       button.type='button';
@@ -229,6 +232,10 @@
     next.querySelector('span').dataset.copy=scene===last?'again':scene===last-1?'access':'next';
     story.querySelectorAll('[data-copy]').forEach(s=>{
       if(s.textContent!==keyText(s.dataset.copy))s.textContent=keyText(s.dataset.copy);
+    });
+    story.querySelectorAll('.journey-tools a').forEach(a=>{
+      if (/^\/(az|ru|en)\//.test(a.pathname)) a.pathname='/'+root.lang+'/'+a.pathname.split('/').pop();
+      else a.search='?lang='+root.lang;
     });
     setLabel(sound,'audio');setLabel(motion,paused?'play':'pause');
     setLabel(next,scene===last?'again':scene===last-1?'access':'next');

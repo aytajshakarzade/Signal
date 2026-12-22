@@ -250,6 +250,7 @@ test('dashboard, text review, recommendations, reports and Mimo agree on measura
   assert.match(blank.recommendations[0],/tarixçə yoxdur/);
   const studio=await request('/api/studio/generate',{platform:'Instagram',brief:'Yeni videoda CV üçün struktur'});
   assert.match(studio.generated.notes,/Median ER 12%/);
+  await checkWorkspaceLanguages(cookie);
 });
 
 test('agency client switch never combines source counts or tool and lab statistics', async () => {
@@ -274,3 +275,23 @@ test('agency client switch never combines source counts or tool and lab statisti
   const review=await send('/api/analyze',{text:'İlk giriş necə qurulur?',platform:'Instagram'},ids[0]);
   assert.equal(review.payload.accountContext.medianEngagementRate,20);
 });
+
+async function checkWorkspaceLanguages(cookie) {
+  for (const language of ['ru','en']) {
+    const post=async (path,body)=>{
+      const r=await call('/api/'+path,{cookie,method:'POST',body:{...body,language},headers:{'x-ui-language':language}});
+      assert.equal(r.response.status,200,JSON.stringify(r.payload));return r.payload;
+    };
+    const text=language==='ru'?'Как снять видео? Добавь пример.':'How to make a video? Add an example.';
+    const review=await post('analyze',{text});
+    const publicReview=await post('analyze-preview',{text});
+    const studio=await post('studio/generate',{brief:text,format:'carousel'});
+    const campaign=await post('campaigns/generate',{brief:text});
+    const competitor=await call('/api/competitors',{cookie,method:'POST',body:{platform:'Instagram',name:'Brand'}});
+    const report=await post('competitors/'+competitor.payload.item.id+'/analyze',{});
+    const output=JSON.stringify([review.recommendations,publicReview.recommendations,review.scoreLabel,review.confidenceLabel,studio.generated,campaign.plan,report.insights]);
+    assert.doesNotMatch(output,/[əƏşŞıİçÇğĞ]/);
+    assert.equal(/[а-яА-Я]/.test(output),language==='ru');
+    assert.equal(review.score,publicReview.score);
+  }
+}

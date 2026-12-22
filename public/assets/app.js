@@ -121,16 +121,16 @@
 
   function toast(message) {
     const el = $('#toast'); if (!el) return;
-    el.textContent = window.SignalI18n ? window.SignalI18n.t(message) : message; el.classList.add('show');
+    el.textContent = message; el.classList.add('show');
     clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 3600);
   }
   function setAlert(message, type = 'error') {
-    authAlert.className = `form-alert ${type}`; authAlert.textContent = window.SignalI18n ? window.SignalI18n.t(message) : message; authAlert.classList.remove('hidden');
+    authAlert.className = `form-alert ${type}`; authAlert.textContent = message; authAlert.classList.remove('hidden');
   }
   function clearAlert() { authAlert.className = 'form-alert hidden'; authAlert.textContent = ''; }
   async function api(path, options = {}) {
     const scopeHeaders = typeof path === 'string' && path.startsWith('/api/') ? (window.SignalV3?.scopeHeaders?.() || {}) : {};
-    const init = { credentials: 'same-origin', ...options, headers: { ...(options.body && !(options.body instanceof Blob) ? { 'Content-Type': 'application/json' } : {}), ...scopeHeaders, ...(options.headers || {}) } };
+    const init = { credentials: 'same-origin', ...options, headers: { ...(options.body && !(options.body instanceof Blob) ? { 'Content-Type': 'application/json' } : {}), ...scopeHeaders, 'X-UI-Language': document.documentElement.lang, ...(options.headers || {}) } };
     let response;
     try { response = await fetch(path, init); }
     catch { throw new Error('Xidmətə qoşulmaq mümkün olmadı. İnternet bağlantını yoxla və yenidən cəhd et.'); }
@@ -155,16 +155,22 @@
     return payload;
   }
   function makeElement(tag, className = '', text = '') {
-    const element = document.createElement(tag); if (className) element.className = className; if (text !== undefined && text !== null) element.textContent = window.SignalI18n ? window.SignalI18n.t(String(text)) : String(text); return element;
+    const element = document.createElement(tag); if (className) element.className = className; if (text !== undefined && text !== null) element.textContent = String(text); return element;
   }
   // User data (titles, captions, names, AI output) must never pass through phrase translation:
   // partial matches would rewrite it ("5 sual" → "5 Question"). data-no-translate also stops later DOM passes.
   function dataElement(tag, className = '', text = '') { const element = document.createElement(tag); if (className) element.className = className; element.textContent = String(text ?? ''); element.setAttribute('data-no-translate', ''); return element; }
   function L(az, en, ru) { const lang = window.SignalI18n?.getLanguage?.() || 'az'; return lang === 'en' ? en : lang === 'ru' ? ru : az; }
   function firstInitial(value) { return (String(value || 'S').trim()[0] || 'S').toLocaleUpperCase('az-AZ'); }
-  const numberFormat = new Intl.NumberFormat('az-AZ', { maximumFractionDigits: 1 });
-  const percentFormat = new Intl.NumberFormat('az-AZ', { maximumFractionDigits: 2 });
-  const dateFormat = new Intl.DateTimeFormat('az-AZ');
+  let numberFormat, percentFormat, dateFormat;
+  function updateFormats() {
+    const locale = L('az-AZ','en-GB','ru-RU');
+    numberFormat = new Intl.NumberFormat(locale, {maximumFractionDigits:1});
+    percentFormat = new Intl.NumberFormat(locale, {maximumFractionDigits:2});
+    dateFormat = new Intl.DateTimeFormat(locale);
+  }
+  updateFormats();
+  window.addEventListener('signal-language-change',updateFormats);
   function formatNumber(value) { return numberFormat.format(Number(value) || 0); }
   function formatPercent(value) { return Number.isFinite(Number(value)) ? `${percentFormat.format(Number(value))}%` : '—'; }
   function safeDate(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date); }
@@ -195,13 +201,25 @@
     }).catch(error => { workspaceModules = null; throw error; });
     return workspaceModules;
   }
+  function renderAccountLanguage() {
+    if (!state.user) return;
+    const name = String(state.user.name || '').trim().split(/\s+/)[0];
+    const greeting = $('#overview-greeting');
+    if (greeting) {
+      greeting.setAttribute('data-no-translate','');
+      greeting.textContent = L('Salam','Hello','Привет') + (name ? ', ' + name : '') + '!';
+    }
+    const t = value => window.SignalI18n?.t(value) || value;
+    $('#profile-status').value = t('Aktiv');
+    $('#profile-type-read').value = t(profileLabels[state.user.profileType] || 'Məzmun müəllifi');
+  }
   async function showWorkspace() {
     if (!state.user) return openAuth('login');
     const account = state.user.id;
     document.body.classList.add('in-workspace'); $('#landing-view').classList.add('hidden'); $('#site-header').classList.add('hidden'); $('#site-footer').classList.add('hidden'); $('#workspace-view').classList.remove('hidden');
     $('#sidebar-user-name').textContent = state.user.name; $('#sidebar-user-email').textContent = state.user.username ? `@${state.user.username}` : state.user.email;
-    $('#user-avatar').textContent = firstInitial(state.user.name); if ($('#sidebar-avatar')) $('#sidebar-avatar').textContent = firstInitial(state.user.name); if ($('#overview-greeting')) $('#overview-greeting').textContent = `Salam, ${String(state.user.name || '').trim().split(/\s+/)[0] || 'yaradıcı'}!`; $('#sidebar-profile-type').textContent = profileLabels[state.user.profileType] || 'İstifadəçi';
-    $('#profile-name').value = state.user.name || ''; $('#profile-email').value = state.user.username ? `@${state.user.username}` : (state.user.email || ''); $('#profile-status').value = 'Aktiv'; $('#profile-type-read').value = profileLabels[state.user.profileType] || 'Məzmun müəllifi';
+    $('#user-avatar').textContent = firstInitial(state.user.name); if ($('#sidebar-avatar')) $('#sidebar-avatar').textContent = firstInitial(state.user.name); $('#sidebar-profile-type').textContent = profileLabels[state.user.profileType] || 'İstifadəçi';
+    $('#profile-name').value = state.user.name || ''; $('#profile-email').value = state.user.username ? `@${state.user.username}` : (state.user.email || ''); renderAccountLanguage();
     syncBuddyUI();
     updateBillingIdentity();
     const workspace = $('#workspace-view');
@@ -421,6 +439,7 @@
   }
   window.addEventListener('signal-language-change', () => {
     if (document.body.classList.contains('in-workspace')) document.title = `${$('#workspace-title').textContent} · Signal Studio`;
+    if (state.user && document.body.classList.contains('in-workspace')) { renderAccountLanguage(); renderOverview(); }
     if (firstTour.active) { updateFirstTourCopy(); positionTourSpotlight(); }
   });
   $('#restart-tour')?.addEventListener('click', () => { saveTour(0); beginFirstLoginTour(); });
@@ -540,7 +559,7 @@
   }
   async function deleteAccount(event) {
     event.preventDefault(); const confirmation = $('#account-delete-confirm').value.trim(); const status = $('#account-delete-status');
-    if (!window.confirm('Hesab və ona bağlı lokal məlumatlar həmişəlik silinəcək. Bu əməliyyatı davam etdirirsən?')) return;
+    if (!window.confirm(window.SignalI18n?.t('Hesab və ona bağlı lokal məlumatlar həmişəlik silinəcək. Bu əməliyyatı davam etdirirsən?') || 'Hesab və ona bağlı lokal məlumatlar həmişəlik silinəcək. Bu əməliyyatı davam etdirirsən?')) return;
     const button = $('#account-delete-form button[type="submit"]'); button.disabled = true;
     try {
       const result = await api('/api/account', { method: 'DELETE', body: JSON.stringify({ confirmUsername: confirmation }) });
@@ -570,9 +589,10 @@
     return { score: Math.max(1, Math.min(99, score)), hook: Math.round(hook), readability: Math.round(readability), engagement: Math.round(cta), words: words.length, text: clean, platform, goal, goalLabel: goal, engine: 'rule_based', recommendations };
   }
   function applyLandingAnalysis(result) {
-    if (!result) return; $('#result-subtitle').textContent = `${result.words} söz · ${result.platform || state.platform} · ${result.engine === 'groq' ? L('AI redaktəsi','AI edits','Правки ИИ') : L('Mətn strukturu','Text structure','Структура текста')}`;
+    if (!result) return;
+    $('#result-subtitle').textContent = `${result.words} söz · ${result.platform || state.platform} · ${result.engine === 'groq' ? 'AI redaktəsi' : 'Mətn strukturu'}`;
     $('#score-number').textContent = result.score; $('#score-ring').style.setProperty('--score', result.score); $('#score-heading').textContent = result.score >= 75 ? 'Aydın struktur' : result.score >= 55 ? 'İnkişaf potensialı' : 'Təkmilləşdirmə lazımdır';
-    $('#score-description').textContent = L('Bal girişə, oxunaqlılığa və çağırışa əsaslanır.', 'Score based on the opening, readability and call to action.', 'Оценка учитывает вступление, читаемость и призыв к действию.');
+    $('#score-description').textContent = 'Bal girişə, oxunaqlılığa və çağırışa əsaslanır.';
     [['hook', result.hook], ['readability', result.readability], ['engagement', result.engagement]].forEach(([key, value]) => { $(`#${key}-value`).textContent = `${value}%`; $(`#${key}-progress`).style.width = `${value}%`; });
     const advice = $('#analysis-advice');
     advice.replaceChildren();
@@ -749,6 +769,7 @@
     if (item.hashtags?.length) output.append(prettyTextBlock('Hashtaglar', item.hashtags.join(' ')));
     if (item.cta) output.append(prettyTextBlock('CTA', item.cta));
     if (item.notes) output.append(prettyTextBlock('Qeyd', item.notes));
+    $('#studio-result-title').toggleAttribute('data-no-translate',Boolean(item.title));
     $('#studio-result-title').textContent = item.title || 'Kontent nəticəsi';
     $('#studio-result-source').textContent = result.source === 'recommendation' ? 'Mimo tövsiyəsi' : result.source === 'groq' ? 'AI yaradıb' : 'Lokal şablon';
     $('#studio-disclaimer').textContent = result.disclaimer || 'Yayımdan əvvəl nəticəni yoxla.';
@@ -836,7 +857,7 @@
       catch (error) { toast(error.message); }
     }
     if (deleteButton) {
-      const ok = window.SignalV3?.confirm ? await window.SignalV3.confirm({ title: 'Paylaşım silinsin?', confirmLabel: 'Sil', danger: true }) : window.confirm('Paylaşım silinsin?');
+      const ok = window.SignalV3?.confirm ? await window.SignalV3.confirm({ title: 'Paylaşım silinsin?', confirmLabel: 'Sil', danger: true }) : window.confirm(window.SignalI18n?.t('Paylaşım silinsin?') || 'Paylaşım silinsin?');
       if (!ok) return;
       try { await api(`/api/calendar/${encodeURIComponent(deleteButton.dataset.calendarDelete)}`, { method: 'DELETE' }); state.calendar = state.calendar.filter(x => x.id !== deleteButton.dataset.calendarDelete); renderCalendar(); toast('Təqvim qeydi silindi.'); }
       catch (error) { toast(error.message); }
@@ -866,7 +887,7 @@
   async function competitorAction(event) {
     const del = event.target.closest('[data-competitor-delete]'); const analyze = event.target.closest('[data-competitor-analyze]');
     if (del) { try { await api(`/api/competitors/${encodeURIComponent(del.dataset.competitorDelete)}`, { method: 'DELETE' }); state.competitors = state.competitors.filter(x => x.id !== del.dataset.competitorDelete); renderCompetitors(); } catch (error) { toast(error.message); } }
-    if (analyze) { analyze.disabled = true; analyze.textContent = 'Təhlil edilir…'; try { const result = await api(`/api/competitors/${encodeURIComponent(analyze.dataset.competitorAnalyze)}/analyze`, { method: 'POST', body: '{}' }); const panel = $('#competitor-analysis'); panel.classList.remove('hidden'); panel.replaceChildren(makeElement('h3', '', 'Rəqib müşahidəsi'), makeElement('p', 'quiet-note', result.summary?.limitations || '')); (result.insights || []).forEach(x => panel.append(makeElement('p', '', `• ${x}`))); (result.opportunities || []).forEach(x => panel.append(makeElement('p', 'opportunity-line', `↗ ${x}`))); panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (error) { toast(error.message); } finally { analyze.disabled = false; analyze.textContent = 'Müşahidəni təhlil et'; } }
+    if (analyze) { analyze.disabled = true; analyze.textContent = 'Təhlil edilir…'; try { const result = await api(`/api/competitors/${encodeURIComponent(analyze.dataset.competitorAnalyze)}/analyze`, { method: 'POST', body: '{}' }); const panel = $('#competitor-analysis'); panel.classList.remove('hidden'); panel.replaceChildren(makeElement('h3', '', 'Rəqib müşahidəsi'), makeElement('p', 'quiet-note', result.summary?.limitations || '')); (result.insights || []).forEach(x => panel.append(dataElement('p', '', `• ${x}`))); (result.opportunities || []).forEach(x => panel.append(dataElement('p', 'opportunity-line', `↗ ${x}`))); panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (error) { toast(error.message); } finally { analyze.disabled = false; analyze.textContent = 'Müşahidəni təhlil et'; } }
   }
   async function loadCampaigns() {
     try { const result = await api('/api/campaigns'); state.campaigns = result.items || []; renderCampaigns(); }
@@ -875,8 +896,8 @@
   function renderCampaignPlan(plan) {
     const output = $('#campaign-output'); output.replaceChildren();
     output.append(plan.campaignTitle ? dataElement('h3', '', plan.campaignTitle) : makeElement('h3', '', 'Kampaniya planı'), dataElement('p', '', plan.strategy || ''));
-    (plan.phases || []).forEach(phase => { const card = makeElement('article', 'scene-row'); card.append(makeElement('b', '', `${phase.week || 'Mərhələ'} · ${phase.objective || ''}`)); (phase.contentIdeas || []).forEach(idea => card.append(makeElement('p', '', `• ${idea}`))); output.append(card); });
-    [['İzlənəcək KPI-lar', plan.kpis], ['Risklər və yoxlamalar', plan.risks]].forEach(([title, rows]) => { if (Array.isArray(rows) && rows.length) { const block = makeElement('section', 'studio-text-block'); block.append(makeElement('h4', '', title)); rows.forEach(row => block.append(makeElement('p', '', `• ${row}`))); output.append(block); } });
+    (plan.phases || []).forEach(phase => { const card = makeElement('article', 'scene-row'); card.append(dataElement('b', '', `${phase.week || 'Mərhələ'} · ${phase.objective || ''}`)); (phase.contentIdeas || []).forEach(idea => card.append(dataElement('p', '', `• ${idea}`))); output.append(card); });
+    [['İzlənəcək KPI-lar', plan.kpis], ['Risklər və yoxlamalar', plan.risks]].forEach(([title, rows]) => { if (Array.isArray(rows) && rows.length) { const block = makeElement('section', 'studio-text-block'); block.append(makeElement('h4', '', title)); rows.forEach(row => block.append(dataElement('p', '', `• ${row}`))); output.append(block); } });
   }
   function renderCampaigns() {
     const container = $('#campaign-list'); if (!container) return; container.replaceChildren();
@@ -886,7 +907,7 @@
   async function generateCampaign(event) {
     event.preventDefault(); const button = $('#campaign-form button[type="submit"]'); button.disabled = true; button.textContent = 'Plan hazırlanır…';
     try {
-      const result = await api('/api/campaigns/generate', { method: 'POST', body: JSON.stringify({ brief: $('#campaign-brief').value.trim(), audience: $('#campaign-audience').value.trim(), objective: $('#campaign-objective').value, duration: $('#campaign-duration').value, channels: ['Instagram','TikTok'] }) });
+      const result = await api('/api/campaigns/generate', { method: 'POST', body: JSON.stringify({ brief: $('#campaign-brief').value.trim(), audience: $('#campaign-audience').value.trim(), language: document.documentElement.lang, objective: $('#campaign-objective').selectedOptions[0].textContent, duration: $('#campaign-duration').selectedOptions[0].textContent, channels: ['Instagram','TikTok'] }) });
       state.currentCampaignPlan = { ...result, input: { brief: $('#campaign-brief').value.trim(), audience: $('#campaign-audience').value.trim(), objective: $('#campaign-objective').value, startDate: $('#campaign-start').value, endDate: $('#campaign-end').value } };
       renderCampaignPlan(result.plan); $('#campaign-save').disabled = false; $('#campaign-copy').disabled = false; toast(result.engine === 'groq' ? 'AI kampaniya planı hazırdır.' : 'Kampaniya şablonu hazırdır.');
     } catch (error) { toast(error.message); }
@@ -923,12 +944,12 @@
       const card = makeElement('article', 'record-card team-record'); card.append(dataElement('h3', '', team.name), team.description ? dataElement('p', 'quiet-note', team.description) : makeElement('p', 'quiet-note', 'Komanda iş məkanı'));
       const memberForm = makeElement('form', 'team-invite-form'); memberForm.dataset.teamInvite = team.id;
       const username = document.createElement('input'); username.name = 'username'; username.placeholder = 'İstifadəçi adı'; username.required = true; username.maxLength = 32;
-      const role = document.createElement('select'); role.name = 'role'; [['editor','Editor'],['admin','Admin'],['viewer','Viewer']].forEach(([value,label]) => { const option = document.createElement('option'); option.value = value; option.textContent = label; role.append(option); });
+      const role = document.createElement('select'); role.name = 'role'; [['editor','Redaktor'],['admin','Admin'],['viewer','İzləyici']].forEach(([value,label]) => { const option = document.createElement('option'); option.value = value; option.textContent = label; role.append(option); });
       const add = makeElement('button', 'btn btn-primary btn-small', 'Üzv əlavə et'); add.type = 'submit'; memberForm.append(username, role, add); card.append(memberForm);
       (team.members || []).forEach(member => {
-        const row = makeElement('div', 'team-member-row'); row.append(makeElement('span', '', `${member.name} · @${member.username || 'user'}`));
-        if (team.role === 'owner' && member.role !== 'owner') { const roleSelect = document.createElement('select'); roleSelect.dataset.teamRole = team.id; roleSelect.dataset.memberId = member.userId; [['admin','Admin'],['editor','Editor'],['viewer','Viewer']].forEach(([value,label]) => { const option = document.createElement('option'); option.value = value; option.textContent = label; roleSelect.append(option); }); roleSelect.value = member.role; row.append(roleSelect); }
-        row.append(makeElement('span', 'status-tag', member.role));
+        const row = makeElement('div', 'team-member-row'); row.append(dataElement('span', '', `${member.name} · @${member.username || 'user'}`));
+        if (team.role === 'owner' && member.role !== 'owner') { const roleSelect = document.createElement('select'); roleSelect.dataset.teamRole = team.id; roleSelect.dataset.memberId = member.userId; [['admin','Admin'],['editor','Redaktor'],['viewer','İzləyici']].forEach(([value,label]) => { const option = document.createElement('option'); option.value = value; option.textContent = label; roleSelect.append(option); }); roleSelect.value = member.role; row.append(roleSelect); }
+        row.append(makeElement('span', 'status-tag', ({owner:'Sahib',editor:'Redaktor',viewer:'İzləyici',admin:'Admin'})[member.role] || member.role));
         if (team.role === 'owner' && member.role !== 'owner') { const remove = makeElement('button', 'btn btn-outline btn-small', 'Çıxar'); remove.type = 'button'; remove.dataset.teamRemove = team.id; remove.dataset.memberId = member.userId; row.append(remove); }
         card.append(row);
       }); container.append(card);
@@ -1334,7 +1355,7 @@
     }
     close(); return html;
   }
-  function appendChatMessage(role, text, list = $('#assistant-messages')) {
+  function appendChatMessage(role, text, list = $('#assistant-messages'), ui = false) {
     if (!list) return;
     const isUser = role === 'user';
     const buddy = getBuddyProfile();
@@ -1343,11 +1364,12 @@
     if (!isUser) { avatarNode.innerHTML = buddyAvatarSvg(buddy.avatar); avatarNode.classList.add('has-custom-avatar'); }
     article.append(avatarNode);
     const content = makeElement('div');
-    const label = makeElement('b', '', isUser ? (state.user?.name || 'Sən') : buddy.name);
+    const label = dataElement('b', '', isUser ? (state.user?.name || 'Sən') : buddy.name);
     if (!isUser) label.dataset.buddyName = '';
     content.append(label);
-    if (!isUser && text.length > 40) { const box = makeElement('div', 'assistant-rich'); box.innerHTML = renderMarkdownLite(window.SignalI18n ? text : text); content.append(box); }
-    else { const p = dataElement('p', '', text); content.append(p); }
+    if (ui) content.append(makeElement('p', '', text));
+    else if (!isUser && text.length > 40) { const box = dataElement('div', 'assistant-rich'); box.innerHTML = renderMarkdownLite(text); content.append(box); }
+    else content.append(dataElement('p', '', text));
     article.append(content); list.append(article); list.scrollTop = list.scrollHeight; return article;
   }
   async function sendAssistantMessage(message, surface = 'page') {
@@ -1358,7 +1380,7 @@
     $('#mimo-core')?.classList.add('has-messages');
     appendChatMessage('user', clean, list); state.chatHistory.push({ role: 'user', content: clean });
     send.disabled = true; input.disabled = true; send.setAttribute('aria-busy', 'true');
-    const pending = appendChatMessage('assistant', 'Cavab hazırlanır…', list); pending?.classList.add('is-pending');
+    const pending = appendChatMessage('assistant', 'Cavab hazırlanır…', list, true); pending?.classList.add('is-pending');
     try {
       const requestId = (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`);
       const payload = JSON.stringify({ useHistory: state.mimoUseHistory !== false, message: clean, conversationId: state.mimoConversationId || undefined, contextId: state.mimoContextId || undefined, requestId, language: window.SignalI18n?.getLanguage?.() || 'az' });
@@ -1388,7 +1410,7 @@
       if (result.sources?.context && answerNode) { const src = makeElement('small', 'assistant-source', `Mənbə: ${result.sources.context.label}`); answerNode.querySelector('div')?.append(src); }
       if (state.chatHistory.length > 16) state.chatHistory = state.chatHistory.slice(-16);
       const usage = $('#assistant-usage'); if (usage) usage.textContent = `Bu gün: ${result.used || 0} / ${result.limit || CHAT_LIMITS[state.user?.plan || 'free']}`;
-    } catch (error) { if (!pending.isConnected) return; pending?.remove(); appendChatMessage('assistant', error.message || 'Süni intellekt cavab verə bilmədi. Bir daha cəhd et.', list); }
+    } catch (error) { if (!pending.isConnected) return; pending?.remove(); appendChatMessage('assistant', error.message || 'Süni intellekt cavab verə bilmədi. Bir daha cəhd et.', list, true); }
     finally { send.disabled = false; input.disabled = false; send.removeAttribute('aria-busy'); input.focus(); }
   }
   function mountFloatingAssistant() {
@@ -1423,7 +1445,7 @@
   // Enter sends, Shift+Enter adds a line (desktop); the textarea grows with content.
   $('#assistant-input').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && window.matchMedia('(pointer: fine)').matches) { event.preventDefault(); $('#assistant-form').requestSubmit(); } });
   $('#assistant-input').addEventListener('input', event => { const el = event.target; el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 160)}px`; });
-  $$('[data-chat-prompt]').forEach(button => button.addEventListener('click', () => { void sendAssistantMessage(button.dataset.chatPrompt || ''); }));
+  $$('[data-chat-prompt]').forEach(button => button.addEventListener('click', () => { void sendAssistantMessage(window.SignalI18n?.t(button.dataset.chatPrompt) || button.dataset.chatPrompt || ''); }));
   $$('[data-plan-action]').forEach(button => button.addEventListener('click', () => { if (button.dataset.planAction === 'free') { void manageBilling(); return; } void startCheckout(button.dataset.planAction); }));
   $('#manage-billing').addEventListener('click', manageBilling);
 
@@ -1442,7 +1464,7 @@
     window.SignalV3.openPlanDialog({ title, caption: item.text || '', platform: item.platform || 'Instagram', format: 'Post' });
   });
   $('#save-video-analysis-idea').addEventListener('click',async()=>{if(!state.lastVideoAnalysis)return;const item=state.lastVideoAnalysis;const title=(item.title||'Video təhlili').slice(0,280);const body=[item.summary||'',...(item.recommendations||[]).map((x,i)=>`${i+1}. ${x}`),item.transcript?`Transkript: ${item.transcript}`:''].filter(Boolean).join('\n');const saved=await saveIdea(title,body,item.platform||'Instagram','Video təhlili');if(saved)$('#save-video-analysis-idea').disabled=true;});
-  $('#library-search').addEventListener('input',renderLibrary);$('#new-idea-button').addEventListener('click',async()=>{const title=window.prompt('Yeni məzmun ideyasının adını yaz:');if(title?.trim())await saveIdea(title.trim());});$('#library-rows').addEventListener('click',event=>{const del=event.target.closest('[data-delete-idea]');if(del)return deleteIdea(del.dataset.deleteIdea);const use=event.target.closest('[data-edit-idea]');if(use)useIdea(use.dataset.editIdea);});$('#recent-ideas').addEventListener('click',event=>{const use=event.target.closest('[data-edit-idea]');if(use)useIdea(use.dataset.editIdea);});
+  $('#library-search').addEventListener('input',renderLibrary);$('#new-idea-button').addEventListener('click',async()=>{const title=window.prompt(window.SignalI18n?.t('Yeni məzmun ideyasının adını yaz:') || 'Yeni məzmun ideyasının adını yaz:');if(title?.trim())await saveIdea(title.trim());});$('#library-rows').addEventListener('click',event=>{const del=event.target.closest('[data-delete-idea]');if(del)return deleteIdea(del.dataset.deleteIdea);const use=event.target.closest('[data-edit-idea]');if(use)useIdea(use.dataset.editIdea);});$('#recent-ideas').addEventListener('click',event=>{const use=event.target.closest('[data-edit-idea]');if(use)useIdea(use.dataset.editIdea);});
   $('#studio-form')?.addEventListener('submit', generateStudioContent);
   $('#studio-save')?.addEventListener('click', async () => { if (!state.currentStudio?.generated) return; const g = state.currentStudio.generated; const body = studioPlainText(g); const saved = await saveIdea(g.title || 'AI kontent', body, $('#studio-platform').value, $('#studio-format').selectedOptions[0]?.textContent || 'AI Content Studio', { recommendationId: state.currentStudio.recommendationId || undefined, origin: state.currentStudio.recommendationId ? 'next_best_content' : 'studio' }); if (saved) { state.currentStudio.draftId = saved.id; $('#studio-save').disabled = true; } })
   $('#studio-plan')?.addEventListener('click', () => { const s = state.currentStudio; if (!s?.generated || !window.SignalV3?.openPlanDialog) return; const g = s.generated; window.SignalV3.openPlanDialog({ title: g.title || 'Kontent', caption: [g.hook, g.caption, (g.hashtags || []).join(' '), g.cta].filter(Boolean).join('\n\n'), platform: $('#studio-platform').value, format: $('#studio-format').selectedOptions[0]?.textContent || 'Post', origin: s.recommendationId ? 'next_best_content' : 'studio', draftId: s.draftId || '', recommendationId: s.recommendationId || '', when: s.when || null }); });;

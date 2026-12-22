@@ -915,13 +915,34 @@
     }
     return { pattern: alternatives.length ? new RegExp(alternatives.join('|'), 'giu') : null, replacements };
   }
-  const phraseLists = {
-    en: preparePhraseList(uniqueEntries.map(([az, en]) => [az, en])),
-    ru: preparePhraseList(uniqueEntries.map(([az, , ru]) => [az, ru]))
-  };
+  const exact = new Map(uniqueEntries.map(row => [row[0],row]));
+  // Narrow the possible matches before compiling a pattern. This avoids
+  // running thousands of alternatives against every number, URL or brand.
+  const fragments = new Map();
+  const token = /[\p{L}\p{N}_]+/gu;
+  for (const row of uniqueEntries) {
+    const first = row[0].toLocaleLowerCase('az').match(token)?.[0];
+    if (!first) continue;
+    if (!fragments.has(first)) fragments.set(first,[]);
+    fragments.get(first).push(row);
+  }
+  function candidates(value, target) {
+    const matches = [];
+    const lower = value.toLocaleLowerCase('az');
+    const index = langCodes.indexOf(target);
+    for (const key of new Set(lower.match(token))) {
+      for (const row of fragments.get(key) || []) {
+        if (lower.includes(row[0].toLocaleLowerCase('az'))) matches.push([row[0],row[index]]);
+      }
+    }
+    return preparePhraseList(matches);
+  }
   function translateText(value, target = currentLanguage) {
     if (typeof value !== 'string' || !value.trim() || target === 'az') return value;
-    const list = phraseLists[target];
+    const phrase = value.trim();
+    const row = exact.get(phrase);
+    if (row) return value.replace(phrase, () => row[langCodes.indexOf(target)]);
+    const list = candidates(phrase, target);
     if (!list?.pattern) return value;
     return value.replace(list.pattern, match => list.replacements.get(match.toLocaleLowerCase()) || match);
   }
@@ -936,7 +957,7 @@
     }
   } catch { /* browser privacy settings can disable localStorage */ }
 
-  let currentLanguage = (() => {
+  let currentLanguage = window.SignalLocale?.getLanguage() || (() => {
     try { const value = localStorage.getItem('signalStudioLanguageV9'); return langCodes.includes(value) ? value : 'az'; }
     catch { return 'az'; }
   })();
@@ -946,8 +967,8 @@
   const lastTextOutput = new WeakMap();
   const baseAttributes = new WeakMap();
   const lastAttributeOutput = new WeakMap();
-  const protectedSelector = 'input, textarea, code, pre, script, style, svg, [contenteditable="true"], [data-no-translate], .scrape-source-data, .scrape-transcript, .scrape-result-title, .scrape-result-caption, .source-caption, #sidebar-user-name, .client-list li > b, .client-access label, .mini-table td > b, .agenda-main > b, .agenda-caption';
-  const protectedAttributeSelector = 'code, pre, script, style, svg, [contenteditable="true"], [data-no-translate], .scrape-source-data, .scrape-transcript, .scrape-result-title, .scrape-result-caption, .source-caption, #sidebar-user-name, .client-list li > b, .client-access label, .mini-table td > b, .agenda-main > b, .agenda-caption';
+  const protectedSelector = '[data-buddy-name], input, textarea, code, pre, script, style, svg, [contenteditable="true"], [data-no-translate], .scrape-source-data, .scrape-transcript, .scrape-result-title, .scrape-result-caption, .source-caption, #sidebar-user-name, #sidebar-user-email, .client-list li > b, .client-access label, .mini-table td > b, .agenda-main > b, .agenda-caption';
+  const protectedAttributeSelector = 'code, pre, script, style, svg, [contenteditable="true"], [data-no-translate], .scrape-source-data, .scrape-transcript, .scrape-result-title, .scrape-result-caption, .source-caption, #sidebar-user-name, #sidebar-user-email, .client-list li > b, .client-access label, .mini-table td > b, .agenda-main > b, .agenda-caption';
 
   function shouldSkip(node) {
     const parent = node.parentElement;
@@ -961,6 +982,9 @@
     // fresh Azerbaijani value as the new source rather than translating a translation.
     if (!baseText.has(node) || (last !== undefined && current !== last)) baseText.set(node, current);
     const source = baseText.get(node) ?? current;
+    // Option labels may change, their submitted values must not.
+    const option = node.parentElement;
+    if (option?.tagName === 'OPTION' && !option.hasAttribute('value')) option.setAttribute('value', option.value);
     const next = translateText(source, target);
     if (next !== current) node.nodeValue = next;
     lastTextOutput.set(node, next);
@@ -971,7 +995,7 @@
     if (root.nodeType === Node.ELEMENT_NODE && root.matches?.('[placeholder],[title],[aria-label],[alt]')) elements.push(root);
     if (root.querySelectorAll) elements.push(...root.querySelectorAll('[placeholder],[title],[aria-label],[alt]'));
     for (const element of elements) {
-      if (element.closest(protectedAttributeSelector)) continue;
+      if (element.matches?.('[data-language]') || element.closest(protectedAttributeSelector)) continue;
       for (const attr of attrs) {
         const value = element.getAttribute(attr);
         if (!value) continue;
@@ -1007,6 +1031,7 @@
   function setLanguage(lang) {
     if (!langCodes.includes(lang)) return;
     currentLanguage = lang;
+    window.SignalLocale?.apply(lang);
     try { localStorage.setItem('signalStudioLanguageV9', lang); } catch { /* storage may be unavailable */ }
     document.documentElement.lang = lang;
     document.querySelectorAll('[data-language]').forEach(button => {
@@ -1020,8 +1045,14 @@
       const descriptions = { az: 'Signal Studio — AI ilə kontent yarat, sosial media məzmununu təhlil et və paylaşımlarını planlaşdır.', en: 'Signal Studio — create AI-assisted content, analyze social media, and plan your posts.', ru: 'Signal Studio — создавай контент с ИИ, анализируй соцсети и планируй публикации.' };
       meta.content = (lang === 'az' && document.querySelector('meta[property="og:description"]')?.content) || descriptions[lang];
     }
+    const pageTitles = {
+      '/features': ['Mimo AI and social media analytics','Mimo AI и аналитика соцсетей'],
+      '/how-it-works': ['How Signal Studio works','Как работает Signal Studio'],
+      '/predictor': ['Free caption review','Бесплатная проверка текста']
+    };
+    const page = pageTitles[window.location?.pathname];
     const titles = { az: 'Signal Studio — AI kontent və sosial media analitikası', en: 'Signal Studio — AI Content & Social Media Analytics', ru: 'Signal Studio — ИИ-контент и аналитика соцсетей' };
-    document.title = (lang === 'az' && document.querySelector('meta[property="og:title"]')?.content) || titles[lang];
+    document.title = (lang === 'az' && document.querySelector('meta[property="og:title"]')?.content) || (page && lang !== 'az' ? page[lang === 'en' ? 0 : 1] + ' | Signal Studio' : titles[lang]);
     window.dispatchEvent(new CustomEvent('signal-language-change', { detail: { language: lang } }));
   }
   window.SignalI18n = {

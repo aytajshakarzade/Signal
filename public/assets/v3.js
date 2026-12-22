@@ -8,7 +8,10 @@
   if (!App) return;
   const $ = (s, b = document) => b.querySelector(s);
   const $$ = (s, b = document) => [...b.querySelectorAll(s)];
-  const t = v => (window.SignalI18n ? window.SignalI18n.t(String(v ?? '')) : String(v ?? ''));
+  // Leave the source on each node. The shared renderer can then switch
+  // previously mounted controls again, including those added after login.
+  const t = v => String(v ?? '');
+  const locale = () => ({ en:'en-GB',ru:'ru-RU' })[document.documentElement.lang] || 'az-AZ';
   const LS = { get(k, d = '') { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } } };
 
   // h('div', {class:'x', onclick}, 'text', child) — safe DOM builder (text via textContent).
@@ -28,8 +31,8 @@
   }
   // replaceChildren() that skips null/false from conditional rendering.
   const put = (el, ...children) => { if (el) el.replaceChildren(...children.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false)); };
-  const fmt = n => (n === null || n === undefined || !Number.isFinite(Number(n)) ? '—' : new Intl.NumberFormat('az-AZ', { maximumFractionDigits: 1 }).format(Number(n)));
-  const pct = n => (n === null || n === undefined || !Number.isFinite(Number(n)) ? '—' : `${Number(n).toLocaleString('az-AZ', { maximumFractionDigits: 2 })}%`);
+  const fmt = n => (n === null || n === undefined || !Number.isFinite(Number(n)) ? '—' : new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(Number(n)));
+  const pct = n => (n === null || n === undefined || !Number.isFinite(Number(n)) ? '—' : `${Number(n).toLocaleString(locale(), { maximumFractionDigits: 2 })}%`);
   const pad = n => String(n).padStart(2, '0');
   const dateStr = v => { const d = new Date(v); return !v || Number.isNaN(d.getTime()) ? '—' : `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`; };
   const dtStr = v => { const d = new Date(v); return !v || Number.isNaN(d.getTime()) ? '—' : `${dateStr(v)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -39,7 +42,7 @@
     platform: { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook', linkedin: 'LinkedIn', pinterest: 'Pinterest' },
     glyph: { instagram: '◎', tiktok: '♪', youtube: '▶', facebook: 'f', linkedin: 'in', Instagram: '◎', TikTok: '♪', YouTube: '▶', Facebook: 'f', LinkedIn: 'in', pinterest: 'P', Pinterest: 'P' },
     hook: { question: 'Sual', number_list: 'Rəqəm / siyahı', how_to: 'Necə etməli', mistake_warning: 'Səhv / xəbərdarlıq', direct_address: 'Birbaşa müraciət', personal_story: 'Şəxsi hekayə', bold_statement: 'Cəsur iddia', none: 'Hook yoxdur' },
-    format: { short_video: 'Qısa video', long_video: 'Uzun video', carousel: 'Carousel', image: 'Şəkil', text_post: 'Mətn paylaşımı', unknown: 'Naməlum format', single_post: 'Tək post' },
+    format: { short_video: 'Qısa video', long_video: 'Uzun video', carousel: 'Karusel', image: 'Şəkil', text_post: 'Mətn paylaşımı', unknown: 'Naməlum format', single_post: 'Tək post' },
     category: { scholarship_study_abroad: 'Təqaüd və xaricdə təhsil', it_technology: 'IT və texnologiya', education: 'Təhsil', business_marketing: 'Biznes və marketinq', career: 'Karyera', finance: 'Maliyyə', health_fitness: 'Sağlamlıq və idman', food: 'Yemək', travel: 'Səyahət', lifestyle: 'Həyat tərzi', entertainment_humor: 'Əyləncə və yumor', product_promo: 'Məhsul və kampaniya', news_events: 'Xəbər və tədbirlər', other: 'Digər' },
     weekday: { mon: 'Bazar ertəsi', tue: 'Çərşənbə axşamı', wed: 'Çərşənbə', thu: 'Cümə axşamı', fri: 'Cümə', sat: 'Şənbə', sun: 'Bazar' },
     metric: { views: 'Baxış', likes: 'Bəyənmə', comments: 'Şərh', shares: 'Paylaşım', saves: 'Saxlama' },

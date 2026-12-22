@@ -85,7 +85,7 @@
       r.note ? h('p', { class: 'ref-note', 'data-no-translate': '' }, r.note) : null,
       a ? h('details', { class: 'v3-advanced ref-detail' }, h('summary', {}, t('Analiz')), h('div', { class: 'v3-advanced-body' },
         p ? h('div', { class: 'ref-stats' }, h('span', {}, `${t('Median ER')}: ${pct(p.engagementRate.median)}`), h('span', {}, `${t('Median baxış')}: ${fmt(p.medianViews)}`), p.hooks?.[0] ? h('span', {}, `${t('Əsas hook')}: ${label('hook', p.hooks[0].key)}`) : null, p.formats?.[0] ? h('span', {}, `${t('Format')}: ${label('format', p.formats[0].key)}`) : null) : null,
-        a.ai ? h('dl', { class: 'ref-ai', 'data-no-translate': '' }, AI_FIELDS.filter(([k]) => a.ai[k]).map(([k, l]) => [h('dt', {}, t(l)), h('dd', {}, a.ai[k])])) : null,
+        a.ai ? h('dl', { class: 'ref-ai' }, AI_FIELDS.filter(([k]) => a.ai[k]).map(([k, l]) => [h('dt', {}, t(l)), h('dd', { 'data-no-translate': '' }, a.ai[k])])) : null,
         a.aiError ? h('p', { class: 'quiet-note' }, t(a.aiError)) : null,
         r.fetchedAt ? h('small', { class: 'quiet-note' }, `${t('Yeniləndi')}: ${dtStr(r.fetchedAt)}`) : null)) : null,
       h('div', { class: 'conn-actions' },
@@ -136,7 +136,7 @@
       h('p', { class: 'ana-source' }, `${t('Mənim nümunəm')}: ${d.ownSample} · ${t('referans nümunəsi')}: ${d.referenceSample} · ${t('median müddət')}: ${fmt(d.medianDurationOwn)} / ${fmt(d.medianDurationReference)} ${t('san.')}`),
       h('div', { class: 'ana-grid ana-grid-2' }, shares('Hook bölgüsü (%)', d.hookShareOwn, d.hookShareReference, 'hook'), shares('Mövzu bölgüsü (kontent sayı)', d.categoriesOwn, d.categoriesReference, 'category')),
       h('section', { class: 'ana-card' }, h('h4', {}, t('Hashtag yanaşmaları')), h('p', {}, `${t('Ortaq')}: ${d.hashtagOverlap.shared.map(x => `#${x}`).join(' ') || '—'}`), h('p', {}, `${t('Yalnız referansda')}: ${d.hashtagOverlap.referenceOnly.map(x => `#${x}`).join(' ') || '—'}`), h('p', { class: 'quiet-note' }, `${t('Oxşarlıq')}: ${d.hashtagOverlap.jaccard}%`)),
-      c.ai ? h('section', { class: 'ana-card ana-insight' }, h('h4', {}, t('AI şərhi')), h('dl', { class: 'ref-ai', 'data-no-translate': '' }, [['topicFit', 'Mövzu uyğunluğu'], ['hookDifferences', 'Hook fərqləri'], ['structureDifferences', 'Kontent strukturu'], ['formatDifferences', 'Formatlar'], ['hashtagApproach', 'Hashtag yanaşması'], ['brandVoiceNotes', 'Brand voice']].filter(([k]) => c.ai[k]).map(([k, l]) => [h('dt', {}, t(l)), h('dd', {}, c.ai[k])])),
+      c.ai ? h('section', { class: 'ana-card ana-insight' }, h('h4', {}, t('AI şərhi')), h('dl', { class: 'ref-ai' }, [['topicFit', 'Mövzu uyğunluğu'], ['hookDifferences', 'Hook fərqləri'], ['structureDifferences', 'Kontent strukturu'], ['formatDifferences', 'Formatlar'], ['hashtagApproach', 'Hashtag yanaşması'], ['brandVoiceNotes', 'Brend üslubu']].filter(([k]) => c.ai[k]).map(([k, l]) => [h('dt', {}, t(l)), h('dd', { 'data-no-translate': '' }, c.ai[k])])),
         c.ai.contentGaps?.length ? [h('h4', {}, t('Kontent boşluqları')), h('ul', {}, c.ai.contentGaps.map(x => h('li', { 'data-no-translate': '' }, x)))] : null,
         c.ai.ideas?.length ? [h('h4', {}, t('Yeni ideya imkanları')), h('ul', { class: 'idea-list' }, c.ai.ideas.map(x => h('li', { 'data-no-translate': '' }, h('b', {}, x.title), ` — ${x.angle}`, x.whyItFits ? h('small', {}, x.whyItFits) : null)))] : null) : h('p', { class: 'quiet-note' }, t(c.aiError || '')),
       h('button', { type: 'button', class: 'btn btn-primary', onclick: () => mimoFromRefs(ids) }, t('Referansdan kontent yarat')));
