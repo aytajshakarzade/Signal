@@ -196,3 +196,81 @@ test('imports distinguish agency clients and use total interactions in competito
   assert.equal(result.payload.summary.ownAccount.postsTracked, 2);
   assert.equal(result.payload.summary.ownAccount.averageEngagementRate, 7.5);
 });
+
+test('dashboard, text review, recommendations, reports and Mimo agree on measurable posts without AI', async () => {
+  const registration = await call('/api/auth/register',{method:'POST',body:{name:'Dashboard Test',username:'dashboard_test',password:'Validtestpass1',profileType:'creator'}});
+  const cookie = registration.response.headers.get('set-cookie').split(';')[0];
+  const request = async (path,body,headers) => {
+    const r = await call(path,{method:body?'POST':'GET',cookie,headers,body});
+    assert.ok(r.response.ok,JSON.stringify(r.payload));
+    return r.payload;
+  };
+  const day = i => new Date(Date.now()-i*86400000).toISOString().slice(0,10);
+  const items = [
+    ['Niyə CV seçilmir?', 'carousel', 1000,120],
+    ['Müsahibəyə necə hazırlaşım?', 'carousel',1000,140],
+    ['CV üçün 3 addım','Reel',4000,80],
+    ['İş elanını oxu','Reel',2000,60],
+    ['Missing views','image',0,9999],
+    ['Old result','image',1000,995]
+  ].map(([title,format,views,interactions],i) => ({title,format,platform:'Instagram',date:day(i===5?10:i),views,interactions,durationSeconds:format==='Reel'?22:undefined}));
+  await request('/api/metrics/import',{items});
+  const snapshot=await request('/api/v3/metrics/snapshot?period=week&export=1');
+  assert.equal(snapshot.platforms[0].medianEngagementRate,7.5);
+  assert.equal(snapshot.platforms[0].erCount,4);
+  assert.equal(snapshot.best.title,items[1].title);
+  const report=await request('/api/v3/analytics/explain',{period:'week',platform:'Instagram'});
+  assert.equal(report.tokensUsed,0);
+  assert.match(report.explanation,/7.5%/);
+  assert.match(report.explanation,/13%/);
+  assert.doesNotMatch(report.explanation,/Old result|Missing views/);
+  const ask = message => request('/api/v3/mimo/agent',{message});
+  const format = await ask('Bu həftə hansı format daha yaxşı nəticə göstərib?');
+  assert.match(format.reply,/karusel.*13%.*qısa video.*2.5%/);
+  assert.match(format.reply,/10.5 faiz bəndi/);
+  assert.equal(format.source.sufficiency.sample,5);
+  const views=await ask('en cox baxisi olan paylasim hansidir?');
+  assert.equal(views.data.Instagram[0].title,items[2].title);
+  const weak=await ask('Ən zəif paylaşımlarım hansılardır?');
+  assert.doesNotMatch(weak.reply,/Missing views/);
+  const weekly=await ask('Həftəlik hesabat');
+  assert.doesNotMatch(weekly.reply,/Old result/);
+  const next=await request('/api/v3/recommendations/next',{});
+  assert.equal(next.recommendation.content.format,'carousel');
+  assert.match(next.recommendation.content.reason,/13%/);
+  assert.ok(next.recommendation.content.hook.includes(items[1].title));
+  assert.doesNotMatch(next.recommendation.content.postingTime,/UTC|[0-9]/);
+  assert.equal((await request('/api/v3/recommendations/next?language=en')).fresh,false);
+  const lab=await request('/api/analyze',{platform:'Instagram',text:'Niyə iş axtarırsan?'});
+  assert.equal(lab.accountContext.medianEngagementRate,12);
+  assert.equal(lab.accountContext.erCount,5);
+  const blank=await request('/api/analyze',{platform:'YouTube',text:'Niyə iş axtarırsan?'});
+  assert.equal(blank.accountContext.medianEngagementRate,null);
+  assert.equal(blank.accountContext.averageViews,null);
+  assert.match(blank.recommendations[0],/tarixçə yoxdur/);
+  const studio=await request('/api/studio/generate',{platform:'Instagram',brief:'Yeni videoda CV üçün struktur'});
+  assert.match(studio.generated.notes,/Median ER 12%/);
+});
+
+test('agency client switch never combines source counts or tool and lab statistics', async () => {
+  const signup=await call('/api/auth/register',{method:'POST',body:{name:'Agency tester',username:'agency_test2',password:'Validtestpass1',profileType:'agency'}});
+  const cookie=signup.response.headers.get('set-cookie').split(';')[0];
+  const send=(path,body,id) => call(path,{cookie,method:body?'POST':'GET',body,headers:id?{'x-client-id':id}:{}});
+  const ids=[];
+  for(const [name,rate] of [['First client',20],['Second client',50]]){
+    const {payload}=await send('/api/v3/clients',{name});
+    ids.push(payload.item.id);
+    await send('/api/metrics/import',{items:[1,2,3].map(n=>({title:name+n,date:new Date().toISOString(),platform:'Instagram',views:100,likes:rate}))},payload.item.id);
+  }
+  const sources=await send('/api/v3/content/sources',undefined,ids[0]);
+  assert.equal(sources.payload.items[0].itemCount,3);
+  const ctx=await send('/api/v3/mimo/contexts',{source:'csv:Instagram'},ids[0]);
+  assert.equal(ctx.payload.context.itemCount,3);
+  const ask=await send('/api/v3/mimo/agent',{message:'en yaxsi postum'},ids[1]);
+  assert.match(ask.payload.reply,/Second client/);
+  assert.doesNotMatch(ask.payload.reply,/First client/);
+  const stale=await send('/api/v3/mimo/agent',{message:'en yaxsi postum',contextId:ctx.payload.context.id},ids[1]);
+  assert.equal(stale.response.status,409);
+  const review=await send('/api/analyze',{text:'İlk giriş necə qurulur?',platform:'Instagram'},ids[0]);
+  assert.equal(review.payload.accountContext.medianEngagementRate,20);
+});

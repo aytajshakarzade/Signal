@@ -131,3 +131,45 @@ test('free plan daily AI limit still applies to Mimo', async () => {
   const legacy = await call('/api/ai/chat', { method: 'POST', cookie, body: { message: 'Köhnə endpoint' } });
   assert.equal(legacy.response.status, 429, 'legacy assistant shares the same daily counter');
 });
+
+test('Mimo uses up-to-date scoped history automatically, and a selected source wins for chat and agent generation', async () => {
+  const cookie = await register('historyautotest');
+  const post = (path, body) => call(path,{cookie,method:'POST',body});
+  await post('/api/metrics/import',{items:[...rows.slice(0,5),...rows.slice(0,6).map((r,i) => ({...r,platform:'TikTok',title:'OtherNetwork' + i}))]});
+  const auto = await post('/api/v3/mimo/chat',{message:'Instagram üçün növbəti addım nədir?'});
+  assert.equal(auto.response.status,200);
+  assert.equal(auto.payload.sources.context.itemCount,5);
+  assert.match(auto.payload.sources.context.label,/Instagram.*CSV.*2026-10/);
+  const sent = () => seen.at(-1).body.messages.map(m => m.content).join('\n');
+  assert.match(sent(),/"basedOn":5/);
+  assert.doesNotMatch(sent(),/OtherNetwork|No account data/);
+  const ctx = await post('/api/v3/mimo/contexts',{source:'csv:Instagram',limit:3});
+  const contextId = ctx.payload.context.id;
+  const top = await post('/api/v3/mimo/agent',{contextId,message:'Ən uğurlu postlarım'});
+  assert.equal(top.payload.source.sufficiency.sample,3);
+  assert.deepEqual(Object.keys(top.payload.data),['Instagram']);
+  const gen = await post('/api/v3/mimo/agent',{message:'Caption yaz',conversationId:top.payload.conversationId});
+  assert.equal(gen.response.status,200);
+  assert.match(sent(),/"sampleSize":3/);
+  assert.doesNotMatch(sent(),/OtherNetwork|TikTok/);
+  const cleared = await post('/api/v3/mimo/chat',{useHistory:false,message:'Salam Mimo'});
+  assert.equal(cleared.payload.sources.context,null);
+  assert.doesNotMatch(sent(),/OtherNetwork|"basedOn":/);
+  const missing = await post('/api/v3/mimo/agent',{contextId:'missing',message:'Ən uğurlu kontentlər'});
+  assert.equal(missing.response.status,409);
+});
+
+test('analysis and studio prompts use only the requested network and retain evidence when the model fails', async () => {
+  const cookie = await register('historylab');
+  const post = (path,body) => call(path,{cookie,method:'POST',body});
+  await post('/api/metrics/import',{items:[...rows.slice(0,4),{...rows[4],title:'OtherNet',platform:'TikTok'}]});
+  const lab = await post('/api/analyze',{text:'Niyə bu vacibdir? FORCE_FAIL',platform:'Instagram'});
+  assert.equal(lab.response.status,200);
+  assert.equal(lab.payload.engine,'rule_based');
+  assert.equal(lab.payload.accountContext.historicalPosts,4);
+  assert.match(lab.payload.recommendations[0],/Median ER/);
+  await post('/api/studio/generate',{brief:'Təqaüd üçün müraciət',platform:'Instagram'});
+  const prompt = seen.at(-1).body.messages.at(-1).content;
+  assert.match(prompt,/"historicalPosts":4/);
+  assert.doesNotMatch(prompt,/OtherNet/);
+});

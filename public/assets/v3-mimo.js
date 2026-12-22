@@ -97,7 +97,7 @@
     return h('article', { class: 'assistant-message assistant-message-ai' }, avatar, h('div', {}, h('b', { 'data-buddy-name': '' }, App.getBuddyProfile?.().name || 'Mimo'), h('p', {}, t('Salam! Nə üzərində işləyək?'))));
   }
   function newChat({ silent = false } = {}) {
-    App.state.mimoConversationId = ''; App.state.mimoContextId = ''; App.state.chatHistory = [];
+    App.state.mimoConversationId = ''; App.state.mimoContextId = ''; App.state.mimoUseHistory = true; App.state.chatHistory = [];
     mimo.context = null; mimo.guided = null; mimo.result = null; mimo.refining = false;
     put(list(), greeting()); core?.classList.remove('has-messages'); renderContextBar(); closeHistory();
     if (!silent) { $('#assistant-input')?.focus(); }
@@ -174,7 +174,7 @@
       h('div', { class: 'mimo-context-text' }, h('span', { class: 'mini-label' }, t('Data')), h('b', {}, c.label), h('small', {}, [c.from || c.to ? `${c.from || '…'} → ${c.to || '…'}` : '', c.referenceIds?.length ? `${c.referenceIds.length} ${t('referans')}` : '', c.analysisIds?.length ? `${c.analysisIds.length} ${t('analiz')}` : ''].filter(Boolean).join(' · '))),
       h('button', { type: 'button', class: 'mimo-icon-btn', onclick: clearContext, 'aria-label': t('Konteksti sil'), title: t('Konteksti sil') }, h('span', { 'aria-hidden': 'true' }, '×')));
   }
-  function clearContext() { mimo.context = null; App.state.mimoContextId = ''; App.state.mimoConversationId = ''; renderContextBar(); App.toast('Mimo artıq bu datadan istifadə etmir.'); }
+  function clearContext() { App.state.mimoUseHistory = false; mimo.context = null; App.state.mimoContextId = ''; App.state.mimoConversationId = ''; renderContextBar(); App.toast('Mimo artıq bu datadan istifadə etmir.'); }
 
   function aiNote(text) { const node = App.appendChatMessage('assistant', text, list()); core?.classList.add('has-messages'); return node; }
   window.addEventListener('signal:mimo-context', ({ detail }) => {
@@ -191,7 +191,15 @@
     if (detail.guided) startGuided();
     else setTimeout(() => $('#assistant-input')?.focus(), 60);
   });
-  window.addEventListener('signal:logout', () => { mimo.context = null; mimo.guided = null; renderContextBar(); });
+  const scopeKey = () => [App.state.user?.id, V3.boot?.workspace?.id, V3.clientId].join('/');
+  let currentScope = scopeKey();
+  window.addEventListener('signal:workspace', () => { currentScope = scopeKey(); });
+  window.addEventListener('signal:scope', () => {
+    V3.sources = null;
+    if (scopeKey() !== currentScope) newChat({ silent:true });
+    currentScope = scopeKey();
+  });
+  window.addEventListener('signal:logout', () => newChat({silent:true}));
 
   // ---------------------------------------------------------- guided flow
   async function guidedCall(body, holder) {

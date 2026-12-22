@@ -71,3 +71,12 @@ test('CSV import preserves blank interaction totals and counts invalid rows', ()
   assert.equal(items[0].likes + items[0].comments, 50);
   assert.equal(items[1].interactions, 0);
 });
+
+test('CSV format, duration and time precision survive import without a fictitious midnight posting slot', () => {
+  const {items,rejected}=parseCsv('date,platform,title,format,duration_seconds,views,interactions\n2026-12-01,Instagram,First,Carousel,,100,11\n2026-12-02T10:00:00Z,Instagram,Second,Reel,21,100,0\n2026-12-03,Instagram,Invalid,Reel,abc,20,1');
+  assert.equal(items[0].format,'Carousel');
+  assert.equal(items[0].timeKnown,false);
+  assert.equal(items[1].timeKnown,true);
+  assert.equal(items[1].durationSeconds,21);
+  assert.equal(rejected,1);
+});

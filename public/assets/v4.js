@@ -23,6 +23,12 @@
     const m = String(hint || '').toLowerCase();
     const day = Object.keys(days).find(d => m.includes(d)); const hour = (m.match(/(\d{2})-(\d{2})/) || [])[1];
     const d = new Date(); d.setSeconds(0, 0);
+    if (m.includes('utc') && hour !== undefined) {
+      const daysAhead = day === undefined ? 1 : (days[day] - d.getUTCDay() + 7) % 7 || 7;
+      d.setUTCDate(d.getUTCDate() + daysAhead);
+      d.setUTCHours(Number(hour) + 1, 0);
+      return d.toISOString();
+    }
     if (day !== undefined) { const diff = (days[day] - d.getDay() + 7) % 7 || 7; d.setDate(d.getDate() + diff); } else d.setDate(d.getDate() + 1);
     d.setHours(hour !== undefined ? Math.min(21, Number(hour) + 1) : 18, 0);
     return d.toISOString();
@@ -36,7 +42,7 @@
     const request = ++nextRequest;
     root.setAttribute('aria-busy', 'true');
     let r;
-    try { r = await App.api('/api/v3/recommendations/next'); }
+    try { r = await App.api(`/api/v3/recommendations/next?language=${lang()}`); }
     catch (e) { if (request === nextRequest) { put(root, errorBox(e, renderNext)); root.removeAttribute('aria-busy'); } return; }
     if (request !== nextRequest || !App.state.user) return;
     next.rec = r.recommendation;
@@ -48,7 +54,7 @@
     if (!r.recommendation) {
       const btn = h('button', { type: 'button', class: 'btn btn-primary' }, t('Tövsiyə hazırla'));
       btn.addEventListener('click', () => generateNext(btn));
-      put(root, head(), h('div', { class: 'v4-next-empty' }, h('p', {}, t('Mimo datanı analiz edib növbəti paylaşım üçün konkret təklif hazırlayacaq.')), h('small', { class: 'quiet-note' }, `${t(LEVEL[r.sufficiency.level])} · ${r.sufficiency.sample} ${t('kontent')}${r.aiAvailable ? '' : ` · ${t('AI əlçatan deyil — şablon istifadə olunacaq')}`}`), btn));
+      put(root, head(), h('div', { class: 'v4-next-empty' }, h('p', {'data-no-translate':''}, r.evidence || t('Mimo datanı analiz edib növbəti paylaşım üçün konkret təklif hazırlayacaq.')), h('small', { class: 'quiet-note' }, `${t(LEVEL[r.sufficiency.level])} · ${r.sufficiency.sample} ${t('kontent')}${r.aiAvailable ? '' : ` · ${t('AI əlçatan deyil — şablon istifadə olunacaq')}`}`), btn));
       root.removeAttribute('aria-busy'); return;
     }
     const rec = r.recommendation; const c = rec.content; const b = rec.basis || {};
@@ -69,7 +75,6 @@
         c.goal ? h('p', { class: 'quiet-note' }, `${t('Məqsəd')}: ${c.goal}`) : null));
     const why = h('details', { class: 'v3-advanced v4-next-why' }, h('summary', {}, t('Niyə bu tövsiyə?')),
       h('div', { class: 'v3-advanced-body' },
-        c.reason ? h('p', { 'data-no-translate': '' }, c.reason) : null,
         h('p', { class: 'quiet-note' }, `${t('Mənbə')}: ${b.platform || c.platform} · ${b.sampleSize || 0} ${t('kontent')}${b.dateRange ? ` · ${range(b.dateRange)}` : ''} · ${t(LEVEL[b.sufficiency?.level] || '')}`),
         b.examples?.length ? h('div', {}, h('span', { class: 'mini-label' }, t('Əsaslandığı paylaşımlar')), h('ul', { class: 'v4-examples' }, b.examples.map(x => h('li', {}, x.url ? h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer', 'data-no-translate': '' }, x.title) : h('span', { 'data-no-translate': '' }, x.title), h('small', {}, `ER ${pct(x.engagementRate)}${x.views !== null && x.views !== undefined ? ` · ${fmt(x.views)} ${t('baxış')}` : ''}`))))) : null,
         rec.source === 'template' ? h('p', { class: 'quiet-note' }, t('AI əlçatan olmadığı üçün bu tövsiyə şablon əsasında hazırlanıb; statistik əsaslandırma sənin datandandır.')) : null));
@@ -82,7 +87,7 @@
     const menu = V3.menu(t('Digər'), [[t('Başqa tövsiyə'), () => generateNext(refresh, true)], [t('Göstərmə'), () => dismiss(rec.id)]]);
     put(root, head(h('div', { class: 'v4-next-tools' }, r.fresh ? null : h('span', { class: 'quiet-note' }, t('Yeni data var')), r.fresh ? null : refresh)),
       h('div', { class: 'v4-next-body' },
-        h('div', { class: 'v4-next-main' }, h('h3', { class: 'v4-next-topic', 'data-no-translate': LABELS.category[c.topic] ? null : '' }, LABELS.category[c.topic] ? label('category', c.topic) : (c.topic || '')), c.hook ? h('p', { class: 'v4-next-hook', 'data-no-translate': '' }, `“${c.hook}”`) : null, meta),
+        h('div', { class: 'v4-next-main' }, h('h3', { class: 'v4-next-topic', 'data-no-translate': LABELS.category[c.topic] ? null : '' }, LABELS.category[c.topic] ? label('category', c.topic) : (c.topic || '')), c.hook ? h('p', { class: 'v4-next-hook', 'data-no-translate': '' }, `“${c.hook}”`) : null, meta, c.reason ? h('p', { class:'quiet-note', 'data-no-translate':'' }, c.reason) : null),
         h('div', { class: 'v4-next-side' }, details, why)),
       h('div', { class: 'v4-next-actions' }, create, plan, discuss, menu));
     root.removeAttribute('aria-busy');
@@ -115,7 +120,8 @@
     const d = x.data || {};
     switch (x.type) {
       case 'performance': return [`${x.platform}: ${d.posts} ${t('paylaşım son 7 gündə')}`, d.medianEngagementRate !== null ? `median ER ${pct(d.medianEngagementRate)}${d.changeER !== null && d.changeER !== undefined ? ` (${signed(d.changeER)})` : ''}` : t('ER əlçatan deyil')].join(' · ');
-      case 'today': return `${t('Bu gün üçün')}: ${[d.format && fmtLabel('format', d.format), d.category && fmtLabel('category', d.category), d.hook && `${t('hook')}: ${fmtLabel('hook', d.hook)}`].filter(Boolean).join(' · ')}`;
+      case 'history': return [x.platform, `${d.posts} ${t('kontent')}`, d.baseline.erCount ? `Median ER ${pct(d.baseline.medianEngagementRate)}` : t('ER əlçatan deyil'), d.example?.title].filter(Boolean).join(' · ');
+      case 'today': return `${x.platform} · ${t('Bu gün üçün')}: ${[d.format && d.category && fmtLabel('category', d.category), d.hook && `${t('hook')}: ${fmtLabel('hook', d.hook)}`, d.group && `${fmtLabel(d.format ? 'format' : 'category',d.group.key)} · median ER ${pct(d.group.medianEngagementRate)} (n=${d.group.erCount})`].filter(Boolean).join(' · ')}`;
       case 'upcoming': return `${t('Qarşıdakı 3 gün')}: ${d.items.map(i => `${dtStr(i.scheduledAt)} — ${i.title}`).join('; ')}`;
       case 'overdue': return `${d.count} ${t('planlanmış paylaşımın vaxtı keçib')}`;
       case 'weak_format': return `${t('Zəif nəticə')}: ${fmtLabel('format', d.key) !== d.key ? fmtLabel('format', d.key) : fmtLabel('category', d.key)} — median ER ${pct(d.medianEngagementRate)} (${t('baza')} ${pct(d.baseline)})`;
@@ -129,7 +135,7 @@
     if (x.type === 'upcoming' || x.type === 'overdue') return [t('Plana bax'), () => App.showView('calendar')];
     if (x.type === 'no_data') return [t('Profil analizi'), () => App.showView('connections')];
     if (x.type === 'today') return [t('Kontent yarat'), () => (next.rec ? toStudio(next.rec) : App.showView('studio'))];
-    if (x.type === 'performance' || x.type === 'weak_format' || x.type === 'opportunity') return [t('Ətraflı'), () => App.showView('reports')];
+    if (x.type === 'performance' || x.type === 'history' || x.type === 'weak_format' || x.type === 'opportunity') return [t('Ətraflı'), () => App.showView('reports')];
     return null;
   }
   async function renderBrief() {
@@ -335,7 +341,7 @@
     zones.at(-1).onclick();
     return svg;
   }
-  const bars = (groups, kind) => h('ul', { class: 'bar-list' }, groups.slice(0, 5).map(g => { const max = Math.max(...groups.map(x => x.medianEngagementRate || 0), 1); return h('li', {}, h('span', { class: 'bar-label', title: label(kind, g.key) }, label(kind, g.key)), h('span', { class: 'bar-track' }, h('i', { style: `width:${((g.medianEngagementRate || 0) / max) * 100}%` })), h('span', { class: 'bar-value' }, pct(g.medianEngagementRate), h('small', {}, ` · ${g.count}`))); }));
+  const bars = (groups, kind) => h('ul', { class: 'bar-list' }, groups.slice(0, 5).map(g => { const max = Math.max(...groups.map(x => x.medianEngagementRate || 0), 1); return h('li', {}, h('span', { class: 'bar-label', title: label(kind, g.key) }, label(kind, g.key)), h('span', { class: 'bar-track' }, h('i', { style: `width:${((g.medianEngagementRate || 0) / max) * 100}%` })), h('span', { class: 'bar-value' }, pct(g.medianEngagementRate), h('small', {}, ` · ${g.erCount}/${g.count}`))); }));
   async function renderAnalytics() {
     const root = $('#v4-analytics'); if (!root || !App.state.user) return;
     put(root, h('section', { class: 'workspace-card' }, skeleton(5)));
@@ -352,7 +358,7 @@
     const pf = available.length || platform ? h('select', { 'aria-label': t('Platforma'), onchange: event => App.setReportFilters({ platform: event.target.value }) }, h('option', { value: '' }, t('Bütün platformalar')), [...new Set([...available, ...(platform ? [platform] : [])])].map(p => h('option', { value: p, selected: p === platform }, p))) : null;
     const explainOut = h('div', { class: 'v4-explain', 'aria-live': 'polite' });
     const explain = h('button', { type: 'button', class: 'btn btn-outline btn-small' }, t('Mimo ilə izah et'));
-    explain.addEventListener('click', async () => { explain.disabled = true; put(explainOut, skeleton(3)); try { const r = await App.api('/api/v3/analytics/explain', { method: 'POST', body: JSON.stringify({ period, language: lang(), platform, from, to }) }); const box = h('div', { class: 'assistant-rich', 'data-no-translate': '' }); box.innerHTML = App.renderMarkdownLite(r.explanation); put(explainOut, h('span', { class: 'mini-label' }, `Mimo${r.cached ? ` · ${t('yaddaşdan')}` : ''}`), box); } catch (e) { put(explainOut, errorBox(e)); } finally { explain.disabled = false; } });
+    explain.addEventListener('click', async () => { explain.disabled = true; put(explainOut, skeleton(3)); try { const r = await App.api('/api/v3/analytics/explain', { method: 'POST', body: JSON.stringify({ period, language: lang(), platform, from, to }) }); const box = h('div', { class: 'assistant-rich', 'data-no-translate': '' }); box.innerHTML = App.renderMarkdownLite(r.explanation); put(explainOut, h('span', { class: 'mini-label' }, `Mimo · ${t('Real datadan hesablanıb')}${r.cached ? ` · ${t('yaddaşdan')}` : ''}`), box); } catch (e) { put(explainOut, errorBox(e)); } finally { explain.disabled = false; } });
     if (!platforms.length) { put(root, h('section', { class: 'workspace-card' }, h('div', { class: 'card-heading' }, h('h2', {}, t('Performans')), seg, pf), stateBox('empty', 'Analiz üçün data yoxdur', 'Profilini analiz et və ya CSV yüklə.', ['Profil analizi', () => App.showView('connections')]))); return; }
     const cards = d.comparison.platforms.map(r => h('article', { class: 'v4-cmp' }, h('b', {}, r.platform),
       h('div', { class: 'v4-cmp-row' }, h('span', {}, t('Paylaşım')), h('strong', {}, fmt(r.current.posts)), h('small', { class: r.change.posts >= 0 ? 'is-up' : 'is-down' }, `${r.change.posts >= 0 ? '+' : ''}${r.change.posts}`)),
@@ -365,7 +371,7 @@
       h('div', { class: 'ana-grid ana-grid-2' },
         v.formats.length ? h('div', {}, h('h4', {}, t('Formatlar')), bars(v.formats, 'format')) : null,
         v.categories.length ? h('div', {}, h('h4', {}, t('Mövzular')), bars(v.categories, 'category')) : null),
-      h('p', { class: 'quiet-note' }, [d.frequency[p] ? `${t('Tezlik')}: ${d.frequency[p].perWeek} ${t('paylaşım/həftə')} (${d.frequency[p].weeks} ${t('həftə')})` : '', v.notes.includes('views_unavailable') ? t('Bu mənbədə baxış sayı yoxdur.') : ''].filter(Boolean).join(' · '))));
+      h('p', { class: 'quiet-note' }, [d.frequency[p] ? `${t('Tezlik')}: ${d.frequency[p].perWeek} ${t('paylaşım/həftə')} (${fmt(d.frequency[p].weeks)} ${t('həftə')})` : '', v.notes.includes('views_unavailable') ? t('Bu mənbədə baxış sayı yoxdur.') : ''].filter(Boolean).join(' · '))));
     const followers = d.followers.length ? h('section', { class: 'ana-card' }, h('h3', {}, t('İzləyici artımı')), h('ul', { class: 'plain-list' }, d.followers.map(f => h('li', {}, `${LABELS.platform[f.platform] || f.platform}: ${fmt(f.current)}${f.change !== null ? ` (${f.change >= 0 ? '+' : ''}${fmt(f.change)} · ${dateStr(f.since)} ${t('tarixindən')})` : ` · ${t('artım üçün ən azı iki ölçü lazımdır')}`}`)))) : null;
     const audience = d.audience.length ? h('section', { class: 'ana-card' }, h('h3', {}, t('Auditoriya (ölkələr)')), d.audience.map(a => h('p', { class: 'quiet-note' }, `${LABELS.platform[a.platform] || a.platform}: ${a.audience.rows.slice(0, 5).map(r => `${r.key} ${fmt(r.value)}`).join(' · ')}`))) : null;
     put(root, h('section', { class: 'workspace-card v4-analytics' },

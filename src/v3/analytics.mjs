@@ -24,10 +24,10 @@ const r2 = v => (v === null || v === undefined || !Number.isFinite(Number(v)) ? 
 // from Apify where the actor commonly omits them.
 export function metricAvailable(item, metric) {
   const map = item?.metricAvailability;
-  if (map && Object.hasOwn(map, metric)) return Boolean(map[metric]);
+  if (map && Object.hasOwn(map, metric) && !map[metric]) return false;
   const value = item?.[metric];
   if (value === null || value === undefined || value === '') return false;
-  if (String(item?.source || '').startsWith('apify:') && ['shares', 'saves'].includes(metric) && Number(value) === 0) return false;
+  if (!map && String(item?.source || '').startsWith('apify:') && ['shares', 'saves'].includes(metric) && Number(value) === 0) return false;
   return Number.isFinite(Number(value));
 }
 export function metricValue(item, metric) { return metricAvailable(item, metric) ? Number(item[metric]) : null; }
@@ -39,7 +39,7 @@ export function interactionsOf(item) {
 }
 export function engagementRateOf(item) {
   const views = metricValue(item, 'views'); const inter = interactionsOf(item);
-  if (!views || inter === null) return null;
+  if (!(views > 0) || inter === null) return null;
   return inter / views * 100;
 }
 
@@ -92,8 +92,9 @@ export function classifyCategory(item) {
 export function formatOf(item) {
   const t = String(item?.details?.type || item?.format || '').toLowerCase();
   const d = Number(item?.details?.durationSeconds) || 0;
-  if (/carousel|sidecar|album/.test(t)) return 'carousel';
-  if (/image|photo|picture/.test(t)) return 'image';
+  if (/carousel|karusel|sidecar|album/.test(t)) return 'carousel';
+  if (/image|photo|picture|foto|şəkil/.test(t)) return 'image';
+  if (t === 'long_video') return 'long_video';
   if (/short/.test(t) || (/video|reel|clip/.test(t) && d > 0 && d <= 90)) return 'short_video';
   if (/video|reel|igtv|clip/.test(t)) return d > 90 ? 'long_video' : 'short_video';
   if (d > 0) return d <= 90 ? 'short_video' : 'long_video';
@@ -114,7 +115,7 @@ function groupStats(items, keyFn, minCount = 1) {
     for (const key of keys) { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(item); }
   }
   return [...groups.entries()].filter(([, list]) => list.length >= minCount).map(([key, list]) => ({
-    key, count: list.length,
+    key, count: list.length, erCount: list.filter(i => engagementRateOf(i) !== null).length,
     medianViews: r2(medianOf(list.map(i => metricValue(i, 'views')).filter(v => v !== null))),
     medianEngagementRate: r2(medianOf(list.map(engagementRateOf).filter(v => v !== null)))
   })).sort((a, b) => b.count - a.count || (b.medianEngagementRate ?? -1) - (a.medianEngagementRate ?? -1));
@@ -123,7 +124,7 @@ function groupStats(items, keyFn, minCount = 1) {
 function itemSummary(item) {
   return {
     id: item.id, platform: item.platform, publishedAt: item.publishedAt || null,
-    title: String(item.title || '').slice(0, 160), url: item.details?.url || '',
+    title: String(item.title || captionOf(item)).slice(0, 160), interactions: interactionsOf(item), url: item.details?.url || '',
     thumbnailUrl: item.details?.thumbnailUrl || '',
     views: metricValue(item, 'views'), likes: metricValue(item, 'likes'), comments: metricValue(item, 'comments'),
     shares: metricValue(item, 'shares'), saves: metricValue(item, 'saves'),
@@ -132,9 +133,7 @@ function itemSummary(item) {
   };
 }
 
-// Score used to rank: engagement rate when views exist; otherwise raw interactions.
-function rankScore(item) { const er = engagementRateOf(item); if (er !== null) return er; const inter = interactionsOf(item); return inter === null ? null : inter / 1e6; }
-
+// Never order a single list by a mix of raw interactions and percentages.
 function analyzePlatform(items) {
   const n = items.length;
   const availability = Object.fromEntries(METRICS.map(m => [m, items.filter(i => metricAvailable(i, m)).length]));
@@ -142,7 +141,9 @@ function analyzePlatform(items) {
   const totals = Object.fromEntries(METRICS.map(m => [m, sumOf(m)]));
   const ratedItems = items.filter(i => engagementRateOf(i) !== null);
   const erValues = ratedItems.map(engagementRateOf);
-  const ranked = items.filter(i => rankScore(i) !== null).sort((a, b) => rankScore(b) - rankScore(a));
+  const rankingMetric = ratedItems.length ? 'engagementRate' : 'interactions';
+  const score = ratedItems.length ? engagementRateOf : interactionsOf;
+  const ranked = items.filter(i => score(i) !== null).sort((a, b) => score(b) - score(a));
   const topN = Math.min(5, Math.ceil(ranked.length / 2));
   const top = ranked.slice(0, topN).map(itemSummary);
   const bottom = ranked.length > topN ? ranked.slice(-Math.min(5, ranked.length - topN)).reverse().map(itemSummary) : [];
@@ -155,7 +156,7 @@ function analyzePlatform(items) {
   const hooks = groupStats(items, i => classifyHook(captionOf(i) || transcriptOf(i)));
   const durations = groupStats(items, i => durationBucket(i.details?.durationSeconds));
   const weekdays = groupStats(dated, i => weekdayNames[new Date(i.publishedAt).getUTCDay()]);
-  const hours = groupStats(dated, i => hourBucket(new Date(i.publishedAt).getUTCHours()));
+  const hours = groupStats(dated.filter(i => i.timeKnown !== false), i => hourBucket(new Date(i.publishedAt).getUTCHours()));
 
   // Recurring traits of the top quartile compared with the rest (data-backed only).
   const traits = [];
@@ -178,7 +179,7 @@ function analyzePlatform(items) {
   const gaps = [];
   const baselineER = medianOf(erValues);
   for (const group of [...categories.map(g => ({ ...g, kind: 'category' })), ...formats.map(g => ({ ...g, kind: 'format' })), ...hooks.map(g => ({ ...g, kind: 'hook' }))]) {
-    if (baselineER && group.medianEngagementRate !== null && group.count >= 2 && group.count <= Math.max(2, n * 0.2) && group.medianEngagementRate >= baselineER * 1.2 && group.key !== 'other' && group.key !== 'unknown' && group.key !== 'none') {
+    if (baselineER && group.medianEngagementRate !== null && group.erCount >= 2 && group.count <= Math.max(2, n * 0.2) && group.medianEngagementRate >= baselineER * 1.2 && group.key !== 'other' && group.key !== 'unknown' && group.key !== 'none') {
       gaps.push({ kind: group.kind, key: group.key, count: group.count, medianEngagementRate: group.medianEngagementRate, baselineEngagementRate: r2(baselineER) });
     }
   }
@@ -190,7 +191,7 @@ function analyzePlatform(items) {
   if (!items.some(i => transcriptOf(i))) notes.push('transcripts_unavailable');
 
   return {
-    sampleSize: n, availability, totals,
+    sampleSize: n, availability, totals, rankingMetric,
     engagementRate: { median: r2(medianOf(erValues)), p25: r2(quantile(erValues, 0.25)), p75: r2(quantile(erValues, 0.75)), basedOn: erValues.length },
     medianViews: r2(medianOf(items.map(i => metricValue(i, 'views')).filter(v => v !== null))),
     top, bottom, hashtags, categories, formats, hooks, durations, weekdays, hours, traits, gaps: gaps.slice(0, 8), notes,
@@ -203,7 +204,7 @@ function analyzePlatform(items) {
 // LinkedIn impression are different things), so analytics are computed per
 // platform and never summed into a single cross-platform metric.
 export function computeContentAnalytics(items) {
-  const byPlatform = {};
+  const byPlatform = Object.create(null);
   for (const item of items) { const p = item.platform || 'Other'; (byPlatform[p] ||= []).push(item); }
   const platforms = Object.keys(byPlatform).sort();
   return {
@@ -288,8 +289,8 @@ export function forecastPerformance(draft, history) {
   const viewsList = withViews.map(i => metricValue(i, 'views'));
   const erList = withER.map(engagementRateOf);
   const estimate = {
-    views: baseViews === null ? null : { low: Math.round(quantile(viewsList, 0.25) * vAdj), expected: Math.round(baseViews * vAdj), high: Math.round(quantile(viewsList, 0.75) * vAdj), baselineMedian: Math.round(baseViews) },
-    engagementRate: baseER === null ? null : { low: r2(quantile(erList, 0.25) * eAdj), expected: r2(baseER * eAdj), high: r2(quantile(erList, 0.75) * eAdj), baselineMedian: r2(baseER) }
+    views: withViews.length < 5 ? null : { low: Math.round(quantile(viewsList, 0.25) * vAdj), expected: Math.round(baseViews * vAdj), high: Math.round(quantile(viewsList, 0.75) * vAdj), baselineMedian: Math.round(baseViews) },
+    engagementRate: withER.length < 5 ? null : { low: r2(quantile(erList, 0.25) * eAdj), expected: r2(baseER * eAdj), high: r2(quantile(erList, 0.75) * eAdj), baselineMedian: r2(baseER) }
   };
   const n = platformHistory.length;
   const confidence = n >= 30 && usable.length >= 2 ? 'medium' : n >= 10 ? 'low' : 'very_low';

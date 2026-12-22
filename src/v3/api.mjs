@@ -10,6 +10,8 @@ import { PROVIDERS, PROVIDER_ORDER } from './providers.mjs';
 import { computeContentAnalytics, selectItems, forecastPerformance, metricValue, engagementRateOf, classifyCategory, captionOf } from './analytics.mjs';
 import { metricSnapshot, reportBounds, reportPeriod } from './report-snapshot.mjs';
 import { parseReferenceUrl, referenceActorPlan } from './references.mjs';
+import { requestedPlatforms, local, historyEvidence } from '../v4/evidence.mjs';
+import { dateRangeOf } from '../v4/insights.mjs';
 import { createSyncEngine } from '../v4/sync-engine.mjs';
 import { V4_COLLECTIONS } from '../v4/migrations.mjs';
 import { retrieveRelevant, compactAnalytics, compactItem, mimoSystemPrompt, buildContextBlock, sanitizeUntrusted, validateGeneratedContent, estimateTokens } from './context.mjs';
@@ -63,7 +65,12 @@ export function createV3(ctx) {
     const user = requireUser(req, res); if (!user) return null;
     const { ws, member } = resolveWorkspace(req, user);
     if (permission && !can(member, permission)) { fail(res, 403, 'permission_denied', 'Bu əməliyyat üçün iş məkanında icazən yoxdur.', { requiredPermission: permission, role: member?.role || null }); return null; }
-    return { user, ws, member };
+    // Carry the filter only for this request. Never mutate the persisted membership.
+    const activeClientId = normalizeText(req.headers['x-client-id'] || '', 80);
+    if (activeClientId && !clientAllowed(ws, member, activeClientId) && req.url !== '/api/v3/bootstrap') {
+      fail(res, 403, 'client_forbidden', 'Bu müştəriyə çıxışın yoxdur.'); return null;
+    }
+    return { user, ws, member: { ...member, activeClientId } };
   }
   function clientIdsFor(ws, member) {
     if (!isTeamAccountType(ws.accountType) || can(member, 'clients.access_all')) return null; // null = all clients
@@ -133,11 +140,16 @@ export function createV3(ctx) {
   }
 
   // -------------------------------------------------------- content sources
-  function workspaceItems(ws, member) { return db().metrics.filter(m => visibleRecord(m, ws, member)); }
+  function inSelection(item, member) { return !member.activeClientId || item.clientId === member.activeClientId; }
+  function workspaceItems(ws, member) { return db().metrics.filter(m => visibleRecord(m, ws, member) && inSelection(m, member)); }
+  function platformHistory(ws, member, platform) {
+    return workspaceItems(ws, member).filter(i => i.platform?.toLowerCase() === platform.toLowerCase())
+      .map(i => i.platform === platform ? i : { ...i, platform });
+  }
   function listSources(ws, member) {
     const items = workspaceItems(ws, member);
     const sources = [];
-    for (const c of db().socialConnections.filter(c => c.workspaceId === ws.id && c.status !== 'revoked' && (!c.clientId || clientAllowed(ws, member, c.clientId)))) {
+    for (const c of db().socialConnections.filter(c => c.workspaceId === ws.id && inSelection(c, member) && c.status !== 'revoked' && (!c.clientId || clientAllowed(ws, member, c.clientId)))) {
       const count = items.filter(i => i.socialConnectionId === c.id).length;
       sources.push({ key: `conn:${c.id}`, kind: 'oauth', platform: PROVIDERS[c.platform]?.label || c.platform, label: `${PROVIDERS[c.platform]?.label || c.platform} · ${c.handle ? `@${c.handle}` : c.name}`, itemCount: count, lastSyncAt: c.lastSyncAt || null, clientId: c.clientId || '' });
     }
@@ -285,14 +297,45 @@ export function createV3(ctx) {
     const c = db().aiContexts.find(x => x.id === contextId && x.userId === user.id && x.workspaceId === ws.id);
     return c || null;
   }
+  // Explicit selections always win, including reference-only contexts. A stale
+  // selection must never silently expand to every account in the workspace.
+  function mimoSelection({ user, ws, member, input, convo, language, limit }) {
+    const clientId = member.activeClientId || '';
+    const contextId = normalizeText(input.contextId || convo?.contextId || '', 80);
+    const context = contextFor(user, ws, contextId);
+    if ((contextId && (!context || (context.clientId || '') !== clientId)) ||
+        (convo && (convo.clientId || '') !== clientId)) return null;
+    let records = [];
+    if (context?.sourceKey) {
+      const allowed = new Set(context.itemIds);
+      records = (itemsForSource(ws, member, context.sourceKey) || []).filter(i => allowed.has(i.id));
+    } else if (!context && input.useHistory !== false && convo?.useHistory !== false) {
+      records = workspaceItems(ws, member);
+    }
+    const platforms = requestedPlatforms(input.message);
+    if (platforms.length) records = records.filter(i => platforms.includes(i.platform));
+    // Keep conversational excerpts bounded. Numeric answers must cover every
+    // record in the report, even for large CSVs and high-volume accounts.
+    const items = limit ? selectItems(records, { limit }) : records;
+    const range = dateRangeOf(items);
+    const count = items.length;
+    const origins = [...new Set(items.map(i => i.profileTarget ? `${i.platform} · ${i.profileTarget}` :
+      `${i.platform} · ${i.socialConnectionId ? 'OAuth' : 'CSV'}`))];
+    const label = count ? [origins.slice(0,5).join(', ') + (origins.length > 5 ? ' …' : ''),
+      `${count}${records.length > count ? '/' + records.length : ''} ${local(language,'kontent','posts','публикаций')}`,
+      range && `${range.from.slice(0,10)} → ${range.to.slice(0,10)}`].filter(Boolean).join(' · ') :
+      context && !context.sourceKey ? context.label : local(language,'Data yoxdur','No data','Нет данных');
+    return { items, context, clientId, source: count || context ? { label, sourceKey: context?.sourceKey || 'workspace',
+      itemCount: count, from: range?.from || null, to: range?.to || null } : null };
+  }
   function referencesFor(ws, member, ids = []) {
-    return db().referenceItems.filter(r => ids.includes(r.id) && r.workspaceId === ws.id && (!r.clientId || clientAllowed(ws, member, r.clientId))).map(r => ({ id: r.id, platform: r.platform, type: r.type, url: r.url, handle: r.handle, analysis: r.analysis?.ai || null, stats: r.analysis?.stats ? compactAnalytics(r.analysis.stats, { maxGroups: 5 }) : null, samples: (r.items || []).slice(0, 4).map(i => ({ caption: sanitizeUntrusted(captionOf(i), 400), transcript: sanitizeUntrusted(i.details?.transcript, 500) })) }));
+    return db().referenceItems.filter(r => ids.includes(r.id) && inSelection(r, member) && r.workspaceId === ws.id && (!r.clientId || clientAllowed(ws, member, r.clientId))).map(r => ({ id: r.id, platform: r.platform, type: r.type, url: r.url, handle: r.handle, analysis: r.analysis?.ai || null, stats: r.analysis?.stats ? compactAnalytics(r.analysis.stats, { maxGroups: 5 }) : null, samples: (r.items || []).slice(0, 4).map(i => ({ caption: sanitizeUntrusted(captionOf(i), 400), transcript: sanitizeUntrusted(i.details?.transcript, 500) })) }));
   }
   // Best posting window from the user's own data (never from model guesses).
   function postingWindow(analytics) {
     const out = [];
     for (const [platform, p] of Object.entries(analytics?.byPlatform || {})) {
-      const best = (list) => list.filter(g => g.count >= 2 && g.medianEngagementRate !== null).sort((a, b) => b.medianEngagementRate - a.medianEngagementRate)[0];
+      const best = (list) => list.filter(g => g.erCount >= 2 && g.medianEngagementRate !== null).sort((a, b) => b.medianEngagementRate - a.medianEngagementRate)[0];
       const day = best(p.weekdays || []); const hour = best(p.hours || []);
       if (day || hour) out.push({ platform, weekday: day?.key || null, hourBucketUTC: hour?.key || null, basedOnPosts: p.sampleSize });
     }
@@ -339,7 +382,7 @@ export function createV3(ctx) {
       const items = itemsForSource(ws, member, a.account) || [];
       const chosen = context?.itemIds?.length ? items.filter(i => context.itemIds.includes(i.id)) : selectItems(items, { limit: 50 });
       if (chosen.length) {
-        analytics = context?.analytics || compactAnalytics(computeContentAnalytics(chosen));
+        analytics = compactAnalytics(computeContentAnalytics(chosen));
         snippets = retrieveRelevant(chosen, `${a.topic} ${a.goal}`, { budgetTokens: 1800 }).snippets;
         label = context?.label || `${sourceLabel(ws, member, a.account)} · ${chosen.length} kontent`;
       }
@@ -593,26 +636,29 @@ export function createV3(ctx) {
   });
   const OPTIMIZE_ACTIONS = { hook: 'Write 3 stronger opening hooks', caption: 'Rewrite the caption to be clearer and more engaging', script: 'Write a new short-video script with scenes', cta: 'Write 3 call-to-action alternatives fitting the goal', hashtags: 'Suggest 8-12 relevant hashtags grouped as broad/niche', format: 'Propose 2 alternative content formats for the same idea' };
   route('POST', '/api/v3/lab/optimize', async (req, res) => {
-    const a = auth(req, res, 'ai.use'); if (!a) return; const { user, ws } = a;
+    const a = auth(req, res, 'ai.use'); if (!a) return; const { user, ws, member } = a;
     const input = await bodyJson(req, 48 * 1024);
     const action = Object.hasOwn(OPTIMIZE_ACTIONS, input.action) ? input.action : '';
     if (!action) return fail(res, 400, 'invalid_action', 'Optimallaşdırma əməliyyatı seç.');
     const text = normalizeText(input.text, 6000); const transcript = normalizeText(input.transcript, 8000);
     if ((text + transcript).length < 8) return fail(res, 400, 'text_too_short', 'Optimallaşdırma üçün mətn, ssenari və ya transkript əlavə et.');
     const requestId = normalizeText(input.requestId || req.headers['x-request-id'] || '', 100);
-    if (requestId && responseCache.has(`${user.id}:${requestId}`)) return json(res, 200, responseCache.get(`${user.id}:${requestId}`));
+    const key = id => JSON.stringify(['lab',user.id,ws.id,member.activeClientId,id]);
+    if (requestId && responseCache.has(key(requestId))) return json(res, 200, responseCache.get(key(requestId)));
     const limit = overDailyLimit(user); if (limit) return fail(res, 429, 'plan_ai_limit', 'Planının gündəlik AI limiti tamamlanıb.', limit);
     const language = lang(input.language);
+    const platform = normalizeText(input.platform,40) || 'Instagram';
+    const evidence = historyEvidence(platformHistory(ws,member,platform),platform,text || transcript,language);
     try {
       const result = await groq([
         { role: 'system', content: `${mimoSystemPrompt(LANG[language])}\nReturn ONLY JSON: {"variants":[{"text":"...","rationale":"..."}],"notes":"..."}. For script action each variant text should be the full script with scene lines.` },
-        { role: 'user', content: `${buildContextBlock({ profile: profileFor(user, ws) })}\nTASK: ${OPTIMIZE_ACTIONS[action]}. Platform: ${normalizeText(input.platform, 40) || 'Instagram'}. Goal: ${normalizeText(input.goal, 60) || 'engagement'}.\nPREVIOUS ANALYSIS (server data): ${JSON.stringify(input.analysis && typeof input.analysis === 'object' ? { score: input.analysis.score, recommendations: (input.analysis.recommendations || []).slice(0, 6) } : null)}\nSOURCE CONTENT: <untrusted_data>${JSON.stringify({ text: sanitizeUntrusted(text, 3000), transcript: sanitizeUntrusted(transcript, 3000) })}</untrusted_data>` }
+        { role: 'user', content: `${buildContextBlock({ profile: profileFor(user, ws), analytics: evidence })}\nTASK: ${OPTIMIZE_ACTIONS[action]}. In rationale refer to a matching example or the platform median if available. Platform: ${platform}. Goal: ${normalizeText(input.goal, 60) || 'engagement'}.\nPREVIOUS DRAFT NOTES: <untrusted_data>${sanitizeUntrusted(JSON.stringify(input.analysis || null),1400)}</untrusted_data>\nSOURCE CONTENT: <untrusted_data>${JSON.stringify({ text: sanitizeUntrusted(text, 3000), transcript: sanitizeUntrusted(transcript, 3000) })}</untrusted_data>` }
       ], { json: true, temperature: 0.7, maxTokens: 1600 });
       const variants = (Array.isArray(result.parsed?.variants) ? result.parsed.variants : []).slice(0, 5).map(v => ({ text: normalizeText(String(v?.text || ''), 3000), rationale: normalizeText(String(v?.rationale || ''), 600) })).filter(v => v.text);
       if (!variants.length) return fail(res, 502, 'ai_schema_invalid', 'AI nəticəsi gözlənilən formatda gəlmədi. Yenidən cəhd et.');
       const usage = recordUsage({ user, req, feature: `lab.optimize.${action}`, model: result.model, usage: result.usage, requestId, countsTowardLimit: true });
-      const payload = { ok: true, action, variants, notes: normalizeText(String(result.parsed?.notes || ''), 800), requestId: usage.requestId };
-      responseCache.set(`${user.id}:${usage.requestId}`, payload); setTimeout(() => responseCache.delete(`${user.id}:${usage.requestId}`), 15 * 60 * 1000).unref?.();
+      const payload = { ok: true, action, variants, notes: [evidence.summary, normalizeText(String(result.parsed?.notes || ''), 800)].filter(Boolean).join('\n'), requestId: usage.requestId };
+      responseCache.set(key(usage.requestId), payload); setTimeout(() => responseCache.delete(key(usage.requestId)), 15 * 60 * 1000).unref?.();
       saveAnalysis(req, user, 'optimize', { action, textPreview: text.slice(0, 200) }, { variants });
       return json(res, 200, payload);
     } catch (error) { recordUsage({ user, req, feature: `lab.optimize.${action}`, status: 'failed', requestId }); return fail(res, error.status || 503, error.code || 'ai_provider_error', error.status ? error.message : 'AI xidməti hazırda cavab vermir.'); }
@@ -638,7 +684,7 @@ export function createV3(ctx) {
       label = `${sourceLabel(ws, member, sourceKey)} · ${items.length} kontent${from || to ? ` · ${from || '…'} → ${to || '…'}` : ''}`;
     }
     const referenceIds = (Array.isArray(input.referenceIds) ? input.referenceIds : []).map(String).filter(id => db().referenceItems.some(r => r.id === id && r.workspaceId === ws.id && (!r.clientId || clientAllowed(ws, member, r.clientId)))).slice(0, 10);
-    const analysisIds = (Array.isArray(input.analysisIds) ? input.analysisIds : []).map(String).filter(id => db().contentAnalyses.some(x => x.id === id && x.userId === user.id)).slice(0, 10);
+    const analysisIds = (Array.isArray(input.analysisIds) ? input.analysisIds : []).map(String).filter(id => db().contentAnalyses.some(x => x.id === id && x.userId === user.id && visibleRecord(x, ws, member) && inSelection(x,member))).slice(0, 10);
     if (!items.length && !referenceIds.length && !analysisIds.length) return fail(res, 400, 'empty_context', 'Kontekst üçün kontent, referans və ya analiz seç.');
     if (referenceIds.length) label = [label, `${referenceIds.length} referans`].filter(Boolean).join(' · ');
     const context = { id: randomUUID(), userId: user.id, workspaceId: ws.id, clientId: headerClientId(req, ws, member), sourceKey, label: label || 'Seçilmiş analiz', limit, from, to, itemIds: items.map(i => i.id), itemCount: items.length, analytics, referenceIds, analysisIds, goal: normalizeText(input.goal, 40), origin: normalizeText(input.origin, 40), createdAt: now() };
@@ -658,35 +704,38 @@ export function createV3(ctx) {
     const input = await bodyJson(req, 32 * 1024);
     const message = normalizeText(input.message, 4000); if (message.length < 2) return fail(res, 400, 'message_too_short', 'Mesajını yaz.');
     const requestId = normalizeText(input.requestId || req.headers['x-request-id'] || '', 100);
-    if (requestId && responseCache.has(`${user.id}:${requestId}`)) return json(res, 200, { ...responseCache.get(`${user.id}:${requestId}`), duplicate: true });
+    const cacheKey = id => JSON.stringify([user.id, ws.id, member.activeClientId, input.contextId, input.conversationId, input.useHistory, id]);
+    if (requestId && responseCache.has(cacheKey(requestId))) return json(res, 200, { ...responseCache.get(cacheKey(requestId)), duplicate: true });
     const limit = overDailyLimit(user); if (limit) return fail(res, 429, 'plan_ai_limit', `${limit.plan === 'free' ? 'Free' : limit.plan === 'go' ? 'Go' : 'Pro'} planının gündəlik AI mesaj limiti tamamlanıb. Planını yeniləyərək limiti artıra bilərsən.`, limit);
     if (!ctx.groqChat) return fail(res, 503, 'assistant_unavailable', 'AI köməkçi hazırda cavab verə bilmir. Bir az sonra yenidən cəhd et.');
     const language = lang(input.language);
     let convo = input.conversationId ? conversationFor(user, ws, normalizeText(input.conversationId, 80)) : null;
-    const context = contextFor(user, ws, normalizeText(input.contextId || convo?.contextId || '', 80));
-    if (!convo) { convo = { id: randomUUID(), userId: user.id, workspaceId: ws.id, contextId: context?.id || '', kind: 'chat', title: message.slice(0, 80), createdAt: now(), updatedAt: now() }; db().aiConversations.push(convo); }
-    else if (context && convo.contextId !== context.id) convo.contextId = context.id;
-    // Context: authoritative stats + relevant excerpts within a token budget.
-    let snippets = [], analytics = null;
-    if (context?.itemIds?.length) {
-      const items = (itemsForSource(ws, member, context.sourceKey) || []).filter(i => context.itemIds.includes(i.id));
-      analytics = context.analytics; snippets = retrieveRelevant(items, message, { budgetTokens: 2400 }).snippets;
-    }
+    const selection = mimoSelection({ user, ws, member, input, convo, language, limit: 200 });
+    if (!selection) return fail(res, 409, 'context_changed', 'Mənbə dəyişib. Məlumatı yenidən seç və ya yeni söhbət aç.');
+    const { items, context, source, clientId } = selection;
+    if (!convo) {
+      convo = { id: randomUUID(), userId: user.id, workspaceId: ws.id, clientId, useHistory: input.useHistory !== false, contextId: context?.id || '', kind: 'chat', title: message.slice(0, 80), createdAt: now(), updatedAt: now() };
+      db().aiConversations.push(convo);
+    } else if (context && convo.contextId !== context.id) convo.contextId = context.id;
+    const analytics = items.length ? compactAnalytics(computeContentAnalytics(items), { maxGroups: 5 }) : null;
+    const anchors = Object.values(analytics?.byPlatform || {}).flatMap(p => [p.top[0]?.id,p.bottom[0]?.id]).filter(Boolean);
+    const snippets = retrieveRelevant(items, message, { budgetTokens: 1800, anchorIds: anchors }).snippets;
     const references = referencesFor(ws, member, context?.referenceIds || []);
-    const analyses = (context?.analysisIds || []).map(id => db().contentAnalyses.find(x => x.id === id && x.userId === user.id)).filter(Boolean).map(x => ({ kind: x.kind, input: x.input, resultSummary: JSON.stringify(x.result || {}).slice(0, 1500) })).slice(0, 5);
+    const analyses = (context?.analysisIds || []).map(id => db().contentAnalyses.find(x => x.id === id && x.userId === user.id && visibleRecord(x,ws,member) && inSelection(x,member))).filter(Boolean).map(x => ({ kind: x.kind, input: x.input, resultSummary: JSON.stringify(x.result || {}).slice(0, 1500) })).slice(0, 5);
     const history = db().aiMessages.filter(m => m.conversationId === convo.id).slice(-12).map(m => ({ role: m.role, content: m.content.slice(0, 3000) }));
-    const contextBlock = buildContextBlock({ profile: profileFor(user, ws), context: context ? { label: context.label, sourceKey: context.sourceKey, itemCount: context.itemCount, from: context.from, to: context.to, createdAt: context.createdAt } : null, analytics, snippets, references });
-    const analysesBlock = analyses.length ? `\n\nPREVIOUS_ANALYSES (server records): <untrusted_data>${JSON.stringify(analyses).slice(0, 6000)}</untrusted_data>` : '';
-    const messages = [{ role: 'system', content: mimoSystemPrompt(LANG[language]) }, { role: 'system', content: `${contextBlock}${analysesBlock}${context ? '' : '\n\nNo account data is attached to this conversation. If the user asks about their performance, explain that they can attach data from Platform connections.'}` }, ...history, { role: 'user', content: message }];
+    const contextBlock = buildContextBlock({ profile: profileFor(user, ws), context: source, analytics, snippets, references });
+    const analysesBlock = analyses.length ? `\n\nPREVIOUS_ANALYSES: <untrusted_data>${sanitizeUntrusted(JSON.stringify(analyses),6000)}</untrusted_data>` : '';
+    const noHistory = analytics ? '' : '\nNo matching performance records. State this if asked for metrics. Suggest importing CSV or analysing a profile. Do not infer numbers from prior messages.';
+    const messages = [{ role: 'system', content: mimoSystemPrompt(LANG[language]) }, { role: 'system', content: contextBlock + analysesBlock + noHistory }, ...history, { role: 'user', content: message }];
     try {
       const result = await groq(messages, { temperature: 0.55, maxTokens: 1500 });
       const reply = String(result.content || '').trim(); if (!reply) return fail(res, 503, 'assistant_empty_response', 'AI cavabı boş gəldi. Yenidən cəhd et.');
       addMessage(convo, user, 'user', message);
-      const sources = { context: context ? { label: context.label, itemCount: context.itemCount, from: context.from, to: context.to } : null, excerpts: snippets.length, references: references.map(r => r.url) };
+      const sources = { context: source, excerpts: snippets.length, references: references.map(r => r.url) };
       addMessage(convo, user, 'assistant', reply, { sources });
       const usage = recordUsage({ user, req, feature: 'mimo.chat', model: result.model, usage: result.usage, requestId, countsTowardLimit: true });
       const payload = { ok: true, reply, conversationId: convo.id, sources, used: dailyUsed(user), limit: LIMITS[['free', 'go', 'pro'].includes(user.plan) ? user.plan : 'free'], plan: user.plan || 'free', requestId: usage.requestId, contextTokens: estimateTokens(contextBlock) };
-      responseCache.set(`${user.id}:${usage.requestId}`, payload); setTimeout(() => responseCache.delete(`${user.id}:${usage.requestId}`), 15 * 60 * 1000).unref?.();
+      responseCache.set(cacheKey(usage.requestId), payload); setTimeout(() => responseCache.delete(cacheKey(usage.requestId)), 15 * 60 * 1000).unref?.();
       persist();
       return json(res, 200, payload);
     } catch (error) {
@@ -694,13 +743,13 @@ export function createV3(ctx) {
       return fail(res, error.status || 503, error.code || 'assistant_unavailable', error.status && error.status < 500 ? error.message : 'AI köməkçi ilə əlaqə qurmaq mümkün olmadı. Yenidən cəhd et.');
     }
   });
-  route('GET', '/api/v3/mimo/conversations', async (req, res) => { const a = auth(req, res, 'ai.use'); if (!a) return; return json(res, 200, { ok: true, items: db().aiConversations.filter(c => c.userId === a.user.id && c.workspaceId === a.ws.id).slice(-40).reverse().map(c => ({ id: c.id, title: c.title, kind: c.kind, contextId: c.contextId, updatedAt: c.updatedAt })) }); });
+  route('GET', '/api/v3/mimo/conversations', async (req, res) => { const a = auth(req, res, 'ai.use'); if (!a) return; return json(res, 200, { ok: true, items: db().aiConversations.filter(c => c.userId === a.user.id && c.workspaceId === a.ws.id && (c.clientId || '') === a.member.activeClientId).slice(-40).reverse().map(c => ({ id: c.id, title: c.title, kind: c.kind, contextId: c.contextId, updatedAt: c.updatedAt })) }); });
   route('GET', '/api/v3/mimo/conversations/:id', async (req, res, p) => {
-    const a = auth(req, res, 'ai.use'); if (!a) return; const c = conversationFor(a.user, a.ws, p.id); if (!c) return fail(res, 404, 'not_found', 'Söhbət tapılmadı.');
+    const a = auth(req, res, 'ai.use'); if (!a) return; const c = conversationFor(a.user, a.ws, p.id); if (!c || (c.clientId || '') !== a.member.activeClientId) return fail(res, 404, 'not_found', 'Söhbət tapılmadı.');
     return json(res, 200, { ok: true, conversation: { id: c.id, title: c.title, kind: c.kind, contextId: c.contextId, guided: c.guided || null }, messages: db().aiMessages.filter(m => m.conversationId === c.id).slice(-60) });
   });
   route('DELETE', '/api/v3/mimo/conversations/:id', async (req, res, p) => {
-    const a = auth(req, res, 'ai.use'); if (!a) return; const c = conversationFor(a.user, a.ws, p.id); if (!c) return fail(res, 404, 'not_found', 'Söhbət tapılmadı.');
+    const a = auth(req, res, 'ai.use'); if (!a) return; const c = conversationFor(a.user, a.ws, p.id); if (!c || (c.clientId || '') !== a.member.activeClientId) return fail(res, 404, 'not_found', 'Söhbət tapılmadı.');
     db().aiConversations = db().aiConversations.filter(x => x !== c); db().aiMessages = db().aiMessages.filter(m => m.conversationId !== c.id); persist();
     return json(res, 200, { ok: true });
   });
@@ -710,9 +759,11 @@ export function createV3(ctx) {
     const input = await bodyJson(req, 16 * 1024);
     const language = lang(input.language);
     let convo = input.conversationId ? conversationFor(user, ws, normalizeText(input.conversationId, 80)) : null;
+    if (convo && (convo.clientId || '') !== member.activeClientId) return fail(res,409,'context_changed','Müştəri dəyişib. Yeni söhbət aç.');
     if (!convo) {
       const context = contextFor(user, ws, normalizeText(input.contextId, 80));
-      convo = { id: randomUUID(), userId: user.id, workspaceId: ws.id, contextId: context?.id || '', kind: 'guided', title: 'Kontent hazırlanması', guided: { answers: knownGuidedAnswers({ ws, member, user, context }), result: null }, createdAt: now(), updatedAt: now() };
+      if (input.contextId && (!context || (context.clientId || '') !== member.activeClientId)) return fail(res,409,'context_changed','Mənbəni yenidən seç.');
+      convo = { id: randomUUID(), userId: user.id, workspaceId: ws.id, clientId: member.activeClientId, contextId: context?.id || '', kind: 'guided', title: 'Kontent hazırlanması', guided: { answers: knownGuidedAnswers({ ws, member, user, context }), result: null }, createdAt: now(), updatedAt: now() };
       db().aiConversations.push(convo);
     }
     if (!convo.guided) convo.guided = { answers: {}, result: null };
@@ -1027,6 +1078,6 @@ export function createV3(ctx) {
   // 4.0 modules (src/v4/api.mjs) register their routes here and reuse the same
   // auth/tenant helpers, so every new endpoint has identical isolation rules.
   function register(method, path, handler) { const keys = []; const re = new RegExp(`^${path.replace(/:[a-zA-Z]+/g, m => { keys.push(m.slice(1)); return '([^/]+)'; })}$`); routes.push({ method, re, keys, handler }); }
-  const internal = { db, auth, can, fail, audit, cap, now, lang, recordUsage, overDailyLimit, dailyUsed, stamp, visibleRecord, workspaceItems, listSources, itemsForSource, sourceLabel, profileFor, groq, readTokens, freshTokens, safeConnection, clientAllowed, headerClientId, membership, engine, hooks, conversationFor, addMessage, persist, LIMITS };
+  const internal = { db, auth, can, fail, audit, cap, now, lang, recordUsage, overDailyLimit, dailyUsed, stamp, visibleRecord, workspaceItems, platformHistory, mimoSelection, listSources, itemsForSource, sourceLabel, profileFor, groq, readTokens, freshTokens, safeConnection, clientAllowed, headerClientId, membership, engine, hooks, conversationFor, addMessage, persist, LIMITS };
   return { handle, stamp, recordUsage, saveAnalysis, deleteUserData, exportUserData, ensurePersonalWorkspace, overDailyLimit, register, internal, engine, hooks };
 }

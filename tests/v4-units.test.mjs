@@ -93,8 +93,12 @@ test('insights: sufficiency levels, honest insufficient states, per-platform com
 });
 
 test('insights: fingerprint changes with data; follower growth ignores missing counts', () => {
-  const a = fingerprint({ items: [item(1)] }), b = fingerprint({ items: [item(1), item(2)] });
-  assert.notEqual(a, b); assert.equal(a, fingerprint({ items: [item(1)] }));
+  const first = item(1);
+  const a = fingerprint({ items: [first] }), b = fingerprint({ items: [first, item(2)] });
+  assert.notEqual(a, b); assert.equal(a, fingerprint({ items: [{ ...first }] }));
+  for (const change of [{comments:999}, {saves:99}, {shares:100}, {publishedAt:'2026-01-02'}, {title:'Changed'}, {interactions:42}]) {
+    assert.notEqual(a, fingerprint({items:[{...first,...change}]}));
+  }
   const g = followerGrowth([{ connectionId: 'c', platform: 'youtube', capturedAt: new Date(Date.now() - 5 * 86400000).toISOString(), followers: 100 }, { connectionId: 'c', platform: 'youtube', capturedAt: new Date().toISOString(), followers: 130 }, { connectionId: 'd', platform: 'tiktok', capturedAt: new Date().toISOString(), followers: null }]);
   assert.equal(g.length, 1); assert.equal(g[0].change, 30);
 });

@@ -632,20 +632,21 @@
     const data = state.metricOverview;
     $('#kpi-posts').textContent = data ? formatNumber(data.count) : '—';
     $('#kpi-count').textContent = formatNumber(state.ideas.length);
-    $('#kpi-engagement').textContent = data?.views ? formatPercent(data.interactions / data.views * 100) : '—';
-    const platformRate = entry => entry.views ? entry.interactions / entry.views : 0;
-    const groups = [...(data?.platforms || [])].sort((a,b) => platformRate(b) - platformRate(a));
-    $('#kpi-platform').textContent = groups[0]?.platform || '—';
+    const groups = [...(data?.platforms || [])].sort((a,b) => b.erCount - a.erCount || b.posts - a.posts);
+    const main = groups[0];
+    $('#kpi-engagement').textContent = main?.medianEngagementRate != null ? formatPercent(main.medianEngagementRate) : '—';
+    $('#kpi-engagement').nextElementSibling.textContent = main ? `${main.platform} · ${main.erCount}/${main.posts}` : '—';
+    $('#kpi-platform').textContent = main?.platform || '—';
     $('#overview-empty').classList.toggle('hidden', !data || data.count > 0);
     const breakdown = $('#overview-platforms');
     breakdown.replaceChildren();
     for (const group of groups) {
-      const rate = platformRate(group) * 100;
+      const rate = group.medianEngagementRate;
       const row = makeElement('div', 'platform-stat-row');
       const bar = makeElement('div', 'progress'), fill = document.createElement('i');
-      fill.style.width = `${Math.max(1, Math.min(100, rate * 10))}%`;
+      fill.style.width = `${Math.min(100, (rate ?? 0) * 10)}%`;
       bar.append(fill);
-      row.append(dataElement('span', '', group.platform), bar, makeElement('b', '', group.views ? formatPercent(rate) : '—'));
+      row.append(dataElement('span', '', group.platform), bar, makeElement('b', '', rate != null ? formatPercent(rate) : '—'));
       breakdown.append(row);
     }
   }
@@ -968,7 +969,7 @@
     if(field.length||row.length){row.push(field.replace(/\r$/,''));if(row.some(x=>x.trim()))rows.push(row);} if(rows.length<2)throw new Error('CSV faylında başlıq və ən azı bir məlumat sətri olmalıdır.');
     const headers=rows[0].map(x=>x.trim().toLowerCase().replace(/[\s-]+/g,'_'));
     const index=(names)=>headers.findIndex(h=>names.includes(h));
-    const ix={date:index(['date','published_at','publish_date','created_time','timestamp']),platform:index(['platform','network','social_network']),title:index(['title','caption','post','post_title','post_name']),views:index(['views','view_count','video_views','plays','impressions']),likes:index(['likes','like_count']),interactions:index(['interactions','total_interactions','engagements','total_engagements']),er:index(['er','engagement_rate','engagement_rate_percent']),comments:index(['comments','comment_count']),shares:index(['shares','share_count']),saves:index(['saves','saved','save_count'])};
+    const ix={format:index(['format','type','post_type','media_type','content_type']),duration:index(['duration','duration_seconds','video_duration','duration_sec']),date:index(['date','published_at','publish_date','created_time','timestamp']),platform:index(['platform','network','social_network']),title:index(['title','caption','post','post_title','post_name']),views:index(['views','view_count','video_views','plays','impressions']),likes:index(['likes','like_count']),interactions:index(['interactions','total_interactions','engagements','total_engagements']),er:index(['er','engagement_rate','engagement_rate_percent']),comments:index(['comments','comment_count']),shares:index(['shares','share_count']),saves:index(['saves','saved','save_count'])};
     for(const key of ['date','platform','views'])if(ix[key]<0)throw new Error(`CSV-də “${key}” sütunu tapılmadı. Gözlənən sütunlar: date, platform, post, views və likes və ya interactions.`);
     if(ix.likes<0&&ix.interactions<0)throw new Error('CSV-də “likes” və ya “interactions” sütunu olmalıdır. Ümumi qarşılıqlı əlaqə göstəricisi olan CSV dəstəklənir.');
     if (quoted) throw new Error('CSV faylında bağlanmamış dırnaq var.');
@@ -983,6 +984,13 @@
         continue;
       }
       const item = { publishedAt: parsedDate.toISOString(), platform: String(cells[ix.platform] || 'Other').trim().slice(0, 40) || 'Other', title: String(cells[ix.title] || '').trim().slice(0, 300) };
+      item.timeKnown = !plainDate;
+      if (ix.format >= 0) item.format = String(cells[ix.format] || '').trim().slice(0,60);
+      const seconds = cells[ix.duration]?.trim();
+      if (seconds) {
+        item.durationSeconds = Number(seconds);
+        if (!Number.isFinite(item.durationSeconds) || item.durationSeconds < 0 || item.durationSeconds > 86400) { rejected++; continue; }
+      }
       let valid = true;
       for (const key of ['views', 'likes', 'comments', 'shares', 'saves', 'interactions', 'er']) {
         const raw = String(cells[ix[key]] ?? '').trim();
@@ -1010,8 +1018,10 @@
     const data = state.reportSnapshot;
     const best = data?.best;
     $('#report-posts').textContent = data ? formatNumber(data.count) : '—';
-    $('#report-views').textContent = data ? formatNumber(data.views) : '—';
-    $('#report-rate').textContent = data?.views ? formatPercent(data.interactions / data.views * 100) : '—';
+    const group = data?.platforms.length === 1 ? data.platforms[0] : null;
+    const er = group?.medianEngagementRate != null ? formatPercent(group.medianEngagementRate) : '—';
+    $('#report-views').textContent = group?.viewsAvailable ? formatNumber(group.views) : '—';
+    $('#report-rate').textContent = er;
     $('#report-best').textContent = best ? (best.title || best.platform || '—').slice(0, 28) : '—';
     const list = $('#report-rows'), chart = $('#report-chart'), insights = $('#report-insights');
     list.replaceChildren();
@@ -1029,10 +1039,15 @@
     }
     for (const item of data.items) {
       const row = makeElement('tr');
-      const rate = item.views ? formatPercent(item.interactions / item.views * 100) : '—';
+      const rate = item.engagementRate != null ? formatPercent(item.engagementRate) : '—';
       row.append(makeElement('td', '', safeDate(item.publishedAt)), dataElement('td', '', item.platform), dataElement('td', '', item.title || '—'),
-        makeElement('td', '', formatNumber(item.views)), makeElement('td', '', formatNumber(item.interactions)), makeElement('td', '', rate));
+        makeElement('td', '', item.views == null ? '—' : formatNumber(item.views)), makeElement('td', '', item.interactions == null ? '—' : formatNumber(item.interactions)), makeElement('td', '', rate));
       list.append(row);
+    }
+    if (!group) {
+      insights.append(dataElement('p', '', L('Baxışları və median ER-i görmək üçün yuxarıdan bir platforma seç.', 'Select one platform above to see views and median ER.', 'Выбери одну платформу, чтобы увидеть просмотры и медиану ER.')));
+      for (const g of data.platforms) insights.append(dataElement('p', '', `${g.platform} · ${g.posts} · Median ER ${g.medianEngagementRate == null ? '—' : formatPercent(g.medianEngagementRate)}`));
+      return;
     }
     const buckets = data.buckets.slice(-16);
     const max = Math.max(1, ...buckets.map(item => item.views));
@@ -1049,11 +1064,7 @@
       bars.append(column);
     }
     chart.append(bars, dataElement('p', 'chart-footnote', L('Tarixlər UTC ilə göstərilir.', 'Dates are shown in UTC.', 'Даты указаны в UTC.')));
-    const er = data.views ? formatPercent(data.interactions / data.views * 100) : '—';
-    insights.append(dataElement('p', '', L(
-      `${data.count} paylaşım · Ümumi qarşılıqlı əlaqə faizi ${er}`,
-      `${data.count} posts · Overall engagement rate ${er}`,
-      `Публикаций: ${data.count} · Общая вовлечённость ${er}`)));
+    insights.append(dataElement('p','',`${group.platform} · Median ER ${er} (${group.erCount}/${data.count})`));
     if (data.count < 10) insights.append(dataElement('p', 'quiet-note', L('Nəticələr kiçik nümunə səbəbindən qeyri-sabit ola bilər.', 'Results may vary with a small sample.', 'Результат может быть нестабильным при малой выборке.')));
   }
   function selectedPeriodButton(button) { setReportFilters({ period: button.dataset.period, from: '', to: '' }); }
@@ -1070,8 +1081,8 @@
       const { items } = await api(`/api/v3/metrics/snapshot?${query}`);
       if (state.user?.id !== account) return;
       if (!items.length) return toast('İxrac üçün real məlumat yoxdur.');
-      const lines = ['date,platform,title,views,likes,comments,shares,saves,interactions,engagement_rate'];
-      for (const m of items) lines.push([m.publishedAt,m.platform,m.title,m.views,m.likes,m.comments,m.shares,m.saves,m.interactions,m.views?m.interactions/m.views*100:''].map(csvEscape).join(','));
+      const lines = ['date,platform,title,views,likes,comments,shares,saves,interactions,engagement_rate,format,duration_seconds'];
+      for (const m of items) lines.push([m.timeKnown === false ? m.publishedAt.slice(0,10) : m.publishedAt,m.platform,m.title,m.views,m.likes,m.comments,m.shares,m.saves,m.interactions,m.engagementRate,m.format,m.durationSeconds].map(csvEscape).join(','));
       const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob); link.download = `signal-studio-${period}-report.csv`; link.click();
@@ -1235,7 +1246,7 @@
     const run = ++profileRecRun; const root = $('#profile-next'); if (!source?.startsWith('public:') || !root) return;
     root.hidden = false; root.replaceChildren(makeElement('h2','','Mimo · Növbəti kontentin'), makeElement('p','quiet-note','Profilin paylaşımları analiz olunur…'));
     try {
-      const current = await api(`/api/v3/recommendations/next?source=${encodeURIComponent(source)}`);
+      const current = await api(`/api/v3/recommendations/next?source=${encodeURIComponent(source)}&language=${window.SignalI18n?.getLanguage?.()||'az'}`);
       if (run !== profileRecRun) return;
       if (current.dataStatus !== 'ok') { root.replaceChildren(makeElement('h2','','Mimo · Növbəti kontentin'),makeElement('p','','Fərdi tövsiyə üçün ən azı 3 açıq paylaşım lazımdır. Daha çox kontent gətir.')); return; }
       const result = current.fresh && !refresh ? current : await api('/api/v3/recommendations/next',{method:'POST',body:JSON.stringify({source,refresh,language:window.SignalI18n?.getLanguage?.()||'az'})});
@@ -1345,12 +1356,13 @@
     const pending = appendChatMessage('assistant', 'Cavab hazırlanır…', list); pending?.classList.add('is-pending');
     try {
       const requestId = (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`);
-      const payload = JSON.stringify({ message: clean, conversationId: state.mimoConversationId || undefined, contextId: state.mimoContextId || undefined, requestId, language: window.SignalI18n?.getLanguage?.() || 'az' });
+      const payload = JSON.stringify({ useHistory: state.mimoUseHistory !== false, message: clean, conversationId: state.mimoConversationId || undefined, contextId: state.mimoContextId || undefined, requestId, language: window.SignalI18n?.getLanguage?.() || 'az' });
       // 4.0: Mimo first checks whether the message is an agent task (plan, report,
       // top/weak posts, script…). Tools that change data come back as a preview to confirm.
       let agent = null;
-      try { agent = await api('/api/v3/mimo/agent', { method: 'POST', body: JSON.stringify({ message: clean, conversationId: state.mimoConversationId || undefined, contextId: state.mimoContextId || undefined, language: window.SignalI18n?.getLanguage?.() || 'az' }) }); }
+      try { agent = await api('/api/v3/mimo/agent', { method: 'POST', body: payload }); }
       catch (error) { if (error.status && error.status !== 404) throw error; agent = null; }
+      if (!pending.isConnected) return;
       if (agent?.kind === 'tool') {
         window.signalMeasure?.('mimo_use');
         state.mimoConversationId = agent.conversationId || state.mimoConversationId;
@@ -1364,13 +1376,14 @@
       try { result = await api('/api/v3/mimo/chat', { method: 'POST', body: payload }); }
       catch (error) { if (error.status) throw error; result = await api('/api/v3/mimo/chat', { method: 'POST', body: payload }); }
       window.signalMeasure?.("mimo_use");
+      if (!pending.isConnected) return;
       state.mimoConversationId = result.conversationId || state.mimoConversationId;
       const answer = String(result.reply || '').trim() || 'Bu suala cavab hazırlamaq mümkün olmadı.';
       pending?.remove(); const answerNode = appendChatMessage('assistant', answer, list); state.chatHistory.push({ role: 'assistant', content: answer });
       if (result.sources?.context && answerNode) { const src = makeElement('small', 'assistant-source', `Mənbə: ${result.sources.context.label}`); answerNode.querySelector('div')?.append(src); }
       if (state.chatHistory.length > 16) state.chatHistory = state.chatHistory.slice(-16);
       const usage = $('#assistant-usage'); if (usage) usage.textContent = `Bu gün: ${result.used || 0} / ${result.limit || CHAT_LIMITS[state.user?.plan || 'free']}`;
-    } catch (error) { pending?.remove(); appendChatMessage('assistant', error.message || 'Süni intellekt cavab verə bilmədi. Bir daha cəhd et.', list); }
+    } catch (error) { if (!pending.isConnected) return; pending?.remove(); appendChatMessage('assistant', error.message || 'Süni intellekt cavab verə bilmədi. Bir daha cəhd et.', list); }
     finally { send.disabled = false; input.disabled = false; send.removeAttribute('aria-busy'); input.focus(); }
   }
   function mountFloatingAssistant() {

@@ -7,6 +7,7 @@
 export const TOOLS = Object.freeze({
   list_accounts: { id: 'list_accounts', writes: false, ai: false },
   compare_platforms: { id: 'compare_platforms', writes: false, ai: false },
+  performance: { id: 'performance', writes: false, ai: false },
   top_content: { id: 'top_content', writes: false, ai: false },
   weak_content: { id: 'weak_content', writes: false, ai: false },
   build_report: { id: 'build_report', writes: false, ai: false },
@@ -36,9 +37,26 @@ const RULES = [
 ];
 
 export function detectIntent(message) {
-  const text = String(message || '').toLocaleLowerCase('az-AZ');
+  const text = String(message || '').trim().toLowerCase().replaceAll('i\u0307','i');
+  const plain = text.replaceAll('ə','e').replaceAll('ı','i').replaceAll('ş','s').replaceAll('ç','c').replaceAll('ğ','g').replaceAll('ü','u').replaceAll('ö','o');
+  const options = { period: /30\s*(gun|day|дн)|ayliq/.test(plain) ? 'month' : PERIOD(text) };
+  if (/hesabat|report|отч[её]т/.test(plain)) return { tool:'build_report', options };
+  if (/heftelik (kontent )?plan|ayliq (kontent )?plan/.test(plain)) return { tool:'content_plan', options };
+  const question = /hansi|ne vaxt|ne zaman|en yaxsi|en ugurlu|muqayise|analiz et|best|which|when|compare|лучш|како|когда|сравн/.test(plain);
+  if (question && !/hazirla|yaz|generate|write|создай/.test(plain)) {
+    const dimension = /hook|giris|начал|хук/.test(plain) ? 'hooks' :
+      /ne vaxt|saat|vaxt|gunu|when|time|когда|время/.test(plain) ? 'time' :
+      /format|формат|karusel|carousel/.test(plain) ? 'formats' :
+      /movzu|topic|тем[аыу]/.test(plain) ? 'categories' : '';
+    if (dimension) return { tool:'performance', options:{...options,dimension} };
+  }
+  if (/ortaq xususiyyet|mumkun sebeb|common traits|what do.*have in common/.test(plain)) return null;
+  if (/en cox|most (view|like|comment|save|share)|больше всего/.test(plain)) return {tool:'top_content', options};
+  if (/en ugurlu|en yaxsi|top (post|video)/.test(plain) && !/niye|nece|ortaq|sebeb/.test(plain)) return {tool:'top_content',options};
+  if (/en zeif|en az (baxis|beyen|serh)/.test(plain)) return {tool:'weak_content',options};
+  if (/statistik|performans|hesabimi analiz|profilimi analiz|ne paylasim|ne paylasaq|what (should|can) i post|my performance|статистик|что опубликовать/.test(plain) && !/plan|yaz|write|создай/.test(plain)) return {tool:'performance',options};
   // Questions about *why* or *how* stay conversational (handled by /mimo/chat).
   if (/^(niyə|necə|why|how|почему|как)(?=$|[\s,?!])/iu.test(text) && !/(plan|ssenari|script|caption|hesabat|report)/iu.test(text)) return null;
-  for (const [re, tool] of RULES) if (has(text, re)) return { tool, options: { period: PERIOD(text) } };
+  for (const [re, tool] of RULES) if (has(text, re)) return { tool, options };
   return null;
 }
