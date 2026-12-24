@@ -1,3 +1,4 @@
+import {signalRpc} from './mcp.mjs';
 import {studioPlus} from './studio-plus.mjs';
 import {preservesFacts} from './ai/facts.mjs';
 import { translated } from './locales.mjs';
@@ -2095,6 +2096,18 @@ export const server = http.createServer({ requestTimeout: 120000, headersTimeout
   try {
     const host = req.headers.host || `localhost:${PORT}`;
     const url = new URL(req.url || '/', `http://${host}`);
+    if (url.pathname === '/mcp' && process.env.SIGNAL_PUBLIC_MCP === '1') {
+      if (req.method !== 'POST') return json(res,405,{}, {Allow:'POST'});
+      if (req.headers.origin && req.headers.origin !== 'https://' + host) return json(res,403,{});
+      if (rateLimited(req,'mcp',90,60000)) return json(res,429,{});
+      if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) return json(res,415,{});
+      let request;
+      try { request = await bodyJson(req,150000); }
+      catch (e) { return json(res,e.status || 400,{jsonrpc:'2.0',id:null,error:{code:-32700,message:'Parse error'}}); }
+      const reply = signalRpc(request);
+      if (!reply) { res.writeHead(202); return res.end(); }
+      return json(res,200,reply);
+    }
     if (url.pathname === '/api/health/live') return json(res, 200, {ok:true});
     if (url.pathname === '/api/health/ready') return json(res, shuttingDown ? 503 : 200, {ok:!shuttingDown});
     if (url.pathname.startsWith('/api/')) {
