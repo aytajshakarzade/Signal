@@ -1,4 +1,4 @@
-import {signalRpc} from './mcp.mjs';
+import {connector} from './oauth.mjs';
 import {studioPlus} from './studio-plus.mjs';
 import {preservesFacts} from './ai/facts.mjs';
 import { translated } from './locales.mjs';
@@ -493,7 +493,9 @@ async function handleVideoApi(req, res, url) {
   } finally { rmSync(workDir, { recursive: true, force: true }); }
 }
 
+const delegatedRequests = new WeakMap();
 function getSessionUser(req) {
+  if (delegatedRequests.has(req)) return delegatedRequests.get(req);
   const token = readCookies(req)[SESSION_COOKIE];
   if (!token) return null;
   const hash = sessionHash(token);
@@ -922,28 +924,28 @@ function takePreviewBudget(max) {
   trialCalls++; return true;
 }
 
-async function handleSocialScrape(req, res) {
+async function handleSocialScrape(req, res, suppliedInput, respond = json) {
   const auth = v3.internal.auth(req, res, 'content.create'); if (!auth) return;
   const { user, ws, member } = auth;
   const isFree = !['go','pro'].includes(user.plan);
-  if (!APIFY_API_TOKEN) return json(res, 503, { ok: false, code: 'apify_not_configured', message: 'Açıq profil mənbəyi hazırda konfiqurasiya edilməyib.' });
-  const input = await bodyJson(req, 24 * 1024);
+  if (!APIFY_API_TOKEN) return respond(res, 503, { ok: false, code: 'apify_not_configured', message: 'Açıq profil mənbəyi hazırda konfiqurasiya edilməyib.' });
+  const input = suppliedInput ?? await bodyJson(req, 24 * 1024);
   const platform = normalizeText(input.platform, 30).toLowerCase();
-  if (!Object.hasOwn(APIFY_ACTORS, platform)) return json(res, 400, { ok: false, code: 'invalid_platform', message: 'Dəstəklənən platformanı seç: Instagram, Facebook, TikTok, YouTube və ya LinkedIn.' });
+  if (!Object.hasOwn(APIFY_ACTORS, platform)) return respond(res, 400, { ok: false, code: 'invalid_platform', message: 'Dəstəklənən platformanı seç: Instagram, Facebook, TikTok, YouTube və ya LinkedIn.' });
   const limit = Math.max(1, Math.min(isFree ? 5 : 25, Math.round(Number(input.limit) || 10)));
   let target;
   try { target = parsePublicTarget(platform, input.target); }
-  catch (error) { return json(res, error.status || 400, { ok: false, code: error.code || 'invalid_target', message: error.message }); }
+  catch (error) { return respond(res, error.status || 400, { ok: false, code: error.code || 'invalid_target', message: error.message }); }
   // Accept only profile paths (not a post or a search URL). Strip tracking parameters.
   if (target.startsWith('http')) {
     const u = new URL(target); const parts = u.pathname.split('/').filter(Boolean);
     const valid = platform === 'youtube' ? ((parts.length === 1 && parts[0].startsWith('@')) || (parts.length === 2 && ['channel','c','user'].includes(parts[0]))) : parts.length === 1 && !['reel','reels','p','posts','watch','shorts','groups','share','video','videos'].includes(parts[0].toLowerCase());
-    if (!valid || u.username || u.password || u.port) return json(res, 400, {ok:false,code:'invalid_profile',message:'Paylaşım deyil, açıq profil və ya kanal linkini daxil et.'});
+    if (!valid || u.username || u.password || u.port) return respond(res, 400, {ok:false,code:'invalid_profile',message:'Paylaşım deyil, açıq profil və ya kanal linkini daxil et.'});
     if (platform === 'instagram' || platform === 'tiktok') target = parts[0].replace(/^@/, '').toLowerCase();
     else if (platform === 'youtube' && parts[0].startsWith('@')) target = parts[0].slice(1);
     else { u.search = ''; u.hash = ''; u.pathname = `/${parts.join('/')}`; target = u.toString(); }
   }
-  if (['instagram','tiktok'].includes(platform) && !/^[\w.]{1,30}$/.test(target)) return json(res,400,{ok:false,code:'invalid_profile',message:'İstifadəçi adı düzgün deyil.'});
+  if (['instagram','tiktok'].includes(platform) && !/^[\w.]{1,30}$/.test(target)) return respond(res,400,{ok:false,code:'invalid_profile',message:'İstifadəçi adı düzgün deyil.'});
   if (['instagram','tiktok'].includes(platform)) target = target.toLowerCase();
   const actorInput = platform === 'instagram'
     ? { username: [target], resultsLimit: limit, includeTranscript: Boolean(input.includeTranscript), includeSharesCount: false, skipPinnedPosts: false }
@@ -954,11 +956,11 @@ async function handleSocialScrape(req, res) {
         : platform === 'youtube'
           ? { channels: [target], maxResultsShorts: limit, oldestPostDate: '2020-01-01' }
           : { profileUrls: [`https://www.linkedin.com/in/${target}/`], maxPostsPerSource: limit, includeReposts: false, includeTopComments: false };
-  if (publicProfileActive >= 4) return json(res,429,{ok:false,code:'profile_busy',message:'Profil analizi hazırda məşğuldur. Bir az sonra yenidən yoxla.'});
+  if (publicProfileActive >= 4) return respond(res,429,{ok:false,code:'profile_busy',message:'Profil analizi hazırda məşğuldur. Bir az sonra yenidən yoxla.'});
   // Validate and check capacity before reserving a plan allowance. A provider
   // failure or an empty response releases it. Concurrent requests share a slot.
   const reservation = reserveProfile(user.id, isFree);
-  if (!reservation) return json(res, 429, { ok:false, code:'apify_rate_limited', message:'Profil analizi limitinə çatdın. Free: gündə 1. Go/Pro: saatda 3 sorğu.' });
+  if (!reservation) return respond(res, 429, { ok:false, code:'apify_rate_limited', message:'Profil analizi limitinə çatdın. Free: gündə 1. Go/Pro: saatda 3 sorğu.' });
   let consumed = false;
   publicProfileActive++;
   try {
@@ -978,14 +980,14 @@ async function handleSocialScrape(req, res) {
       existing.set(url, item); db.metrics.push(item); imported++;
     }
     if (imported || duplicates) { persist(); consumed = true; }
-    return json(res, 200, {
+    return respond(res, 200, {
       ok: true, platform, source: `apify:${platform}`, sourceLabel: `Apify · ${platform}`,
       fetchedAt: new Date().toISOString(), target, requested: limit, resultCount: normalized.length,
       imported, duplicates, sourceKey: normalized.length ? `public:${normalized[0].platform}:${target}` : null, items: normalized, rawDataDisclaimer: 'Yalnız mənbənin qaytardığı açıq paylaşımlar. Hesab sahibliyi təsdiqlənmir; private Insights və tam tarixçə əlçatan deyil.'
     });
   } catch (error) {
     console.error(`Apify ${platform} scrape failed (HTTP ${error.status || 'network'}; code ${error.code || 'unknown'}):`, error.message);
-    return json(res, error.status || 502, { ok: false, code: error.code || 'apify_actor_failed', message: error.message || 'Apify məlumatı əldə etmək mümkün olmadı.' });
+    return respond(res, error.status || 502, { ok: false, code: error.code || 'apify_actor_failed', message: error.message || 'Apify məlumatı əldə etmək mümkün olmadı.' });
   } finally { publicProfileActive--; if (!consumed) reservation.release(); }
 }
 
@@ -2096,17 +2098,14 @@ export const server = http.createServer({ requestTimeout: 120000, headersTimeout
   try {
     const host = req.headers.host || `localhost:${PORT}`;
     const url = new URL(req.url || '/', `http://${host}`);
-    if (url.pathname === '/mcp' && process.env.SIGNAL_PUBLIC_MCP === '1') {
-      if (req.method !== 'POST') return json(res,405,{}, {Allow:'POST'});
-      if (req.headers.origin && req.headers.origin !== 'https://' + host) return json(res,403,{});
-      if (rateLimited(req,'mcp',90,60000)) return json(res,429,{});
-      if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) return json(res,415,{});
-      let request;
-      try { request = await bodyJson(req,150000); }
-      catch (e) { return json(res,e.status || 400,{jsonrpc:'2.0',id:null,error:{code:-32700,message:'Parse error'}}); }
-      const reply = signalRpc(request);
-      if (!reply) { res.writeHead(202); return res.end(); }
-      return json(res,200,reply);
+    if (['/mcp','/.well-known/oauth-protected-resource','/.well-known/oauth-protected-resource/mcp','/.well-known/oauth-authorization-server','/oauth/authorize','/oauth/token','/oauth/disconnect'].includes(url.pathname)) {
+      return await connector(req,res,url,{db,json,bodyJson,readRawBody,getSessionUser,isOwner,persist,rateLimited,configured:Boolean(APIFY_API_TOKEN),
+        instagram(user,input,done){
+          const scoped = {headers:{},socket:req.socket,method:'POST',url:'/api/integrations/scrape'};
+          delegatedRequests.set(scoped,user);
+          return handleSocialScrape(scoped,res,input,(_res,status,data)=>done(status,data));
+        }
+      });
     }
     if (url.pathname === '/api/health/live') return json(res, 200, {ok:true});
     if (url.pathname === '/api/health/ready') return json(res, shuttingDown ? 503 : 200, {ok:!shuttingDown});
