@@ -28,12 +28,12 @@ export function metricAvailable(item, metric) {
   const value = item?.[metric];
   if (value === null || value === undefined || value === '') return false;
   if (!map && String(item?.source || '').startsWith('apify:') && ['shares', 'saves'].includes(metric) && Number(value) === 0) return false;
-  return Number.isFinite(Number(value));
+  return Number.isFinite(Number(value)) && Number(value) >= 0;
 }
 export function metricValue(item, metric) { return metricAvailable(item, metric) ? Number(item[metric]) : null; }
 
 export function interactionsOf(item) {
-  if (item?.interactions !== undefined && item?.interactions !== null && item?.interactions !== '' && Number.isFinite(Number(item.interactions))) return Number(item.interactions);
+  if (item?.interactions !== undefined && item?.interactions !== null && item?.interactions !== '' && Number.isFinite(Number(item.interactions)) && Number(item.interactions) >= 0) return Number(item.interactions);
   const parts = ['likes', 'comments', 'shares', 'saves'].map(m => metricValue(item, m)).filter(v => v !== null);
   return parts.length ? parts.reduce((s, v) => s + v, 0) : null;
 }
