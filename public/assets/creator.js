@@ -28,8 +28,8 @@
     const output=add(null,'div');output.role='status';
     button(root,t('Seriya yarat','Create series','Создать серию'),async()=>{
       output.replaceChildren();
-      const {ai,items}=await post('series',{text:topic.value});
-      add(output,'small',ai?'Mimo AI':t('Şablonlar · AI redaktəsi tətbiq edilmədi','Templates · no AI edits','Шаблоны без ИИ'));
+      const {ai,items,used}=await post('series',{text:topic.value});
+      add(output,'small',ai?'Mimo AI · '+used+'/10'+(used<10?t(' · qalanları şablondur',' · remaining posts use templates',' · остальные по шаблону'):''):t('Şablonlar · AI redaktəsi tətbiq edilmədi','Templates · no AI edits','Шаблоны без ИИ'));
       posts(output,items);
     });
     root.append(output);
@@ -123,6 +123,85 @@
     button(root,t('Yenilə','Refresh','Обновить'),()=>load());root.append(body);
     root.parentNode.ontoggle=()=>{if(root.parentNode.open)load().catch(()=>body.textContent=fail());};
   }
+  // A4 with a single embedded JPEG. Browser text rendering preserves AZ/RU glyphs offline.
+  function pagePdf(jpeg,width,height){
+    const chunks=[], offsets=[0];
+    let length=0;
+    const write=value=>{
+      const bytes=typeof value==='string'?new TextEncoder().encode(value):value;
+      chunks.push(bytes);length+=bytes.length;
+    };
+    const object=(n,body)=>{offsets[n]=length;write(n+' 0 obj\n'+body+'\nendobj\n');};
+    write('%PDF-1.4\n');
+    object(1,'<< /Type /Catalog /Pages 2 0 R >>');
+    object(2,'<< /Type /Pages /Count 1 /Kids [3 0 R] >>');
+    object(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Image 4 0 R >> >> /Contents 5 0 R >>');
+    offsets[4]=length;
+    write('4 0 obj\n<< /Type /XObject /Subtype /Image /Width '+width+' /Height '+height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\nstream\n');
+    write(jpeg);write('\nendstream\nendobj\n');
+    const command='q 595 0 0 842 0 0 cm /Image Do Q\n';
+    object(5,'<< /Length '+command.length+' >>\nstream\n'+command+'endstream');
+    const start=length;
+    write('xref\n0 6\n0000000000 65535 f \n');
+    for(const pos of offsets.slice(1))write(String(pos).padStart(10,'0')+' 00000 n \n');
+    write('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
+    return new Blob(chunks,{type:'application/pdf'});
+  }
+
+  async function downloadReport(data,brand,color,logo,range){
+    const canvas=document.createElement('canvas');
+    canvas.width=1785;canvas.height=2526;
+    const c=canvas.getContext('2d');c.scale(3,3);
+    const rect=(x,y,w,h,fill)=>{c.fillStyle=fill;c.fillRect(x,y,w,h);};
+    const line=(s,x,y,w,size=11,bold=false,ink='#181833',right=false)=>{
+      c.font=(bold?'bold ':'')+size+'px Arial, sans-serif';
+      c.fillStyle=ink;c.textAlign=right?'right':'left';
+      let v=String(s??'—').replace(/\s+/g,' ').trim();
+      if(c.measureText(v).width>w){
+        while(v && c.measureText(v+'…').width>w)v=v.slice(0,-1);
+        v+='…';
+      }
+      c.fillText(v,x,y);
+    };
+    const fmt=n=>n==null?'—':n.toLocaleString(lang(),{maximumFractionDigits:2});
+    const er=n=>n==null?'—':fmt(n)+'%';
+    rect(0,0,595,842,'white');rect(0,0,595,10,color);
+    line(brand||'Signal Studio',36,55,398,23,true);
+    line(range,36,80,400,11,false,'#50536a');
+    if(logo){
+      const k=Math.min(95/logo.width,54/logo.height);
+      c.drawImage(logo,559-logo.width*k,25,logo.width*k,logo.height*k);
+    }
+    const heading=(y,labels)=>{
+      rect(36,y-17,523,25,'#20213d');
+      labels.forEach((v,i)=>line(v,[44,329,452,550][i],y,[210,80,110,90][i],10,true,'white',i>0));
+    };
+    heading(120,[t('Platforma','Platform','Платформа'),t('Paylaşım','Posts','Посты'),t('Baxış','Views','Просмотры'),'Median ER']);
+    let y=147;
+    for(const row of data.platforms.slice(0,9)){
+      line(row.platform,44,y,200,11,true);
+      line(fmt(row.posts),329,y,85,11,false,undefined,true);
+      line(row.viewsAvailable?fmt(row.views):'—',452,y,112,11,false,undefined,true);
+      line(er(row.medianEngagementRate),550,y,90,11,true,undefined,true);
+      rect(36,y+6,523,1,'#e6e7ee');y+=24;
+    }
+    if(data.platforms.length>9)line('+ '+(data.platforms.length-9),44,y,200);
+    y+=30;
+    line(t('Son paylaşımlar','Recent posts','Последние публикации'),36,y,510,16,true);
+    for(const row of data.items.slice(0,10)){
+      y+=22;line(row.title||row.platform,36,y,425,11,true);
+      line('ER '+er(row.engagementRate),559,y,95,10,true,undefined,true);
+      y+=13;line(date(row.publishedAt)+'   /   '+row.platform+'   /   '+t('Baxış','Views','Просмотры')+' '+fmt(row.views),36,y,505,9,false,'#53566b');
+      y+=5;
+    }
+    rect(36,799,523,2,color);line('Signal Studio',36,819,400,10,true);
+    const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
+    if(!jpeg)throw Error('PDF image unavailable');
+    const pdf=pagePdf(new Uint8Array(await jpeg.arrayBuffer()),canvas.width,canvas.height);
+    const a=document.createElement('a');a.download='Signal-Studio-'+new Date().toISOString().slice(0,10)+'.pdf';
+    a.href=URL.createObjectURL(pdf);document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }
   function reports(settings){
     const root=panel('reports',t('Brendli PDF və həftəlik hesabat','Branded PDF & weekly report','Фирменный PDF и недельная сводка'));
     if(settings.mail||settings.weekly){
@@ -135,23 +214,15 @@
     const logo=field(root,t('Loqo','Logo','Логотип'),'file');logo.accept='image/png,image/jpeg,image/webp';
     button(root,t('PDF kimi saxla','Save as PDF','Сохранить PDF'),async()=>{
       const s=app.state;
-      const data=await app.api('/api/v3/metrics/snapshot?'+new URLSearchParams({period:s.reportPeriod,platform:s.reportPlatform,from:s.reportFrom,to:s.reportTo}));
+      const data=await app.api('/api/v3/metrics/snapshot?'+new URLSearchParams({period:s.reportPeriod||'week',platform:s.reportPlatform||'',from:s.reportFrom||'',to:s.reportTo||''}));
       if(!root.isConnected)return;
       if(!data.count)throw {detail:t('Bu dövr üçün məlumat yoxdur.','No data for this period.','Нет данных за этот период.')};
-      const sheet=add(document.body,'div','','sp-print');sheet.dataset.noTranslate='';
-      try{
-        sheet.style.borderColor=color.value;
-        if(logo.files[0])sheet.append(await thumbnail(logo.files[0],256));
-        if(!root.isConnected)return;
-        add(sheet,'h1',brand.value||'Signal Studio');
-        const period={week:7,month:30,year:365}[s.reportPeriod]||7;
-        const end=s.reportTo?Date.parse(s.reportTo):Date.now();
-        add(sheet,'p',(s.reportFrom||date(end-period*86400000))+' → '+date(end));
-        grid(sheet,[[t('Platforma','Platform','Платформа'),t('Paylaşım','Posts','Посты'),t('Baxış','Views','Просмотры'),'Median ER'],...data.platforms.map(p=>[p.platform,p.posts,p.viewsAvailable?p.views:null,p.medianEngagementRate==null?'—':p.medianEngagementRate+'%'])]);
-        add(sheet,'h2',t('Son paylaşımlar','Recent posts','Недавние публикации'));
-        data.items.slice(0,10).forEach(x=>add(sheet,'p',date(x.publishedAt)+' · '+x.platform+' · '+(x.title||'').slice(0,100)+' · ER '+(x.engagementRate==null?'—':x.engagementRate+'%')));
-        window.print();
-      }finally{sheet.remove();}
+      const image=logo.files[0]?await thumbnail(logo.files[0],512):null;
+      if(!root.isConnected)return;
+      const period={week:7,month:30,year:365}[s.reportPeriod]||7;
+      const end=s.reportTo?Date.parse(s.reportTo):Date.now();
+      const range=(s.reportFrom||date(end-period*86400000))+' → '+date(end);
+      await downloadReport(data,brand.value,color.value,image,range);
     });
   }
   async function thumbnail(file,size){
@@ -202,7 +273,7 @@
         const notes=add(result,'div');
         button(result,t('Şəkli Mimo AI ilə yoxla','Send image to Mimo AI','Отправить в Мимо ИИ'),async()=>{
           const data=await post('cover',{image:canvas.toDataURL('image/jpeg',.75)});
-          notes.replaceChildren();data.items.forEach(note=>add(notes,'p',note));
+          notes.replaceChildren();add(notes,'strong',t('Mimo-nun tövsiyə etdiyi yoxlamalar','Checks suggested by Mimo','Что проверить по совету Мимо'));data.items.forEach(note=>add(notes,'p',note));
         });
       }catch{result.textContent=fail();}finally{file.disabled=false;}
     };

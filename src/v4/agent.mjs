@@ -44,6 +44,10 @@ export function detectIntent(message) {
   if (/ne paylasim|ne paylasaq|what (should|can) i post|что опубликовать/.test(plain)&&!/plan|план/.test(plain)) return {tool:'performance',options:{...options,next:true}};
   if (/hesabat|report|отч[её]т/.test(plain)) return { tool:'build_report', options };
   if (/heftelik (kontent )?plan|ayliq (kontent )?plan/.test(plain)) return { tool:'content_plan', options };
+  if (/\ber\b|engagement rate|aktivlik faiz|qarsiliqli elaqe faiz|вовлеч[её]нност/i.test(plain)) {
+    if (/en asagi|en az|en zeif|lowest|worst|низк|худш/.test(plain)) return {tool:'weak_content',options};
+    if (/en yuksek|en cox|en yaxsi|highest|best|top |высок|лучш/.test(plain)) return {tool:'top_content',options};
+  }
   const question = /hansi|ne vaxt|ne zaman|en yaxsi|en ugurlu|muqayise|analiz et|best|which|when|compare|лучш|како|когда|сравн/.test(plain);
   if (question && !/hazirla|yaz|generate|write|создай/.test(plain)) {
     const dimension = /hook|giris|начал|хук/.test(plain) ? 'hooks' :

@@ -3,6 +3,7 @@
 // super-admin dashboard. Routes are registered on the 3.0 router and reuse its
 // auth/workspace helpers, so tenant isolation and RBAC are identical.
 import { randomUUID, createHash } from 'node:crypto';
+import { matchesLanguage } from '../ai/creator-quality.mjs';
 import { inspectDraft } from '../ai/editor.mjs';
 import { computeContentAnalytics } from '../v3/analytics.mjs';
 import { reportBounds, reportPeriod } from '../v3/report-snapshot.mjs';
@@ -157,7 +158,9 @@ export function createV4(ctx, v3) {
       try {
         const r = await ctx.aiChat({ messages, json: true, temperature: 0.6, maxTokens: 1400 });
         content = validateRecommendation(r.parsed || {}, basis);
-        if (/\d+(?:[,.]\d+)?\s*%/.test([content.caption,content.hook,content.cta].join(' '))) content=null; source = r.provider || 'ai'; usage = r.usage;
+        const copy=[content.caption,content.hook,content.cta].join(' ');
+        if (!matchesLanguage(copy,language) || /\d+(?:[,.]\d+)?\s*%/.test(copy)) throw Error('Unsupported recommendation');
+        source = r.provider || 'ai'; usage = r.usage;
         recordUsage({ user, req, feature: 'mimo.next_best_content', provider: r.provider || 'groq', model: r.model, usage: r.usage, countsTowardLimit: true });
       } catch (error) {
         recordUsage({ user, req, feature: 'mimo.next_best_content', status: 'failed' });
@@ -362,7 +365,7 @@ export function createV4(ctx, v3) {
           const weak = tool.id === 'weak_content';
           const metric = selectMetric(message);
           if (!items.length) { reply = noData; data = {}; break; }
-          if (metric) { ({data,reply} = metricLeaders(items,metric,weak,language)); break; }
+          if (metric) { ({data,reply} = metricLeaders(items,metric,weak,language,message)); break; }
           const an = computeContentAnalytics(items);
           data = Object.fromEntries(Object.entries(an.byPlatform).map(([p,v]) => [p,v[weak?'bottom':'top'].slice(0,3)]));
           const lines = [];

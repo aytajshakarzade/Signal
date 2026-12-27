@@ -212,6 +212,9 @@ test('dashboard, text review, recommendations, reports and Mimo agree on measura
   assert.match(report.explanation,/13%/);
   assert.doesNotMatch(report.explanation,/Old result|Missing views/);
   const ask = message => request('/api/v3/mimo/agent',{message});
+  const ranked=await ask('Bu həftə Instagram üzrə ən yüksək ER olan paylaşımın adını, baxış sayını və ER faizini yaz.');
+  assert.match(ranked.reply,/Müsahibəyə.*14%.*1000 baxış/);
+  assert.doesNotMatch(ranked.reply,/4000|Old result|Missing views/);
   const format = await ask('Bu həftə hansı format daha yaxşı nəticə göstərib?');
   assert.match(format.reply,/karusel.*13%.*qısa video.*2.5%/);
   assert.match(format.reply,/10.5 faiz bəndi/);

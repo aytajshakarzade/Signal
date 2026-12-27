@@ -261,9 +261,9 @@
   async function populateForecastSources() {
     const sel = $('#forecast-source'); if (!sel || !App.state.user) return;
     const platform = $('#forecast-platform').value;
-    const sources = (await V3.loadSources()).filter(s => s.platform === platform && s.kind !== 'platform');
+    const sources = (await V3.loadSources()).filter(s => s.platform === platform && ['oauth','import'].includes(s.kind));
     const current = sel.value;
-    put(sel, h('option', { value: '' }, t('Bu platformadakı bütün datam')), sources.map(s => h('option', { value: s.key, selected: s.key === current }, `${s.label} (${s.itemCount})`)));
+    put(sel, h('option', { value: '' }, ({az:'Öz məlumatlarım · CSV və bağlı hesablar',en:'My data · CSV and connected accounts',ru:'Мои данные · CSV и подключённые аккаунты'})[document.documentElement.lang] || 'CSV'), sources.map(s => h('option', { value: s.key, selected: s.key === current }, `${s.label} (${s.itemCount})`)));
   }
   $('#forecast-platform')?.addEventListener('change', populateForecastSources);
   $('#lab-forecast-form')?.addEventListener('submit', async event => {
@@ -292,7 +292,18 @@
     if (f.status === 'estimated') {
       const range = (x, unit = '') => x ? h('div', { class: 'forecast-range' }, h('small', {}, t('aralıq')), h('b', {}, `${fmt(x.low)}${unit} – ${fmt(x.high)}${unit}`), h('span', {}, `${t('gözlənilən')}: ${fmt(x.expected)}${unit} · ${t('median')}: ${fmt(x.baselineMedian)}${unit}`)) : h('div', { class: 'forecast-range is-empty' }, h('b', {}, t('Əlçatan deyil')));
       body.push(h('div', { class: 'forecast-grid' }, h('div', {}, h('span', { class: 'mini-label' }, t('BAXIŞ')), range(f.estimate.views)), h('div', {}, h('span', { class: 'mini-label' }, t('ENGAGEMENT RATE')), range(f.estimate.engagementRate, '%'))));
-    } else body.push(stateBox('info', 'Rəqəm göstərilmir', 'Bu platformada ən azı 5 paylaşımın olmalıdır.', ['Data əlavə et', () => App.showView('connections')]));
+    } else {
+      const [title,hint,action]=({
+        az:['Rəqəm göstərilmir','CSV və ya bağlı hesabdan bu platforma üçün ən azı 5 paylaşım lazımdır. Açıq profil məlumatları nəzərə alınmır.','CSV yüklə'],
+        en:['No estimate','Add at least 5 posts from a CSV or connected account. Public profiles are excluded.','Import CSV'],
+        ru:['Нет прогноза','Добавь хотя бы 5 публикаций из CSV или подключённого аккаунта. Открытые профили не учитываются.','Загрузить CSV']
+      })[document.documentElement.lang]||['—','CSV','CSV'];
+      body.push(stateBox('info',title,hint,[action,()=>{
+        App.showView('reports');
+        const section=$('#report-periodic');
+        if(section){section.open=true;section.scrollIntoView({block:'start'});}
+      }]));
+    }
     if (f.factors?.length) body.push(h('h4', { class: 'v3-subhead' }, t('Əsaslandırma')), h('ul', { class: 'factor-list' }, f.factors.map(x => h('li', {}, h('span', {}, `${t(FACTOR[x.factor] || x.factor)}: `, h('b', {}, x.factor === 'hook_type' ? label('hook', x.value) : x.factor === 'category' ? label('category', x.value) : x.factor === 'format' ? label('format', x.value) : String(x.value))), h('span', { class: `effect effect-${(EFFECT[x.effect] || EFFECT.neutral)[1]}` }, t((EFFECT[x.effect] || EFFECT.neutral)[0])), h('small', {}, `${x.matchedPosts} ${t('oxşar paylaşım')}${x.engagementRatio ? ` · ER ×${x.engagementRatio}` : ''}${x.viewsRatio ? ` · ${t('baxış')} ×${x.viewsRatio}` : ''}`)))));
     if (f.gaps?.length) body.push(h('h4', { class: 'v3-subhead' }, t('Data çatışmazlığı')), h('ul', { class: 'gap-list' }, f.gaps.map(g => h('li', {}, t(GAP[g] || g)))));
     body.push(h('p', { class: 'disclaimer' }, t(r.disclaimer)));

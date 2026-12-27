@@ -1,5 +1,5 @@
 // Shared, server-computed evidence for reports, Mimo and the creative tools.
-import { computeContentAnalytics, classifyHook, metricValue } from '../v3/analytics.mjs';
+import { computeContentAnalytics, classifyHook, metricValue, engagementRateOf } from '../v3/analytics.mjs';
 import { sanitizeUntrusted } from '../v3/context.mjs';
 
 export const local = (lang, az, en, ru) => lang === 'en' ? en : lang === 'ru' ? ru : az;
@@ -115,6 +115,9 @@ export function requestedPlatforms(message) {
 }
 
 export function selectMetric(message) {
+  const rate = /\ber\b|engagement rate|aktivlik faiz|qarşılıqlı əlaqə faiz|вовлеч[её]нност/iu;
+  const byViews = /(?:ən çox|ən yüksək|highest|most|больше всего)\s+(?:bax[ıi][şs]|views?|просмотр)/iu;
+  if(rate.test(message) && !byViews.test(message)) return 'er';
   if (/bax[ıi][şs]|views?|просмотр/iu.test(message)) return 'views';
   if (/saxlan|saxlama|save|сохран/iu.test(message)) return 'saves';
   if (/bəyən|beyen|likes?|лайк/iu.test(message)) return 'likes';
@@ -122,16 +125,22 @@ export function selectMetric(message) {
   if (/yenidən paylaş|yeniden paylas|paylaşma|paylasma|shares?|репост/iu.test(message)) return 'shares';
   return null;
 }
-export function metricLeaders(items, metric, weak, lang) {
+export function metricLeaders(items, metric, weak, lang, message='') {
   const groups = new Map();
   const names = { views:['baxış','views','просмотров'], likes:['bəyənmə','likes','лайков'], saves:['saxlama','saves','сохранений'], comments:['şərh','comments','комментариев'], shares:['yenidən paylaşım','shares','репостов'] };
   for (const i of items) {
-    const value = metricValue(i,metric);
+    const value = metric === 'er' ? engagementRateOf(i) : metricValue(i,metric);
     if (value === null) continue;
     if (!groups.has(i.platform)) groups.set(i.platform,[]);
-    groups.get(i.platform).push({ title:titleOf(i), value, id:i.id });
+    groups.get(i.platform).push({ title:titleOf(i), value, id:i.id, views:metricValue(i,'views'), er:engagementRateOf(i) });
   }
-  const data = Object.fromEntries([...groups].map(([p,list]) => [p,list.sort((a,b) => weak ? a.value-b.value : b.value-a.value).slice(0,3)]));
+  const limit = metric==='er' && !/top\s*3|ilk üç|ilk 3|paylaşımlar|posts\b|публикации/iu.test(message) ? 1 : 3;
+  const data = Object.fromEntries([...groups].map(([p,list]) => [p,list.sort((a,b) => weak ? a.value-b.value : b.value-a.value).slice(0,limit)]));
+  if(metric==='er'){
+    const lines=Object.entries(data).flatMap(([platform,list])=>list.map(i=>
+      [platform,'“'+i.title+'”','ER '+Number(i.er.toFixed(2)).toLocaleString(lang)+'%',i.views+' '+local(lang,...names.views)].join(' · ')));
+    return {data,reply:lines.join('\n') || local(lang,'ER üçün məlumat çatmır.','ER is unavailable.','Недостаточно данных для ER.')};
+  }
   const reply = Object.entries(data).flatMap(([p,list]) => list.map(i => `- **${p}** · “${i.title}” · ${i.value} ${local(lang,...names[metric])}`)).join('\n');
   return { data, reply: reply || local(lang,'Bu göstərici üzrə məlumat yoxdur.','This metric is unavailable.','Нет данных по этой метрике.') };
 }

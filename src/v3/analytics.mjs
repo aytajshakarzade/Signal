@@ -234,8 +234,13 @@ export function selectItems(items, { limit = 20, from = '', to = '' } = {}) {
 // Performance forecast: compares a draft against the user's own history on the
 // same platform. Returns ranges and the evidence behind each factor; returns
 // no numeric estimate when there is not enough history.
+// A public import can be used for comparisons, never as the owner's personal baseline.
+export function isPersonalMetric(i) {
+  return !String(i.source || '').startsWith('apify:') && (!i.profileTarget || Boolean(i.socialConnectionId));
+}
+
 export function forecastPerformance(draft, history) {
-  const platformHistory = history.filter(i => String(i.platform || '').toLowerCase() === String(draft.platform || '').toLowerCase());
+  const platformHistory = history.filter(i => isPersonalMetric(i) && String(i.platform || '').toLowerCase() === String(draft.platform || '').toLowerCase());
   const withViews = platformHistory.filter(i => metricValue(i, 'views') !== null);
   const withER = platformHistory.filter(i => engagementRateOf(i) !== null);
   const sources = [...new Set(platformHistory.map(i => i.source || 'unknown'))];

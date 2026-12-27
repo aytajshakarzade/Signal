@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { ROLES, ASSIGNABLE_ROLES, ROLE_RANK, permissionsFor, roleCan, accountTypeFor, isTeamAccountType } from './permissions.mjs';
 import { loadTokenKey, tokenKeySource, encryptSecret, decryptSecret, pkcePair, sha256, randomToken } from './crypto.mjs';
 import { PROVIDERS, PROVIDER_ORDER } from './providers.mjs';
-import { computeContentAnalytics, selectItems, forecastPerformance, metricValue, engagementRateOf, classifyCategory, captionOf } from './analytics.mjs';
+import { computeContentAnalytics, selectItems, isPersonalMetric, forecastPerformance, metricValue, engagementRateOf, classifyCategory, captionOf } from './analytics.mjs';
 import { metricSnapshot, reportBounds, reportPeriod } from './report-snapshot.mjs';
 import { parseReferenceUrl, referenceActorPlan } from './references.mjs';
 import { requestedPlatforms, local, historyEvidence } from '../v4/evidence.mjs';
@@ -144,7 +144,7 @@ export function createV3(ctx) {
   function inSelection(item, member) { return !member.activeClientId || item.clientId === member.activeClientId; }
   function workspaceItems(ws, member) { return db().metrics.filter(m => visibleRecord(m, ws, member) && inSelection(m, member)); }
   function platformHistory(ws, member, platform) {
-    return workspaceItems(ws, member).filter(i => i.platform?.toLowerCase() === platform.toLowerCase())
+    return workspaceItems(ws, member).filter(i => isPersonalMetric(i) && i.platform?.toLowerCase() === platform.toLowerCase())
       .map(i => i.platform === platform ? i : { ...i, platform });
   }
   function listSources(ws, member) {

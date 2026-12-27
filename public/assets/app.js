@@ -951,7 +951,20 @@
   }
   function renderCampaigns() {
     const container = $('#campaign-list'); if (!container) return; container.replaceChildren();
-    state.campaigns.forEach(item => { const card = makeElement('article', 'record-card'); card.append(dataElement('h3', '', item.title), makeElement('p', '', `${item.objective || 'Məqsəd qeyd edilməyib'} · ${item.startDate || '—'} – ${item.endDate || '—'}`)); const del = makeElement('button', 'btn btn-outline btn-small', 'Sil'); del.type = 'button'; del.dataset.campaignDelete = item.id; card.append(del); container.append(card); });
+    state.campaigns.forEach(item => { const card = makeElement('article', 'record-card'); card.append(dataElement('h3', '', item.title), makeElement('p', '', `${item.objective || 'Məqsəd qeyd edilməyib'} · ${item.startDate || '—'} – ${item.endDate || '—'}`));
+      if(Array.isArray(item.plan?.phases)){
+        const open=makeElement('button','btn btn-outline btn-small',L('Planı aç','Open plan','Открыть план'));
+        open.type='button';
+        open.onclick=()=>{
+          state.currentCampaignPlan={plan:item.plan,input:item};
+          renderCampaignPlan(item.plan);
+          $('#campaign-save').disabled=true;
+          $('#campaign-copy').disabled=false;
+          $('#campaign-output').scrollIntoView({block:'nearest'});
+        };
+        card.append(open);
+      }
+      const del = makeElement('button', 'btn btn-outline btn-small', 'Sil'); del.type = 'button'; del.dataset.campaignDelete = item.id; card.append(del); container.append(card); });
     if (!state.campaigns.length) container.append(makeElement('p', 'quiet-note', 'Saxlanmış kampaniya yoxdur.'));
   }
   async function generateCampaign(event) {
@@ -966,7 +979,7 @@
   async function saveCampaignPlan() {
     if (!state.currentCampaignPlan) return;
     const plan = state.currentCampaignPlan; const title = plan.plan?.campaignTitle || 'Yeni kampaniya';
-    try { const result = await api('/api/campaigns', { method: 'POST', body: JSON.stringify({ title, brief: plan.input.brief, objective: plan.input.objective, startDate: plan.input.startDate, endDate: plan.input.endDate, plan: plan.plan }) }); state.campaigns.unshift(result.item); renderCampaigns(); toast('Kampaniya saxlanıldı.'); }
+    try { const result = await api('/api/campaigns', { method: 'POST', body: JSON.stringify({ title, brief: plan.input.brief, objective: plan.input.objective, startDate: plan.input.startDate, endDate: plan.input.endDate, plan: plan.plan }) }); state.campaigns.unshift(result.item); $('#campaign-save').disabled=true; renderCampaigns(); toast('Kampaniya saxlanıldı.'); }
     catch (error) { toast(error.message); }
   }
   async function campaignAction(event) {
