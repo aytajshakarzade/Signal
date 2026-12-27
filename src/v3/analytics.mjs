@@ -48,7 +48,7 @@ export function transcriptOf(item) { return String(item?.details?.transcript || 
 export function hashtagsOf(item) {
   const fromDetails = Array.isArray(item?.details?.hashtags) ? item.details.hashtags : [];
   const fromText = captionOf(item).match(/#[\p{L}\p{N}_]+/gu) || [];
-  const tags = [...fromDetails, ...fromText].map(t => String(t).replace(/^#/, '').toLocaleLowerCase('az-AZ')).filter(t => t.length > 1 && t.length < 80);
+  const tags = [...fromDetails, ...fromText].filter(t => typeof t === 'string').map(t => t.trim().replace(/^#/, '').trim().toLocaleLowerCase('az-AZ')).filter(t => t.length > 1 && t.length < 80);
   return [...new Set(tags)];
 }
 export function firstSentence(text) { return String(text || '').replace(/#[\p{L}\p{N}_]+/gu, '').trim().split(/(?<=[.!?…])\s+|\n+/)[0]?.trim().slice(0, 220) || ''; }
