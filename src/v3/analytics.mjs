@@ -28,7 +28,7 @@ export function metricAvailable(item, metric) {
   const value = item?.[metric];
   if (value === null || value === undefined || value === '') return false;
   if (!map && String(item?.source || '').startsWith('apify:') && ['shares', 'saves'].includes(metric) && Number(value) === 0) return false;
-  return Number.isFinite(Number(value));
+  return Number.isFinite(Number(value)) && Number(value) >= 0;
 }
 export function metricValue(item, metric) { return metricAvailable(item, metric) ? Number(item[metric]) : null; }
 
