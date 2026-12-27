@@ -95,6 +95,7 @@
     button(d,t('Bağla','Close','Закрыть')+' ×',()=>d.close(),'sp-link');
     add(d,'h2',t('Dəstəyə yaz','Contact support','Связаться с поддержкой'));
     const msg=field(d,t('Mesaj (8–1200 simvol). Şifrəni yazma.','Message (8–1200 characters). Omit passwords.','Сообщение (8–1200 символов). Не указывай пароль.'),'textarea');
+    add(d,'small',t('Mesajın Formspree vasitəsilə dəstək komandasına e-poçtla da göndərilir.','Your message is also emailed to support via Formspree.','Сообщение также отправляется службе поддержки по электронной почте через Formspree.'));
     const sent=add(d,'p');sent.role='status';
     const send=button(d,t('Göndər','Send','Отправить'),async()=>{
       const {key}=await post('ticket',{text:msg.value});

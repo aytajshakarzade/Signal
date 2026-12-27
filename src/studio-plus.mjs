@@ -18,7 +18,24 @@ export function funnel(events,now=Date.now()){
     exits:[...groups.values()].filter(group=>group.at(-1).stage===stage&&now-group.at(-1).at>=1800000).length}));
 }
 const langOf=l=>['az','en','ru'].includes(l)?l:'az';
+async function notifySupport(ticket, send) {
+  const response = await send('https://formspree.io/f/mnpvlwyq', {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    redirect: 'error',
+    signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({
+      subject: 'Signal Studio – Customer Support',
+      message: ticket.text,
+      language: ticket.lang,
+      reference: ticket.id
+    })
+  });
+  if (!response.ok) throw new Error('Support notification failed');
+}
+
 export function studioPlus(ctx){
+  const supportFetch = ctx.supportFetch ?? (process.env.NODE_ENV === 'production' ? globalThis.fetch : null);
   const {db,persist,json,bodyJson,requireUser,v3,isSuperAdmin,rateLimited,normalizeText:clean}=ctx;
   const pending=new Map(),guests=new Map();
   const records=()=>db.studioRecords;
@@ -110,7 +127,14 @@ export function studioPlus(ctx){
       if(text.length<8||text.length>1200)return fail();
       if(rateLimited(req,'support-message',4,3600000))return fail(429);
       const key=token();
-      add('ticket',{text,lang,key:hash(key),reply:''});persist();return ok({key});
+      const ticket=add('ticket',{text,lang,key:hash(key),reply:''});
+      persist();
+      await ctx.flush?.();
+      // The private lookup key stays in Signal. Mail delivery cannot block ticket lookup.
+      if(supportFetch) void notifySupport(ticket,supportFetch).catch(()=>{
+        console.warn('Formspree notification failed for support ticket',ticket.id);
+      });
+      return ok({key});
     }
     if(op==='lookup'){
       const item=records().find(r=>r.kind==='ticket'&&r.key===hash(clean(input.key,100)));

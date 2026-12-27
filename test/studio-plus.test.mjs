@@ -54,3 +54,38 @@ test('exit count requires inactivity, groups repeated stages by visit',()=>{
   assert.equal(funnel(hits,100)[0].exits,0);
   assert.deepEqual(funnel(hits,1900000)[0],{stage:'visit',visits:1,exits:1});
 });
+
+test('only saved support messages reach Formspree, without the private lookup key',async t=>{
+  const db={studioRecords:[]}, requests=[];
+  let flushed=false,limited=false;
+  const warn=t.mock.method(console,'warn',()=>{});
+  const plus=studioPlus({db,base:'https://example.org',json:(_,status,data)=>({status,data}),
+    bodyJson:r=>r.body,rateLimited:()=>limited,normalizeText:x=>x||'',persist(){flushed=false;},
+    async flush(){flushed=true;},requireUser:()=>({id:'test'}),v3:{},
+    supportFetch:async(url,options)=>{
+      requests.push({url,options,flushed});
+      return {ok:requests.length===1};
+    }});
+  const call=(op,body)=>plus.handle({body,method:'POST'},{},{pathname:'/api/plus/'+op});
+  const text='Hesabatımı necə yükləyim?';
+  await call('ticket',{text:'short'});
+  limited=true;
+  await call('ticket',{text});
+  limited=false;
+  await call('review',{text,consent:true,name:'Test'});
+  assert.equal(requests.length,0);
+  for(let i=0;i<2;i++){
+    const {data:{key}}=await call('ticket',{text,lang:'az'});
+    assert.ok(key);
+    assert.equal((await call('lookup',{key})).data.reply,'');
+    const req=requests[i];
+    assert.ok(req.flushed);
+    assert.equal(req.url,'https://formspree.io/f/mnpvlwyq');
+    assert.equal(req.options.method,'POST');
+    assert.deepEqual(JSON.parse(req.options.body),{
+      subject:'Signal Studio – Customer Support',message:text,language:'az',reference:db.studioRecords.at(-1).id
+    });
+  }
+  assert.equal(requests.length,2);
+  assert.equal(warn.mock.callCount(),1);
+});
