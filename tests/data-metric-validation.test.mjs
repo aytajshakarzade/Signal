@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { metricAvailable, metricValue, interactionsOf, engagementRateOf, computeContentAnalytics } from '../src/v3/analytics.mjs';
+
+test('negative and non-finite imported metrics are not treated as measured data', () => {
+  const invalid = { platform: 'Instagram', views: -100, likes: -4, comments: 3, shares: 0, interactions: -1 };
+  assert.equal(metricAvailable(invalid, 'views'), false);
+  assert.equal(metricValue(invalid, 'likes'), null);
+  assert.equal(interactionsOf(invalid), 3, 'fall back to valid reported components');
+  assert.equal(engagementRateOf(invalid), null);
+  assert.equal(metricAvailable({ views: Infinity }, 'views'), false);
+  assert.equal(metricAvailable({ views: 'not-a-number' }, 'views'), false);
+});
+
+test('reported zero remains valid, but negative zero-denominator rates remain unavailable', () => {
+  const record = { platform: 'TikTok', views: 0, likes: 0, comments: 0, shares: 0, saves: 0 };
+  assert.equal(metricValue(record, 'views'), 0);
+  assert.equal(interactionsOf(record), 0);
+  assert.equal(engagementRateOf(record), null);
+});
+
+test('negative imported metrics do not inflate reported totals or rankings', () => {
+  const summary = computeContentAnalytics([
+    { id: 'valid', platform: 'Instagram', views: 100, likes: 10 },
+    { id: 'invalid', platform: 'Instagram', views: -200, likes: -15 }
+  ]).byPlatform.Instagram;
+  assert.equal(summary.totals.views, 100);
+  assert.equal(summary.totals.likes, 10);
+  assert.equal(summary.availability.views, 1);
+  assert.equal(summary.engagementRate.basedOn, 1);
+});
