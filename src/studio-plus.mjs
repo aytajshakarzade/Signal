@@ -21,7 +21,12 @@ const langOf=l=>['az','en','ru'].includes(l)?l:'az';
 async function notifySupport(ticket, send) {
   const response = await send('https://formspree.io/f/mnpvlwyq', {
     method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      Referer: 'https://signalstudio.social/',
+      Origin: 'https://signalstudio.social'
+    },
     redirect: 'error',
     signal: AbortSignal.timeout(8000),
     body: JSON.stringify({
@@ -31,11 +36,17 @@ async function notifySupport(ticket, send) {
       reference: ticket.id
     })
   });
-  if (!response.ok) throw new Error('Support notification failed');
+  const result = await response.json().catch(() => null);
+  const accepted = response.ok && result?.ok === true;
+  const code = String(result?.errors?.[0]?.code ?? '');
+  const reason = /^[A-Z_]{2,50}$/.test(code) ? code : 'unknown';
+  if (accepted) console.info('Formspree accepted support ticket', ticket.id, response.status);
+  else console.warn('Formspree did not confirm support ticket', ticket.id, response.status, reason);
 }
 
 export function studioPlus(ctx){
-  const supportFetch = ctx.supportFetch ?? (process.env.NODE_ENV === 'production' ? globalThis.fetch : null);
+  const onRender = process.env.RENDER === 'true' && process.env.NODE_ENV !== 'test' && process.env.SIGNAL_STUDIO_SKIP_DOTENV !== 'true';
+  const supportFetch = ctx.supportFetch ?? (process.env.NODE_ENV === 'production' || onRender ? globalThis.fetch : null);
   const {db,persist,json,bodyJson,requireUser,v3,isSuperAdmin,rateLimited,normalizeText:clean}=ctx;
   const pending=new Map(),guests=new Map();
   const records=()=>db.studioRecords;
@@ -131,6 +142,7 @@ export function studioPlus(ctx){
       persist();
       await ctx.flush?.();
       // The private lookup key stays in Signal. Mail delivery cannot block ticket lookup.
+      if(!supportFetch && process.env.RENDER === 'true') console.warn('Formspree disabled outside production');
       if(supportFetch) void notifySupport(ticket,supportFetch).catch(()=>{
         console.warn('Formspree notification failed for support ticket',ticket.id);
       });

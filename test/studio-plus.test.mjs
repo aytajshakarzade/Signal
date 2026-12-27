@@ -58,13 +58,14 @@ test('exit count requires inactivity, groups repeated stages by visit',()=>{
 test('only saved support messages reach Formspree, without the private lookup key',async t=>{
   const db={studioRecords:[]}, requests=[];
   let flushed=false,limited=false;
+  const info=t.mock.method(console,'info',()=>{});
   const warn=t.mock.method(console,'warn',()=>{});
   const plus=studioPlus({db,base:'https://example.org',json:(_,status,data)=>({status,data}),
     bodyJson:r=>r.body,rateLimited:()=>limited,normalizeText:x=>x||'',persist(){flushed=false;},
     async flush(){flushed=true;},requireUser:()=>({id:'test'}),v3:{},
     supportFetch:async(url,options)=>{
       requests.push({url,options,flushed});
-      return {ok:requests.length===1};
+      return Response.json({ok:requests.length===1},{status:requests.length===1?200:422});
     }});
   const call=(op,body)=>plus.handle({body,method:'POST'},{},{pathname:'/api/plus/'+op});
   const text='Hesabatımı necə yükləyim?';
@@ -82,10 +83,13 @@ test('only saved support messages reach Formspree, without the private lookup ke
     assert.ok(req.flushed);
     assert.equal(req.url,'https://formspree.io/f/mnpvlwyq');
     assert.equal(req.options.method,'POST');
+    assert.equal(req.options.headers.Referer,'https://signalstudio.social/');
     assert.deepEqual(JSON.parse(req.options.body),{
       subject:'Signal Studio – Customer Support',message:text,language:'az',reference:db.studioRecords.at(-1).id
     });
   }
   assert.equal(requests.length,2);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(info.mock.callCount(),1);
   assert.equal(warn.mock.callCount(),1);
 });
