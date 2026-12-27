@@ -9,7 +9,7 @@ const listen = server => new Promise(r=>server.listen(0,'127.0.0.1',()=>r(`http:
 test('profile allowances count only successful imports and keep guest data separate',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'signal-public-')); let child; let logs='';
  const mock=http.createServer(async(req,res)=>{let raw=''; for await(const c of req)raw+=c;const body=JSON.parse(raw||'{}');let rows=[];
-  if(req.url.includes('instagram-reel-scraper')){assert.equal(body.resultsLimit,5); const name=body.username[0];rows=Array.from({length:4},(_,i)=>({ownerUsername:name,url:`https://www.instagram.com/reel/${name}${i}/`,caption:`${name} education tip ${i}`,timestamp:'2026-11-20T12:00:00Z',videoPlayCount:1000+i*200,likesCount:100+i*2,commentsCount:4}));rows.push({ownerUsername:'wrong',url:'https://www.instagram.com/reel/other/',caption:'unrelated',likesCount:20});}
+  if(req.url.includes('instagram-reel-scraper')){assert.equal(body.resultsLimit,5); const name=body.username[0];rows=Array.from({length:4},(_,i)=>({ownerUsername:name,url:`https://www.instagram.com/reel/${name}${i}/`,caption:`${name} education tip ${i}`,timestamp:'2026-11-20T12:00:00Z',videoPlayCount:(name==='second'?2000:1000)+i*200,likesCount:(name==='second'?200:100)+i*2,commentsCount:4}));rows.push({ownerUsername:'wrong',url:'https://www.instagram.com/reel/other/',caption:'unrelated',likesCount:20});}
   if(body.username?.[0]==='noresults') rows=[];
   if(body.username?.[0]==='failed') rows=[{error:'Unavailable'}];
   res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify(rows));});
@@ -29,9 +29,13 @@ test('profile allowances count only successful imports and keep guest data separ
  assert.equal(result.status,200);
  assert.equal(result.data.resultCount,4);
  assert.equal(result.data.requested,5);
- assert.equal((await scrape('@example')).status,429);
- const race=await Promise.all([scrape('@another',b),scrape('@another',b)]);
- assert.deepEqual(race.map(r=>r.status).sort(),[200,429]);
+ const second=await scrape('@second');
+ assert.equal(second.status,200,JSON.stringify(second.data));
+ assert.equal(second.data.resultCount,4);
+ assert.equal(second.data.requested,5);
+ assert.equal((await scrape('@third')).status,429);
+ const race=await Promise.all([scrape('@another',b),scrape('@another2',b),scrape('@another3',b)]);
+ assert.deepEqual(race.map(r=>r.status).sort(),[200,200,429]);
  const guest=target=>call('/api/instagram-preview',{body:{target}});
  assert.equal((await guest(reel)).status,400);
  assert.equal((await guest('@noresults')).status,404);
@@ -43,7 +47,8 @@ test('profile allowances count only successful imports and keep guest data separ
  assert.equal((await guest('@sample')).status,429);
  const summary=await call('/api/v3/profile-comparison',{cookie:a});
  assert.equal(summary.status,200,JSON.stringify(summary.data));
- assert.deepEqual(summary.data.profiles.map(p=>p.name),['example']);
- assert.deepEqual(summary.data.profiles[0].averages,[1300,103,4]);
+ assert.deepEqual(summary.data.profiles.map(p=>p.name).sort(),['example','second']);
+ assert.deepEqual(summary.data.profiles.find(p=>p.name==='example').averages,[1300,103,4]);
+ assert.deepEqual(summary.data.profiles.find(p=>p.name==='second').averages,[2300,203,4]);
  }finally{if(child&&child.exitCode===null){child.kill('SIGTERM');await new Promise(r=>child.once('exit',r));}await new Promise(r=>mock.close(r));rmSync(dir,{recursive:true,force:true});}
 });

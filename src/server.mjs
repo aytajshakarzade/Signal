@@ -856,10 +856,10 @@ async function runApifyActor(actorId, input, maxItems) {
 
 let publicProfileActive = 0;
 const profileSlots = new Map();
-function reserveProfile(key, free) {
+function reserveProfile(key, free, guest = false) {
   const now = Date.now();
   const windowMs = free ? 86400000 : 3600000;
-  const limit = (free ? 1 : 3) * (RELAX_RATE_LIMITS ? 50 : 1);
+  const limit = (free ? (guest ? 1 : 2) : 3) * (RELAX_RATE_LIMITS ? 50 : 1);
   if (profileSlots.size >= 20000) {
     for (const [k,v] of profileSlots) if (v.until <= now) profileSlots.delete(k);
     if (!profileSlots.has(key) && profileSlots.size >= 20000) return null;
@@ -896,7 +896,7 @@ async function instagramPreview(req,res) {
   // Direct servers use the socket. Only consider the last hop on Render.
   const client=process.env.RENDER==='true' && String(req.headers['x-forwarded-for']||'').split(',').pop().trim();
   const visitor=client && isIP(client) ? client : req.socket.remoteAddress;
-  const slot=reserveProfile('trial:'+visitor,true);
+  const slot=reserveProfile('trial:'+visitor,true,true);
   if (!slot) return limited();
   if (rateLimited(req,'profile-preview-attempt:'+visitor,3,3600000) || !takePreviewBudget(budget)) { slot.release(); return limited(); }
   publicProfileActive++;
@@ -961,7 +961,7 @@ async function handleSocialScrape(req, res, suppliedInput, respond = json) {
   // Validate and check capacity before reserving a plan allowance. A provider
   // failure or an empty response releases it. Concurrent requests share a slot.
   const reservation = reserveProfile(user.id, isFree);
-  if (!reservation) return respond(res, 429, { ok:false, code:'apify_rate_limited', message:'Profil analizi limitinə çatdın. Free: gündə 1. Go/Pro: saatda 3 sorğu.' });
+  if (!reservation) return respond(res, 429, { ok:false, code:'apify_rate_limited', message:'Profil analizi limitinə çatdın. Free: gündə 2; Go/Pro: saatda 3 sorğu.' });
   let consumed = false;
   publicProfileActive++;
   try {

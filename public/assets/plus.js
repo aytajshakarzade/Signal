@@ -172,7 +172,7 @@
     for(const [i,values] of [
       ['', 'Free','Go','Pro'],[t('Aylıq','Monthly','В месяц'),'$0','$9','$19'],
       [t('Gündəlik AI','Daily AI','ИИ в день'),10,100,400],
-      [t('Profil sorğuları','Profile scans','Анализы'),t('1/gün','1/day','1/день'),t('3/saat','3/hour','3/час'),t('3/saat','3/hour','3/час')],
+      [t('Profil sorğuları','Profile scans','Анализы'),t('2/gün','2/day','2/день'),t('3/saat','3/hour','3/час'),t('3/saat','3/hour','3/час')],
       [t('Paylaşım / sorğu','Posts / scan','Постов за раз'),5,25,25],
       [t('Lab, hesabatlar, CSV idxalı','Lab, reports, CSV import','Лаборатория, отчёты, импорт CSV'),'✓','✓','✓'],
       [t('Video, CSV/JSON ixracı','Video, CSV/JSON export','Видео, экспорт CSV/JSON'),'—','✓','✓'],

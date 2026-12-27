@@ -1254,7 +1254,7 @@ window.SignalI18nExtra.push(
   ["Link formatı düzgün deyil.", "Invalid URL.", "Неверная ссылка."],
   ["Bu platforma üzrə məlumat mənbəyi hazırda əlçatan deyil.", "This platform’s data source is unavailable.", "Источник данных платформы недоступен."],
   ["Açıq profil mənbəyi hazırda konfiqurasiya edilməyib.", "The public profile source is not configured.", "Источник открытых профилей не настроен."],
-  ["Profil analizi limitinə çatdın. Free: gündə 1; Go/Pro: saatda 3 sorğu.", "Profile analysis limit reached. Free allows 1 per day, Go and Pro allow 3 per hour.", "Лимит анализа профилей исчерпан. Free — 1 в день, Go и Pro — 3 в час."],
+  ["Profil analizi limitinə çatdın. Free: gündə 2; Go/Pro: saatda 3 sorğu.", "Profile analysis limit reached. Free allows 2 per day, Go and Pro allow 3 per hour.", "Лимит анализа профилей исчерпан. Free — 2 в день, Go и Pro — 3 в час."],
   ["Dəstəklənən platformanı seç: Instagram, Facebook, TikTok, YouTube və ya LinkedIn.", "Choose Instagram, Facebook, TikTok, YouTube or LinkedIn.", "Выбери Instagram, Facebook, TikTok, YouTube или LinkedIn."],
   ["Ödəniş xidməti hazırda əlçatan deyil.", "Payment service unavailable. Try again later.", "Сервис оплаты недоступен. Попробуй позже."],
   ["Ödəniş provayderinə qoşulmaq mümkün olmadı. Bir az sonra yenidən cəhd et.", "Payment service unavailable. Try again later.", "Сервис оплаты недоступен. Попробуй позже."],

@@ -10,7 +10,7 @@ export function front(html, english) {
   ];
   const cards=plans.map(([id,price,count,features])=>{
     const name=price?id==='go'?'Go':'Pro':label('Pulsuz','Free','Бесплатно');
-    const limits=price?label('Saatda 3 profil sorğusu · hərəsində 25 paylaşımadək','3 profile scans per hour · up to 25 posts each','3 анализа в час · до 25 публикаций каждый'):label('Gündə 1 profil sorğusu · 5 paylaşımadək','1 profile scan daily · up to 5 posts','1 анализ в день · до 5 публикаций');
+    const limits=price?label('Saatda 3 profil sorğusu · hərəsində 25 paylaşımadək','3 profile scans per hour · up to 25 posts each','3 анализа в час · до 25 публикаций каждый'):label('Gündə 2 profil sorğusu · hərəsində 5 paylaşımadək','2 profile scans daily · up to 5 posts each','2 анализа в день · до 5 публикаций каждый');
     const button=price?label(name+' ilə davam et','Continue with '+name,'Выбрать '+name):label('Pulsuz başla','Start free','Начать бесплатно');
     return `<article class="offer offer-${id}"><h3>${name}</h3>
       <p class="fee">$${price} <small>${label('/ ay','/ month','/ месяц')}</small></p>
