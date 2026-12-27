@@ -29,3 +29,20 @@ test('negative imported metrics do not inflate reported totals or rankings', () 
   assert.equal(summary.availability.views, 1);
   assert.equal(summary.engagementRate.basedOn, 1);
 });
+
+test('whitespace-only source metrics are missing rather than measured zeros', () => {
+  const record = { platform: 'Instagram', views: '   ', likes: '\t', comments: 2, interactions: '\n ' };
+  assert.equal(metricAvailable(record, 'views'), false);
+  assert.equal(metricValue(record, 'likes'), null);
+  assert.equal(interactionsOf(record), 2, 'blank explicit interaction total falls back to reported components');
+  assert.equal(engagementRateOf(record), null);
+  assert.equal(metricValue({ views: ' 120 ' }, 'views'), 120, 'valid CSV numeric strings still work');
+});
+
+test('boolean flags are not interpreted as social metric counts', () => {
+  assert.equal(metricAvailable({ views: true }, 'views'), false);
+  assert.equal(metricValue({ likes: false }, 'likes'), null);
+  assert.equal(interactionsOf({ interactions: true, likes: 4, comments: 1 }), 5);
+  assert.equal(interactionsOf({ interactions: false, likes: 2 }), 2);
+  assert.equal(engagementRateOf({ views: true, likes: 4 }), null);
+});
